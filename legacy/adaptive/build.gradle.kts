@@ -28,9 +28,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = false
     }
-    buildTypes.release {
-        isMinifyEnabled = true
-        signingConfig = signingConfigs.getByName("debug")
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     lint.error += "NewApi"
 }
