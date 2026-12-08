@@ -18,10 +18,10 @@ public class CastDevice(
     override fun hashCode(): Int = (type * 31) + (id?.hashCode() ?: 0)
 
     public companion object {
-        const val TYPE_TVBOX = 1
-        const val TYPE_DLNA = 2
+        internal const val TYPE_TVBOX: Int = 1
+        internal const val TYPE_DLNA: Int = 2
 
         @JvmStatic
-        fun tvbox(host: String?): CastDevice = CastDevice(TYPE_TVBOX, host, "TVBox $host")
+        internal fun tvbox(host: String?): CastDevice = CastDevice(TYPE_TVBOX, host, "TVBox $host")
     }
 }

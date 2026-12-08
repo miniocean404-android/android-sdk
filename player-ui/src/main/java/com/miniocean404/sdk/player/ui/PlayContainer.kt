@@ -531,7 +531,7 @@ public class PlayContainer(
 
     internal fun selectMyInternalSubtitle() = subtitles.selectMyInternalSubtitle()
 
-    override fun onLocalSubtitlePicked(uri: Uri) = subtitles.onLocalSubtitlePicked(uri)
+    override fun onLocalSubtitlePicked(uri: Uri): Unit = subtitles.onLocalSubtitlePicked(uri)
 
     internal fun selectMyAudioTrack() {
         trackSelector.selectAudioTrack()

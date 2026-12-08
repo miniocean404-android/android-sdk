@@ -93,7 +93,7 @@ public class DefaultPlayerAppEnv(
         }
     }
 
-    override fun cancelDanmakuSearch() = DanmakuApi.cancel()
+    override fun cancelDanmakuSearch(): Unit = DanmakuApi.cancel()
 
     override fun canSearch(source: SourceInfo?): Boolean = DanmakuApi.canSearch(source)
 
@@ -108,7 +108,7 @@ public class DefaultPlayerAppEnv(
         }
     }
 
-    override fun cancelSearch() = cancelDanmakuSearch()
+    override fun cancelSearch(): Unit = cancelDanmakuSearch()
 
     override fun isCastPermissionGranted(context: Context): Boolean = hasCastLocalNetworkPermission(context)
 
@@ -160,16 +160,16 @@ public class DefaultPlayerAppEnv(
         }
     }
 
-    override fun invalidateExternalPlayers() = PlayerHelper.invalidatePlayersExistInfo()
+    override fun invalidateExternalPlayers(): Unit = PlayerHelper.invalidatePlayersExistInfo()
 
-    override fun stopExternalPlayers() = Unit
+    override fun stopExternalPlayers(): Unit = Unit
 
     override fun searchSubtitles(
         word: String,
         page: Int,
-    ) = subtitles.searchResult(word, page)
+    ): Unit = subtitles.searchResult(word, page)
 
-    override fun loadSubtitleZipContents(item: Subtitle) = subtitles.searchResultSubtitleUrls(item)
+    override fun loadSubtitleZipContents(item: Subtitle): Unit = subtitles.searchResultSubtitleUrls(item)
 
     override fun resolveSubtitleUrl(
         item: Subtitle,

@@ -50,11 +50,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 @SuppressLint("AppCompatCustomView")
-public class SimpleSubtitleView :
-    TextView,
-    SubtitleEngine,
-    SubtitleEngine.OnSubtitleChangeListener,
-    SubtitleEngine.OnSubtitlePreparedListener {
+public class SimpleSubtitleView : TextView {
     private lateinit var mSubtitleEngine: SubtitleEngine
 
     @JvmField
@@ -84,15 +80,21 @@ public class SimpleSubtitleView :
 
     private fun init() {
         mSubtitleEngine = DefaultSubtitleEngine()
-        mSubtitleEngine.setOnSubtitlePreparedListener(this)
-        mSubtitleEngine.setOnSubtitleChangeListener(this)
+        val listener =
+            object : SubtitleEngine.OnSubtitlePreparedListener, SubtitleEngine.OnSubtitleChangeListener {
+                override fun onSubtitlePrepared(subtitles: List<Subtitle>?) {
+                    start()
+                }
+
+                override fun onSubtitleChanged(subtitle: Subtitle?) {
+                    renderSubtitle(subtitle)
+                }
+            }
+        mSubtitleEngine.setOnSubtitlePreparedListener(listener)
+        mSubtitleEngine.setOnSubtitleChangeListener(listener)
     }
 
-    override fun onSubtitlePrepared(subtitles: List<Subtitle>?) {
-        start()
-    }
-
-    override fun onSubtitleChanged(subtitle: Subtitle?) {
+    private fun renderSubtitle(subtitle: Subtitle?) {
         if (subtitle == null) {
             setText(EMPTY_TEXT)
             return
@@ -132,16 +134,16 @@ public class SimpleSubtitleView :
         return formatted
     }
 
-    override fun setSubtitlePath(path: String?) {
+    internal fun setSubtitlePath(path: String?) {
         isInternal = false
         mSubtitleEngine.setSubtitlePath(path)
     }
 
-    override fun setSubtitleDelay(milliseconds: Int?) {
+    internal fun setSubtitleDelay(milliseconds: Int?) {
         mSubtitleEngine.setSubtitleDelay(milliseconds)
     }
 
-    override fun setPlaySubtitleCacheKey(cacheKey: String?) {
+    internal fun setPlaySubtitleCacheKey(cacheKey: String?) {
         mSubtitleEngine.setPlaySubtitleCacheKey(cacheKey)
     }
 
@@ -155,7 +157,7 @@ public class SimpleSubtitleView :
         this.lyricMode = lyricMode
     }
 
-    override fun getPlaySubtitleCacheKey(): String? = mSubtitleEngine.getPlaySubtitleCacheKey()
+    private fun getPlaySubtitleCacheKey(): String? = mSubtitleEngine.getPlaySubtitleCacheKey()
 
     internal fun clearSubtitleCache() {
         val subtitleCacheKey = getPlaySubtitleCacheKey()
@@ -168,40 +170,32 @@ public class SimpleSubtitleView :
         }
     }
 
-    override fun reset() {
+    internal fun reset() {
         mSubtitleEngine.reset()
     }
 
-    override fun start() {
+    internal fun start() {
         mSubtitleEngine.start()
     }
 
-    override fun pause() {
+    internal fun pause() {
         mSubtitleEngine.pause()
     }
 
-    override fun resume() {
+    internal fun resume() {
         mSubtitleEngine.resume()
     }
 
-    override fun stop() {
+    internal fun stop() {
         mSubtitleEngine.stop()
     }
 
-    override fun destroy() {
+    internal fun destroy() {
         mSubtitleEngine.destroy()
     }
 
-    override fun bindToMediaPlayer(mediaPlayer: KernelPlayer?) {
+    internal fun bindToMediaPlayer(mediaPlayer: KernelPlayer?) {
         mSubtitleEngine.bindToMediaPlayer(mediaPlayer)
-    }
-
-    override fun setOnSubtitlePreparedListener(listener: SubtitleEngine.OnSubtitlePreparedListener?) {
-        mSubtitleEngine.setOnSubtitlePreparedListener(listener)
-    }
-
-    override fun setOnSubtitleChangeListener(listener: SubtitleEngine.OnSubtitleChangeListener?) {
-        mSubtitleEngine.setOnSubtitleChangeListener(listener)
     }
 
     override fun onDetachedFromWindow() {

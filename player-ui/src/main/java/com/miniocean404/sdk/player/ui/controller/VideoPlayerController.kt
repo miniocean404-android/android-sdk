@@ -653,7 +653,7 @@ public class VideoPlayerController(
         state.updateTitle(playTitleInfo)
     }
 
-    override fun setUrlTitle(playTitleInfo: String) = Unit
+    override fun setUrlTitle(playTitleInfo: String): Unit = Unit
 
     override fun setHasDanmu(hasDanmu: Boolean) {
         updateDanmuBtnState()
@@ -671,7 +671,7 @@ public class VideoPlayerController(
         state.updateGestureSwitch(gestureEnabled)
     }
 
-    override fun hidePauseRoot() = Unit
+    override fun hidePauseRoot(): Unit = Unit
 
     override fun onNewPlayStarted(sameContent: Boolean) {
         resetSeek()
