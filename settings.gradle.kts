@@ -15,8 +15,18 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("http://4thline.org/m2") {
+            isAllowInsecureProtocol = true
+            content {
+                includeGroup("org.fourthline.cling")
+                includeGroup("org.seamless")
+            }
+        }
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.ctiao", "DanmakuFlameMaster") }
+        }
     }
 }
 
 rootProject.name = "miniocean404-android-sdk"
-include(":adaptive", ":qrcode")
+include(":adaptive", ":qrcode", ":player", ":player-ui")

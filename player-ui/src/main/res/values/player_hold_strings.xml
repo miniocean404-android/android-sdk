@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_hold_lock_title">长按上滑锁定倍速</string>
+    <string name="sdk_player_ui_player_hold_rewind_title">左屏长按快退</string>
+    <string name="sdk_player_ui_player_hold_release_to_lock">松手锁定 %1$s 快进</string>
+    <string name="sdk_player_ui_player_hold_locked">已锁定 %1$s 快进</string>
+    <string name="sdk_player_ui_player_hold_slide_to_restore">下滑恢复 %1$s 速度</string>
+    <string name="sdk_player_ui_player_hold_release_to_restore">松手恢复 %1$s 速度</string>
+    <string name="sdk_player_ui_player_hold_restored">已恢复为 %1$s 速度</string>
+    <string name="sdk_player_ui_player_hold_help_description">%1$s说明</string>
+    <string name="sdk_player_ui_player_hold_help_lock_on">开关开启后，长按快进时上滑并松手可锁定倍速。再次长按，下滑并松手可恢复原倍速。</string>
+    <string name="sdk_player_ui_player_hold_help_lock_up">上滑锁定 %1$s 快进</string>
+    <string name="sdk_player_ui_player_hold_help_lock_off">开关关闭后，长按快进，松手恢复原倍速。</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_on">开关开启后，长按屏幕左半边快退，长按屏幕右半边快进。</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_left">长按屏幕左半边快退</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_right">长按屏幕右半边快进</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_off">开关关闭后，长按屏幕左右两侧均快进。</string>
+    <string name="sdk_player_ui_player_hold_help_forward_both">长按屏幕两侧均快进</string>
+</resources>

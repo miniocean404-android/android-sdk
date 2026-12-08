@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_hold_lock_title">Swipe up to lock playback speed</string>
+    <string name="sdk_player_ui_player_hold_rewind_title">Touch and hold the left half to rewind</string>
+    <string name="sdk_player_ui_player_hold_release_to_lock">Release to lock at %1$s</string>
+    <string name="sdk_player_ui_player_hold_locked">Locked at %1$s</string>
+    <string name="sdk_player_ui_player_hold_slide_to_restore">Swipe down to restore %1$s</string>
+    <string name="sdk_player_ui_player_hold_release_to_restore">Release to restore %1$s</string>
+    <string name="sdk_player_ui_player_hold_restored">Restored to %1$s</string>
+    <string name="sdk_player_ui_player_hold_help_description">Help for %1$s</string>
+    <string name="sdk_player_ui_player_hold_help_lock_on">When enabled, swipe up while holding to fast-forward. Release to lock the speed. Hold again, swipe down, and release to restore the previous speed.</string>
+    <string name="sdk_player_ui_player_hold_help_lock_up">Swipe up to lock at %1$s</string>
+    <string name="sdk_player_ui_player_hold_help_lock_off">When disabled, touch and hold to fast-forward. Release to restore the previous speed.</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_on">When enabled, touch and hold the left half to rewind or the right half to fast-forward.</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_left">Hold the left half to rewind</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_right">Hold the right half to fast-forward</string>
+    <string name="sdk_player_ui_player_hold_help_rewind_off">When disabled, touch and hold either half to fast-forward.</string>
+    <string name="sdk_player_ui_player_hold_help_forward_both">Hold either half to fast-forward</string>
+</resources>

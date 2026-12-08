@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_lock">鎖定屏幕</string>
+    <string name="sdk_player_ui_player_rotate_portrait">旋轉到縱向</string>
+    <string name="sdk_player_ui_subtitle_local">選擇本地字幕</string>
+
+    <string name="sdk_player_ui_player_no_video_track">沒有視頻軌</string>
+    <string name="sdk_player_ui_player_switch_video_track">切換視頻軌</string>
+    <string name="sdk_player_ui_music_mode_list">列表循環</string>
+    <string name="sdk_player_ui_music_queue">播放隊列</string>
+    <string name="sdk_player_ui_player_background_playback">背景播放</string>
+</resources>

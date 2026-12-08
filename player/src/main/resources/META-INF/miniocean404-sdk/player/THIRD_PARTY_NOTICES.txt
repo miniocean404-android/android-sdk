@@ -1,0 +1,5 @@
+AVBox — https://github.com/XiaochangXu/AVBox
+Playback core adaptations retain the original AGPL-3.0 license and copyright notices.
+
+Anime4K — https://github.com/bloc97/Anime4K
+The shipped GLSL shaders retain their respective copyright and MIT license notices in assets/Anime4K/.

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_share_screenshot_to">Share screenshot to</string>
+    <string name="sdk_player_ui_player_film_share_title">Share posters and stills</string>
+    <string name="sdk_player_ui_player_share_current_frame">Current frame</string>
+    <string name="sdk_player_ui_player_share_artwork">Film still or poster</string>
+    <string name="sdk_player_ui_player_share_video_source">Share video file or link</string>
+    <string name="sdk_player_ui_player_capture_tap_share">Tap to share</string>
+    <string name="sdk_player_ui_player_capture_video">Video clip</string>
+    <string name="sdk_player_ui_player_capture_frame">Screenshot</string>
+    <string name="sdk_player_ui_player_capture_gif">GIF</string>
+    <string name="sdk_player_ui_player_capture_stitch">Stitch</string>
+    <string name="sdk_player_ui_player_share_danmu">Comments</string>
+    <string name="sdk_player_ui_player_share_info">Film info</string>
+    <string name="sdk_player_ui_player_share_save_image">Save image</string>
+    <string name="sdk_player_ui_player_share_system">More apps</string>
+    <string name="sdk_player_ui_player_share_image_failed">Could not share image: %1$s</string>
+</resources>

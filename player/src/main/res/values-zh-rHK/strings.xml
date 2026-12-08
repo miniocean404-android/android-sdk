@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_player_menu_video_track">視頻軌</string>
+    <string name="sdk_player_player_error_play">片源播放失敗，請切換線路或更換片源</string>
+    <string name="sdk_player_player_error_play_http">片源播放失敗（HTTP %1$d），請切換線路或更換片源</string>
+    <string name="sdk_player_player_get_info_error">獲取播放資訊錯誤</string>
+    <string name="sdk_player_player_get_url_timeout">獲取播放地址超時</string>
+    <string name="sdk_player_player_getting_info">正在獲取播放資訊</string>
+    <string name="sdk_player_player_play_timeout">播放超時</string>
+    <string name="sdk_player_player_play_url_empty">獲取播放地址為空</string>
+    <string name="sdk_player_player_site_failed">%1$s：%2$s</string>
+    <string name="sdk_player_thunder_parsing">磁力解析中，請稍候</string>
+</resources>

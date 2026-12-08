@@ -43,7 +43,7 @@ fun AppWindow(content: @Composable () -> Unit) {
 从 Mini Tool 根目录执行：
 
 ```powershell
-.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :core:player-ui:testDebugUnitTest :feature:tvbox:testDebugUnitTest :app:lintDebug
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :miniocean404-android-sdk:player-ui:testDebugUnitTest :feature:tvbox:testDebugUnitTest :app:lintDebug
 .\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.minitool.app.AdaptiveToolHubTest"
 ```
 

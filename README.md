@@ -23,7 +23,7 @@ Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验�
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 依赖 `com.miniocean404.sdk:qrcode` 和 `com.miniocean404.sdk:adaptive`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
 验证配置优先级时，先在临时干净检出用内置目录运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 
@@ -39,6 +39,29 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 .\scripts\Publish-SdkCandidate.ps1 -Module adaptive,qrcode -Repository 'D:/sdk-verification/adaptive-run-01' -Version '0.1.0-rc02'
 ```
 
+## 播放器 SDK
+
+`com.miniocean404.sdk:player` 提供[播放核心](player/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](player-ui/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
+
+SDK 构建和消费构建需提供 Google Maven、Maven Central，以及仅用于 `org.fourthline.cling`、`org.seamless` 的 `http://4thline.org/m2` 和仅用于 `com.github.ctiao:DanmakuFlameMaster` 的 `https://jitpack.io`。使用 `player-ui` 的应用从打包资源排除 Cling 两个 JAR 共有的 `META-INF/beans.xml`。
+
+在同一次发布中指定播放器候选和窗口适配。从 SDK 根目录执行以下命令。
+
+```powershell
+.\gradlew.bat :player:assembleRelease :player:testDebugUnitTest :player-ui:assembleRelease :player-ui:testDebugUnitTest
+.\scripts\Publish-SdkCandidate.ps1 -Module adaptive,player,player-ui -Repository 'D:/sdk-verification/player-run-01' -Version '0.1.0-rc03'
+```
+
+
+从 Mini Tool 根目录验证 SDK 测试入口、宿主及其设备测试的编译、受影响的 JVM 测试和 Lint。
+
+```powershell
+.\gradlew.bat :miniocean404-android-sdk:player:testDebugUnitTest :miniocean404-android-sdk:player-ui:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :feature:tvbox:testDebugUnitTest :app:lintDebug
+```
+
+播放器源码切换前的恢复点是 `d4c1af8`。回退播放器切换时恢复同一次提交中的两个旧模块、宿主依赖和调用，再重跑宿主构建、测试、Lint 和播放验收。需要继续回退窗口适配时，先完成播放器回退，或继续提供与播放器候选兼容的 `adaptive` 制品。[独立播放器样例和制品验证](../sdk-demo/README.md#播放器独立样例)
+
 ## 二维码源码恢复
 
 切换前的宿主恢复点是 `3d0e4fb80469fcf2dd75d862d34eecb2b69f973d`。单独验证旧实现时，在该提交的干净工作树运行宿主构建和 [二维码工具测试](../feature/qrcode/README.md#验证)。恢复本次切换时，从切换提交恢复二维码库依赖、包引用、模块和构建配置，重新运行宿主构建、测试、Lint 和扫码生成验收。若当前宿主已有其他 SDK 库依赖，继续保留 SDK 复合构建。
@@ -53,4 +76,4 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 .\gradlew.bat :app:lintDebug
 ```
 
-后台播放、系统媒体控制及实体接收端投屏待在该提交复验。以[播放核心的设备测试](../core/player/README.md#验证)和迁移规格的设备路径为入口，分别保存后台播放、远程拖动 Range 及退后台的设备证据。已有历史记录保存在 `.scratch/player-controls-parity/evidence/08-12/audit/runs.md`，历史结果对应各自记录的 APK 和提交。
+后台播放、系统媒体控制及实体接收端投屏待在该提交复验。以该提交下 `core/player/README.md` 的设备测试和迁移规格的设备路径为入口，分别保存后台播放、远程拖动 Range 及退后台的设备证据。已有历史记录保存在 `.scratch/player-controls-parity/evidence/08-12/audit/runs.md`，历史结果对应各自记录的 APK 和提交。
