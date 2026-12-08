@@ -2,7 +2,7 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
-## 二维码候选
+## 二维码 SDK
 
 从当前目录验证独立构建：
 
@@ -10,13 +10,14 @@
 .\gradlew.bat :qrcode:assembleRelease :qrcode:testDebugUnitTest :qrcode:lintRelease
 ```
 
-从 Mini Tool 根目录验证宿主 Wrapper 可联调同一候选：
+Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验证 SDK 和宿主入口：
 
 ```powershell
 .\gradlew.bat :miniocean404-android-sdk:qrcode:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。阶段 0 的宿主独立运行条件是没有显式指定 SDK 路径、仓库内 SDK 目录缺失、宿主仍使用旧二维码模块。在宿主开始使用 SDK 坐标的切换提交，将根 settings 的 `androidSdkRequired` 改为 `true`。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 依赖 `com.miniocean404.sdk:qrcode`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
 验证配置优先级时，先在临时干净检出用内置目录运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 
@@ -27,6 +28,10 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 ```
 
 脚本在仓库根写入 `sdk-publication.properties`，记录提交、坐标、AAR、POM 和 Gradle Module Metadata 的路径与 SHA-256。Windows 验收入口见[独立 SDK 样例](../sdk-demo/README.md)。源码默认开发版本为 `0.1.0-SNAPSHOT`。
+
+## 二维码源码恢复
+
+切换前的宿主恢复点是 `3d0e4fb80469fcf2dd75d862d34eecb2b69f973d`。单独验证旧实现时，在该提交的干净工作树运行宿主构建和 [二维码工具测试](../feature/qrcode/README.md#验证)。恢复本次切换时，从切换提交恢复二维码库依赖、包引用、模块和构建配置，重新运行宿主构建、测试、Lint 和扫码生成验收。若当前宿主已有其他 SDK 库依赖，继续保留 SDK 复合构建。
 
 ## Mini Tool 迁移基线
 
