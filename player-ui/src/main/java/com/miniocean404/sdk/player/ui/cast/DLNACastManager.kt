@@ -349,7 +349,7 @@ public class DLNACastManager private constructor() {
             service.getAction("GetTransportInfo")
                 ?: return Result.failure(IllegalStateException("设备不支持 GetTransportInfo"))
         val invocation = ActionInvocation(action)
-        invocation.setInput("InstanceID", 0)
+        invocation.setInput("InstanceID", "0")
         return withTimeoutOrNull(5_000) {
             suspendCancellableCoroutine<Result<String>> { reply ->
                 val request =
@@ -431,7 +431,7 @@ public class DLNACastManager private constructor() {
     ): String? {
         val action = service.getAction(actionName) ?: return "设备离线或不支持 $actionName"
         val invocation = ActionInvocation(action)
-        invocation.setInput("InstanceID", 0)
+        invocation.setInput("InstanceID", "0")
         for ((name, value) in inputs) invocation.setInput(name, value)
         var error: String? = str(R.string.sdk_player_ui_toast_cast_failed)
         object : ActionCallback(invocation, control) {
