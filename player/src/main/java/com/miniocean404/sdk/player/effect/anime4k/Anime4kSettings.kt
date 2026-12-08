@@ -20,8 +20,8 @@ private const val UPSCALE_CNN_X2_L = "Anime4K_Upscale_CNN_x2_L.glsl"
 
 public enum class Anime4kTier(
     @StringRes public val labelRes: Int,
-    private val restore: String?,
-    private val upscale: String?,
+    internal val restore: String?,
+    internal val upscale: String?,
 ) {
     Light(R.string.sdk_player_player_anime4k_tier_light, RESTORE_CNN_S, null),
     Standard(R.string.sdk_player_player_anime4k_tier_standard, RESTORE_CNN_S, UPSCALE_CNN_X2_S),
