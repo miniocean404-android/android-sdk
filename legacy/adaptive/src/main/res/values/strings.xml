@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">窗口适配 SDK 1.0.0</string>
+    <string name="window_size">整窗 %1$s × %2$s · %3$s / %4$s</string>
+    <string name="pane_size">可用内容区 %1$s × %2$s · %3$s / %4$s</string>
+    <string name="hinge_count">折叠特征 %1$d 个</string>
+    <string name="hinge_bounds">%1$s %2$s</string>
+</resources>

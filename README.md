@@ -2,6 +2,8 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
+使用旧坐标 `com.minitool:adaptive:1.0.0` 的项目可获取[原版 Maven ZIP、校验和与独立消费样例](legacy/adaptive/README.md)。
+
 ## 二维码 SDK
 
 从当前目录验证独立构建：
