@@ -29,7 +29,11 @@ dependencies {
     implementation(libs.media3.exoplayer.dash)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.rtsp)
-    implementation(libs.media3.datasource.rtmp)
+    // Media3 原有的 RTMP JNI 只有 4 KB ELF 对齐。
+    implementation(libs.media3.datasource.rtmp) {
+        exclude(group = "io.antmedia", module = "rtmp-client")
+    }
+    implementation(libs.rtmp.client)
     implementation(libs.media3.database)
     implementation(libs.media3.effect)
     implementation(libs.media3.ffmpeg.decoder)

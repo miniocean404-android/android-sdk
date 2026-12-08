@@ -21,6 +21,8 @@ API 26 起，受支持的手机提供后台媒体服务。API 31 起，首次后
 
 Android 消费项目启用 Core Library Desugaring，并添加 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。公开签名使用 Media3、OkHttp、协程和 DanmakuFlameMaster。SDK 自有 Android 资源全部使用 `sdk_player_` 前缀，当前模块没有需保留固定名称的 Media3 资源覆盖。
 
+Media3 保留 RTMP 数据源，运行时由 `com.github.mcxinyu:LibRtmp-Client-for-Android:v3.2.0.m2` 提供 JNI 实现。该制品对应提交 `f0f713a1c88f72f62f177d035c38cc88a27be8c5`，四种 ABI 的 `librtmp-jni.so` ELF 加载段均按 16 KB 对齐。AAR 的 SHA-256 为 `8fa44f51f823a73807a73fa06495bb0b7d624b0c2aea60675ff37df704b4b7cc`。客户端和所含 librtmp 的许可随 SDK 打包。 [RTMP 来源与许可](src/main/resources/META-INF/miniocean404-sdk/player/THIRD_PARTY_NOTICES.txt)
+
 ## 验证
 
 从 SDK 根目录执行本地构建、已有 JVM 测试和 Lint。JVM 测试由 JUnit Platform 的 Vintage 引擎发现，基线共有 15 个 `@Test` 方法。设备套件另有 5 个 `@Test` 方法，包含多音轨播放、媒体控制、DNS、偏好存储及其他实机行为，实际执行数按设备 API 与假设条件记录。
