@@ -23,7 +23,7 @@ android {
 
 androidComponents.onVariants { variant ->
     variant.deviceTests.values.forEach { test ->
-        // Cling 的两个 JAR 都声明 CDI 容器，Android 设备测试不启动 CDI。
+        // Cling JAR 声明了 CDI 容器，Android 设备测试不启动 CDI。
         test.packaging.resources.excludes.add("META-INF/beans.xml")
     }
 }
@@ -42,7 +42,6 @@ dependencies {
     api(libs.androidx.activity.compose)
     api(libs.media3.ui)
     api(libs.material.kolor)
-    api(libs.cling.core)
     api(libs.kotlinx.coroutines.android)
 
     implementation(project(":adaptive"))
@@ -50,7 +49,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.capsule)
-    implementation(libs.cling.support)
+    implementation(libs.cling.core)
     implementation(libs.coil.compose)
     implementation(libs.commons.io)
     implementation(libs.compose.animation)

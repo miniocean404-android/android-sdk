@@ -9,10 +9,12 @@
     实机报告补录 adb shell getconf PAGE_SIZE、关闭 16 KB 兼容模式后的结果、实际 FFmpeg 解码器和 APK 的 SHA-256。
 .PARAMETER ExpectedShareAuthority
     player-ui 模式必填。传入打包后完整的分享 authority，包含构建变体附加的 applicationIdSuffix。
+.PARAMETER ExpectedAbis
+    传入本轮 APK 承诺支持的完整 ABI 集合，例如 arm64-v8a,x86_64。
 .EXAMPLE
-    .\Test-SdkApk.ps1 -Apk .\player-demo-release.apk -BuildToolsDirectory C:\Android\build-tools\37.0.0 -ReadElfDirectory C:\Android\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin -Mode player
+    .\Test-SdkApk.ps1 -Apk .\player-demo-release.apk -BuildToolsDirectory C:\Android\build-tools\37.0.0 -ReadElfDirectory C:\Android\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin -Mode player -ExpectedAbis armeabi-v7a,arm64-v8a,x86,x86_64
 .EXAMPLE
-    .\Test-SdkApk.ps1 -Apk .\player-ui-demo-release.apk -BuildToolsDirectory C:\Android\build-tools\37.0.0 -ReadElfDirectory C:\Android\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin -Mode player-ui -ExpectedShareAuthority com.miniocean404.sdkdemo.playerui.sharecheck.demo.exports
+    .\Test-SdkApk.ps1 -Apk .\player-ui-demo-release.apk -BuildToolsDirectory C:\Android\build-tools\37.0.0 -ReadElfDirectory C:\Android\ndk\27.1.12297006\toolchains\llvm\prebuilt\windows-x86_64\bin -Mode player-ui -ExpectedAbis armeabi-v7a,arm64-v8a,x86,x86_64 -ExpectedShareAuthority com.miniocean404.sdkdemo.playerui.sharecheck.demo.exports
 #>
 param(
     [Parameter(Mandatory)]
@@ -24,6 +26,9 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('player', 'player-ui')]
     [string] $Mode,
+    [Parameter(Mandatory)]
+    [ValidateSet('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64', 'riscv64', IgnoreCase = $false)]
+    [string[]] $ExpectedAbis,
     [ValidatePattern('^[a-zA-Z0-9_]+(?:[.-][a-zA-Z0-9_]+)*$')]
     [string] $ExpectedShareAuthority
 )
@@ -114,6 +119,26 @@ if ($permissions -ccontains '') {
 }
 "manifest.permissions=$($permissions -join ', ')"
 
+$serviceName = 'com.miniocean404.sdk.player.PlaybackService'
+$services = @($manifest.SelectNodes('/manifest/application/service') | Where-Object {
+    $_.GetAttribute('name', $androidNamespace) -ceq $serviceName
+})
+if ($services.Count -ne 1) {
+    throw "APK 须有一个 $serviceName，找到 $($services.Count) 个。"
+}
+$serviceType = $services[0].GetAttribute('foregroundServiceType', $androidNamespace)
+$exported = $services[0].GetAttribute('exported', $androidNamespace)
+if ($serviceType -cnotmatch '^(?:mediaPlayback|(?:\(type 0x11\)\s*)?0x0*2)$' -or
+    $exported -cnotmatch '^(?:false|(?:\(type 0x12\)\s*)?0x0+)$') {
+    throw "播放服务属性不符。foregroundServiceType=$serviceType（期望 mediaPlayback），exported=$exported（期望 false）。"
+}
+foreach ($permission in @('android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK')) {
+    if ($permissions -cnotcontains $permission) {
+        throw "APK 缺少播放前台服务权限 $permission。"
+    }
+}
+"manifest.playbackService=$serviceName foregroundServiceType=mediaPlayback exported=false"
+
 $sharePathName = '(?:[\w.]+:)?xml/(?:player_video_paths|player_demo_export_paths)'
 $sharePathsIds = @(Invoke-ApkTool $aapt2 @('dump', 'resources', '--no-values', $apkPath) | ForEach-Object {
     if ($_ -match "^\s*resource\s+(?<resource>0x[0-9a-f]+)\s+$sharePathName(?:\s|$)") {
@@ -177,10 +202,11 @@ try {
     $libraries = @($archive.Entries | Where-Object { $_.FullName -cmatch '^lib/[^/]+/[^/]+\.so$' } |
         Sort-Object -Property FullName)
     $abis = @($libraries | ForEach-Object { $_.FullName.Split('/')[1] } | Sort-Object -Unique)
-    if ($abis.Count -eq 0) {
-        throw 'APK 中没有 lib/<abi>/*.so。请传入带 FFmpeg JNI 的实际候选 APK。'
+    $expected = @($ExpectedAbis | Sort-Object -Unique)
+    if (($abis -join ',') -cne ($expected -join ',')) {
+        throw "APK ABI 集合不符。预期 [$($expected -join ', ')]，实际 [$($abis -join ', ')]。"
     }
-    "apk.abis=$($abis -join ', ')"
+    "apk.abis=$($abis -join ', ') expected=$($expected -join ', ')"
     foreach ($abi in $abis) {
         $jniPath = "lib/$abi/libffmpegJNI.so"
         $jni = $archive.GetEntry($jniPath)

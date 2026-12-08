@@ -21,9 +21,6 @@ public class CastDevice(
         const val TYPE_TVBOX = 1
         const val TYPE_DLNA = 2
 
-        fun dlna(device: org.fourthline.cling.model.meta.RemoteDevice): CastDevice =
-            CastDevice(TYPE_DLNA, device.identity.udn.identifierString, device.details.friendlyName)
-
         @JvmStatic
         fun tvbox(host: String?): CastDevice = CastDevice(TYPE_TVBOX, host, "TVBox $host")
     }

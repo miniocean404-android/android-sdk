@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,10 +43,6 @@ import org.fourthline.cling.model.types.UDADeviceType
 import org.fourthline.cling.model.types.UDAServiceType
 import org.fourthline.cling.registry.DefaultRegistryListener
 import org.fourthline.cling.registry.Registry
-import org.fourthline.cling.support.avtransport.callback.Play
-import org.fourthline.cling.support.avtransport.callback.Seek
-import org.fourthline.cling.support.avtransport.callback.SetAVTransportURI
-import org.fourthline.cling.support.model.SeekMode
 import org.json.JSONObject
 import java.io.IOException
 import java.net.InetAddress
@@ -54,9 +51,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
-public class DLNACastManager private constructor() :
-    DefaultRegistryListener(),
-    ServiceConnection {
+public class DLNACastManager private constructor() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val deviceMap = ConcurrentHashMap<String, CastDevice>()
 
@@ -69,9 +64,43 @@ public class DLNACastManager private constructor() :
     private var bound = false
     private var discoveryClients = 0
     internal val playback = CastPlayback()
-    private val commandScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mediaSessions = CastMediaSessions()
+    private val transportCommands = CastTransportCommands()
     private var receiverSession: Job? = null
+    private var receiverControls: CoroutineScope? = null
+
+    private val registryListener = object : DefaultRegistryListener() {
+        override fun remoteDeviceAdded(registry: Registry?, device: RemoteDevice?) {
+            val remote = device ?: return
+            mainHandler.post {
+                if (registry === upnpService?.registry && remote.type.implementsVersion(RENDERER_TYPE)) addDevice(remote.toCastDevice())
+            }
+        }
+
+        override fun remoteDeviceRemoved(registry: Registry?, device: RemoteDevice?) {
+            val remote = device ?: return
+            mainHandler.post {
+                if (registry === upnpService?.registry && remote.type.implementsVersion(RENDERER_TYPE)) removeDevice(remote.toCastDevice())
+            }
+        }
+    }
+
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            if (!bound) return
+            val upnp = service as AndroidUpnpService
+            upnpService = upnp
+            upnp.registry.addListener(registryListener)
+            search()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            upnpService = null
+            deviceMap.clear()
+            publishDevices()
+        }
+    }
 
     internal fun init(context: Context) {
         check(hasCastLocalNetworkPermission(context)) { "发现投屏设备前需要局域网权限" }
@@ -82,7 +111,7 @@ public class DLNACastManager private constructor() :
         }
         val appContext = context.applicationContext
         acquireMulticastLock(appContext)
-        bound = appContext.bindService(Intent(context, DLNACastService::class.java), this, Context.BIND_AUTO_CREATE)
+        bound = appContext.bindService(Intent(context, DLNACastService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
         if (!bound) releaseMulticastLock()
     }
 
@@ -90,8 +119,8 @@ public class DLNACastManager private constructor() :
         check(discoveryClients > 0) { "投屏发现会话已关闭" }
         if (--discoveryClients > 0) return
         try {
-            upnpService?.registry?.removeListener(this)
-            if (bound) context.applicationContext.unbindService(this)
+            upnpService?.registry?.removeListener(registryListener)
+            if (bound) context.applicationContext.unbindService(serviceConnection)
         } catch (ignored: Exception) {
             PlayerLog.d("DLNACastManager", "unbind service failed")
         }
@@ -137,49 +166,14 @@ public class DLNACastManager private constructor() :
         return list
     }
 
-    override fun onServiceConnected(
-        name: ComponentName?,
-        service: IBinder?,
-    ) {
-        if (!bound) return
-        val upnp = service as AndroidUpnpService
-        upnpService = upnp
-        upnp.registry.addListener(this)
-        search()
-    }
-
-    override fun onServiceDisconnected(name: ComponentName?) {
-        upnpService = null
-        deviceMap.clear()
-        publishDevices()
-    }
-
-    override fun remoteDeviceAdded(
-        registry: Registry?,
-        device: RemoteDevice?,
-    ) {
-        val d = device ?: return
-        mainHandler.post {
-            if (registry === upnpService?.registry && d.type.implementsVersion(RENDERER_TYPE)) addDevice(CastDevice.dlna(d))
-        }
-    }
-
-    override fun remoteDeviceRemoved(
-        registry: Registry?,
-        device: RemoteDevice?,
-    ) {
-        val d = device ?: return
-        mainHandler.post {
-            if (registry === upnpService?.registry && d.type.implementsVersion(RENDERER_TYPE)) removeDevice(CastDevice.dlna(d))
-        }
-    }
-
     private fun loadRegisteredDevices() {
         val service = upnpService ?: return
         for (device in service.registry.getDevices(RENDERER_TYPE)) {
-            if (device is RemoteDevice) addDevice(CastDevice.dlna(device))
+            if (device is RemoteDevice) addDevice(device.toCastDevice())
         }
     }
+
+    private fun RemoteDevice.toCastDevice(): CastDevice = CastDevice(CastDevice.TYPE_DLNA, identity.udn.identifierString, details.friendlyName)
 
     private fun addDevice(device: CastDevice) {
         val id = device.id ?: return
@@ -249,22 +243,27 @@ public class DLNACastManager private constructor() :
             discoveryClients++
             lateinit var session: Job
             session =
-                commandScope.launch(start = CoroutineStart.LAZY) {
+                sessionScope.launch(start = CoroutineStart.LAZY) {
                     var startReplied = false
                     try {
                         val address = service.device.identity.discoveredOnLocalAddress
                         mediaSessions.withVideo(video, address, publisher) { prepared, localUri ->
                             coroutineScope {
-                                val monitor = launch { watchConnection(appContext, address, localUri) }
+                                launch { watchConnection(appContext, address, localUri) }
                                 try {
                                     val error = startTransport(control, service, prepared)
                                     if (error != null) throw IOException(error)
+                                    receiverControls = this
+                                    if (prepared.position > 0) {
+                                        launch(start = CoroutineStart.UNDISPATCHED) { seekTransport(control, service, prepared.position) }
+                                    }
                                     done(null)
                                     startReplied = true
                                     onResult(null)
                                     playback.watchReceiver { transportStatus(device) }
                                 } finally {
-                                    monitor.cancel()
+                                    if (receiverControls === this) receiverControls = null
+                                    coroutineContext.cancelChildren()
                                 }
                             }
                         }
@@ -320,25 +319,26 @@ public class DLNACastManager private constructor() :
         service: RemoteService,
         video: CastVideo,
     ): String? {
-        // 成功时返回空串给超时包装，再转换为 CastPlayback 使用的 null。
-        val reply =
-            withTimeoutOrNull(15_000) {
-                suspendCancellableCoroutine<String> { result ->
-                    val request =
-                        control.execute(
-                            uriAction(control, service, video, { result.isActive }, object : CastCallback {
-                                override fun onResult(
-                                    success: Boolean,
-                                    msg: String?,
-                                ) {
-                                    result.resume(if (success) "" else msg ?: str(R.string.sdk_player_ui_toast_cast_failed))
-                                }
-                            }),
-                        )
-                    result.invokeOnCancellation { request.cancel(true) }
-                }
-            }
+        val metadata = buildMetaData(video)
+        val reply = transportCommands.run(15_000) { checkActive ->
+            val error =
+                sendTransportAction(
+                    control,
+                    service,
+                    "SetAVTransportURI",
+                    mapOf("CurrentURI" to video.url, "CurrentURIMetaData" to metadata),
+                )
+            checkActive()
+            error ?: sendTransportAction(control, service, "Play", mapOf("Speed" to "1")).orEmpty()
+        }
         return if (reply == null) str(R.string.sdk_player_ui_cast_page_receiver_timeout) else reply.ifEmpty { null }
+    }
+
+    private suspend fun seekTransport(control: ControlPoint, service: RemoteService, position: Long) {
+        val reply = transportCommands.run(5_000) {
+            sendTransportAction(control, service, "Seek", mapOf("Unit" to "REL_TIME", "Target" to formatMs(position))).orEmpty()
+        } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
+        if (reply.isNotEmpty()) PlayerLog.i("dlna-cast Seek ignored: $reply")
     }
 
     private suspend fun transportStatus(device: CastDevice): Result<String> {
@@ -394,42 +394,23 @@ public class DLNACastManager private constructor() :
 
     internal fun controlVideo(command: CastCommand) {
         val session = receiverSession ?: return
+        val commands = receiverControls ?: return
         val device = playback.state.value.active?.device ?: return
         playback.control(command) { done ->
             val control = upnpService?.controlPoint
             val service = findAVTransport(device)
-            val action = service?.getAction(command.action)
-            if (control == null || action == null) {
+            if (control == null || service == null) {
                 done("设备离线或不支持 ${command.action}")
                 return@control
             }
-            val invocation = ActionInvocation(action)
-            invocation.setInput("InstanceID", 0)
-            if (command == CastCommand.Resume) invocation.setInput("Speed", "1")
-            commandScope.launch {
-                val error =
-                    withTimeoutOrNull(5_000) {
-                        suspendCancellableCoroutine<String> { reply ->
-                            val request =
-                                control.execute(
-                                    object : ActionCallback(invocation) {
-                                        override fun success(invocation: ActionInvocation<*>?) = reply.resume("")
-
-                                        override fun failure(
-                                            invocation: ActionInvocation<*>?,
-                                            operation: UpnpResponse?,
-                                            defaultMsg: String?,
-                                        ) {
-                                            reply.resume("${command.action} 失败：${formatResponse(operation, defaultMsg)}")
-                                        }
-                                    },
-                                )
-                            reply.invokeOnCancellation { request.cancel(true) }
-                        }
-                    } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
+            commands.launch {
+                val inputs = if (command == CastCommand.Resume) mapOf("Speed" to "1") else emptyMap()
+                val reply = transportCommands.run(5_000) {
+                    sendTransportAction(control, service, command.action, inputs).orEmpty()
+                } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
                 if (receiverSession === session) {
-                    done(error.ifEmpty { null })
-                    if (error.isEmpty() && command == CastCommand.Stop) session.cancel()
+                    done(reply.ifEmpty { null })
+                    if (reply.isEmpty() && command == CastCommand.Stop) session.cancel()
                 }
             }
         }
@@ -442,19 +423,20 @@ public class DLNACastManager private constructor() :
         playback.forgetDevice()
     }
 
-    private fun uriAction(
+    private fun sendTransportAction(
         control: ControlPoint,
         service: RemoteService,
-        video: CastVideo,
-        isCurrent: () -> Boolean,
-        callback: CastCallback?,
-    ): SetAVTransportURI {
-        val metaData = buildMetaData(video)
-        return object : SetAVTransportURI(service, video.url, metaData) {
+        actionName: String,
+        inputs: Map<String, String>,
+    ): String? {
+        val action = service.getAction(actionName) ?: return "设备离线或不支持 $actionName"
+        val invocation = ActionInvocation(action)
+        invocation.setInput("InstanceID", 0)
+        for ((name, value) in inputs) invocation.setInput(name, value)
+        var error: String? = str(R.string.sdk_player_ui_toast_cast_failed)
+        object : ActionCallback(invocation, control) {
             override fun success(invocation: ActionInvocation<*>?) {
-                mainHandler.post {
-                    if (isCurrent()) control.execute(playAction(control, service, video, isCurrent, callback))
-                }
+                error = null
             }
 
             override fun failure(
@@ -462,54 +444,11 @@ public class DLNACastManager private constructor() :
                 operation: UpnpResponse?,
                 defaultMsg: String?,
             ) {
-                PlayerLog.e("dlna-cast SetAVTransportURI failure: " + formatResponse(operation, defaultMsg))
-                postFail(callback, defaultMsg)
+                error = "$actionName 失败：${formatResponse(operation, defaultMsg)}"
             }
-        }
+        }.run()
+        return error
     }
-
-    private fun playAction(
-        control: ControlPoint,
-        service: RemoteService,
-        video: CastVideo,
-        isCurrent: () -> Boolean,
-        callback: CastCallback?,
-    ): Play =
-        object : Play(service) {
-            override fun success(invocation: ActionInvocation<*>?) {
-                mainHandler.post {
-                    if (!isCurrent()) return@post
-                    if (video.position > 0) control.execute(seekAction(service, video.position))
-                    callback?.onResult(true, null)
-                }
-            }
-
-            override fun failure(
-                invocation: ActionInvocation<*>?,
-                operation: UpnpResponse?,
-                defaultMsg: String?,
-            ) {
-                PlayerLog.e("dlna-cast Play failure: " + formatResponse(operation, defaultMsg))
-                postFail(callback, defaultMsg)
-            }
-        }
-
-    private fun seekAction(
-        service: RemoteService,
-        position: Long,
-    ): Seek =
-        object : Seek(service, SeekMode.REL_TIME, formatMs(position)) {
-            override fun success(invocation: ActionInvocation<*>?) {
-            }
-
-            override fun failure(
-                invocation: ActionInvocation<*>?,
-                operation: UpnpResponse?,
-                defaultMsg: String?,
-            ) {
-                PlayerLog.i("dlna-cast Seek ignored: " + formatResponse(operation, defaultMsg))
-            }
-        }
 
     private fun buildMetaData(video: CastVideo): String {
         try {

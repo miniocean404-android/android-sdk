@@ -8,12 +8,6 @@
 -keep,allowobfuscation class org.fourthline.cling.model.message.header.** extends org.fourthline.cling.model.message.header.UpnpHeader {
     public <init>();
 }
--keep,allowobfuscation class org.fourthline.cling.support.model.dlna.message.header.** extends org.fourthline.cling.support.model.dlna.message.header.DLNAHeader {
-    public <init>();
-}
--keep,allowobfuscation class org.fourthline.cling.support.model.dlna.* extends org.fourthline.cling.support.model.dlna.DLNAAttribute {
-    public <init>();
-}
 
 # Cling 同时携带未在 Android 使用的桌面、Servlet 与 Jetty 实现。
 -dontwarn com.sun.net.httpserver.**

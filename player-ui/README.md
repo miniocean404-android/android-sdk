@@ -4,7 +4,7 @@
 
 ## 宿主接入
 
-在应用中声明 `implementation("com.miniocean404.sdk:player-ui:0.1.0-SNAPSHOT")`。它通过公开依赖提供 `player` 类型，运行时带入 `adaptive`。宿主须开启核心库脱糖并声明 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。Cling 的两个 JAR 都声明 CDI 容器，宿主 APK 用 `android.packaging.resources.excludes.add("META-INF/beans.xml")` 排除对应条目。[模块依赖](build.gradle.kts)
+在应用中声明 `implementation("com.miniocean404.sdk:player-ui:0.1.0-SNAPSHOT")`。它通过公开依赖提供 `player` 类型，运行时带入 `adaptive` 和用于 DLNA 的 Cling。宿主须开启核心库脱糖并声明 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。Cling JAR 声明了 CDI 容器，宿主 APK 用 `android.packaging.resources.excludes.add("META-INF/beans.xml")` 排除对应条目。[模块依赖](build.gradle.kts)
 
 应用初始化时先绑定播放核心的网关和 `PlayerAppEnvHolder.impl`，后者可使用 `DefaultPlayerAppEnv`。视频页在 Compose 的 `AndroidView` 中创建 `PlayContainer(activity, viewContext)`，将 `pageHostRef` 设为页面的 `PageHost`，再调用 `setData` 传入 `PlaybackSession`。在 `ON_START` 调用 `hostResume()`，在 `ON_STOP` 保存进度并调用 `hostPause()`，在 `AndroidView.onRelease` 调用 `hostDestroy()`。[投屏服务声明](src/main/AndroidManifest.xml)
 
@@ -13,6 +13,8 @@
 音乐页在宿主 `MaterialTheme` 中调用 `MusicPlayerScreen`。宿主可用 `artworkColorScheme` 将封面提取出的颜色种子映射到自己的色板。传入 `null` 时沿用宿主色板。用 `MusicGlassConfig` 配置顶栏玻璃。API 24–30 以及关闭玻璃时使用主题实底，API 31 起可取样模糊，API 33 起可折射和色散。音乐玻璃只取样音乐页的 Compose 背景，视频面板保持实底或渐变遮罩。
 
 DLNA 投屏使用 `CastSheet`、`CastSheetState` 和 `CastVideo`。需要投屏本地文件时，在 `PlayerAppEnv.castMediaPublisher` 接入 `CastMediaPublisher`，返回 `CastMediaPublication` 持有本次远端会话可访问的 HTTP 地址。指定网卡地址用于发布，远端会话结束时调用 `close()` 回收地址。宿主未接入发布器时，普通 HTTP/HTTPS 投屏仍可用。
+
+投屏控制与接收端描述文件也可能走 HTTP，即使媒体地址使用 HTTPS。需要兼容 HTTP 接收端的应用须在宿主 Manifest 上配置 `android:networkSecurityConfig`。能提前确定接收端地址时，在网络策略中按地址配置 `domain-config`。Mini Tool 和界面样例支持发现任意局域网接收端，地址无法写成固定域名清单，因此在各自的应用策略中允许 HTTP。HTTPS 继续使用 Android 的默认信任配置。[Android 网络安全配置](https://developer.android.com/privacy-and-security/security-config)
 
 首版还公开 `MusicPlayerState`、`MusicPlayMode`、`MusicLrc`、`AVBoxTheme`、`AppThemeState`、`ThemeMode`、`ThemeSource`、`filterChipColors`、`playerPressEffect` 和 `playerInSystemPictureInPicture`，供宿主接入播放和主题界面。现有宿主设备测试使用 `PlayerControlApi`、`PlayerUiState`、`VideoPlayerController`、`DanmuHelper`、`SubtitleHelper`、`PlayerUiKvKeys`、`CastPageActivity` 以及 `DLNACastManager.get().devices` 读取实际播放状态。包名为 `com.miniocean404.sdk.player.ui`，自有资源统一在原资源名之前加 `sdk_player_ui_`。
 

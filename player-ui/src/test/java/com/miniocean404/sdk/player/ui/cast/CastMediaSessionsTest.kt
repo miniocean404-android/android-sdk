@@ -3,10 +3,13 @@ package com.miniocean404.sdk.player.ui.cast
 import com.miniocean404.sdk.player.ui.model.CastDevice
 import com.miniocean404.sdk.player.ui.model.CastVideo
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -16,6 +19,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
 import java.net.InetAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -64,6 +69,54 @@ class CastMediaSessionsTest {
                 publication {}
             }) { _, _ -> }
             old.join()
+        }
+
+    @Test fun aNewCastToTheSameReceiverWaitsForOldTransportCancellation(): Unit =
+        runBlocking {
+            val commands = CastTransportCommands()
+            for (name in listOf("Pause", "Stop", "Seek")) {
+                val sending = CompletableDeferred<Unit>()
+                val aborting = CompletableDeferred<Unit>()
+                val allowAbort = CountDownLatch(1)
+                val aborted = CompletableDeferred<Unit>()
+                val oldReply = CompletableDeferred<Unit>()
+                val old = launch {
+                    commands.run(10_000) {
+                        sending.complete(Unit)
+                        try {
+                            check(!allowAbort.await(5, TimeUnit.SECONDS))
+                            error("$name 没有收到取消")
+                        } catch (_: InterruptedException) {
+                            aborting.complete(Unit)
+                            check(allowAbort.await(5, TimeUnit.SECONDS))
+                            aborted.complete(Unit)
+                            ""
+                        }
+                    }
+                    oldReply.complete(Unit)
+                }
+                try {
+                    withTimeout(5_000) { sending.await() }
+                    old.cancel()
+                    withTimeout(5_000) { aborting.await() }
+                    val newPlay = CompletableDeferred<Unit>()
+                    val next = launch(start = CoroutineStart.UNDISPATCHED) {
+                        commands.run(5_000) {
+                            assertTrue("$name 仍可能抵达同一台电视", aborted.isCompleted)
+                            newPlay.complete(Unit)
+                            ""
+                        }
+                    }
+                    assertFalse(newPlay.isCompleted)
+                    allowAbort.countDown()
+                    next.join()
+                    old.join()
+                    assertTrue(newPlay.isCompleted)
+                    assertFalse(oldReply.isCompleted)
+                } finally {
+                    allowAbort.countDown()
+                }
+            }
         }
 
     @Test fun aStoppedReceiverReleasesItsMediaPublication(): Unit =

@@ -43,7 +43,7 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 
 `com.miniocean404.sdk:player` 提供[播放核心](player/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](player-ui/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
 
-SDK 构建和消费构建需提供 Google Maven、Maven Central，以及仅用于 `org.fourthline.cling`、`org.seamless` 的 `http://4thline.org/m2` 和仅用于 `com.github.ctiao:DanmakuFlameMaster` 的 `https://jitpack.io`。使用 `player-ui` 的应用从打包资源排除 Cling 两个 JAR 共有的 `META-INF/beans.xml`。
+SDK 构建和消费构建需提供 Google Maven、Maven Central，以及仅用于 `org.fourthline.cling`、`org.seamless` 的 `http://4thline.org/m2` 和仅用于 `com.github.ctiao:DanmakuFlameMaster` 的 `https://jitpack.io`。使用 `player-ui` 的应用从打包资源排除 Cling 的 `META-INF/beans.xml`。
 
 在同一次发布中指定播放器候选和窗口适配。从 SDK 根目录执行以下命令。
 
