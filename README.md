@@ -4,6 +4,10 @@
 
 使用旧坐标 `com.minitool:adaptive:1.0.0` 的项目可获取[原版 Maven ZIP、校验和与独立消费样例](legacy/adaptive/README.md)。
 
+## 窗口适配 SDK
+
+Mini Tool 通过复合构建消费 `com.miniocean404.sdk:adaptive`。窗口与折叠接口、旧版接入和验证入口见[窗口适配 SDK](adaptive/README.md)。
+
 ## 二维码 SDK
 
 从当前目录验证独立构建：
@@ -19,7 +23,7 @@ Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验�
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 依赖 `com.miniocean404.sdk:qrcode`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 依赖 `com.miniocean404.sdk:qrcode` 和 `com.miniocean404.sdk:adaptive`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
 验证配置优先级时，先在临时干净检出用内置目录运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 
@@ -29,7 +33,11 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 .\scripts\Publish-QrCodeCandidate.ps1 -Repository 'D:/sdk-verification/qrcode-run-01' -Version '0.1.0-rc01'
 ```
 
-脚本在仓库根写入 `sdk-publication.properties`，记录提交、坐标、AAR、POM 和 Gradle Module Metadata 的路径与 SHA-256。Windows 验收入口见[独立 SDK 样例](../sdk-demo/README.md)。源码默认开发版本为 `0.1.0-SNAPSHOT`。
+脚本在仓库根写入 `sdk-publication.properties`，记录提交、坐标、AAR、POM 和 Gradle Module Metadata 的路径与 SHA-256。Windows 验收入口见[独立 SDK 样例](../sdk-demo/README.md)。源码默认开发版本为 `0.1.0-SNAPSHOT`。其他库或同轮的多库制品用 `-Module` 逐项指定，例如：
+
+```powershell
+.\scripts\Publish-SdkCandidate.ps1 -Module adaptive,qrcode -Repository 'D:/sdk-verification/adaptive-run-01' -Version '0.1.0-rc02'
+```
 
 ## 二维码源码恢复
 

@@ -19,4 +19,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "miniocean404-android-sdk"
-include(":qrcode")
+include(":adaptive", ":qrcode")

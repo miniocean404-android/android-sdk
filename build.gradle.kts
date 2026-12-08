@@ -11,6 +11,7 @@ buildscript {
 
 plugins {
     alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.kotlin.compose) apply false
 }
 
 val sdkVersion = providers.gradleProperty("sdkVersion").orElse("0.1.0-SNAPSHOT")
