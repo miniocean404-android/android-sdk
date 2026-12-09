@@ -233,7 +233,8 @@ public class SimpleSubtitleView : TextView {
         before: Int,
         after: Int,
     ) {
-        if (this::backGroundText.isInitialized) {
+        // Android 7.0 的 TextView 构造时也会触发回调，首次绘制前由 onMeasure 同步描边文字。
+        if (isAttachedToWindow || isLaidOut) {
             backGroundText.text = if (lyricMode && text != null) text.toString() else text
         }
         super.onTextChanged(text, start, before, after)
