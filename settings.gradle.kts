@@ -24,7 +24,6 @@ dependencyResolutionManagement {
         }
         maven("https://jitpack.io") {
             content {
-                includeModule("com.github.ctiao", "DanmakuFlameMaster")
                 includeModule("com.github.mcxinyu", "LibRtmp-Client-for-Android")
             }
         }

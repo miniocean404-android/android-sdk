@@ -90,7 +90,7 @@ capsule = { module = "io.github.kyant0:capsule", version.ref = "capsule" }
 commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
 juniversalchardet = { module = "com.googlecode.juniversalchardet:juniversalchardet", version.ref = "juniversalchardet" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
-danmaku-flame-master = { module = "com.github.ctiao:DanmakuFlameMaster", version.ref = "danmakuFlameMaster" }
+danmaku-flame-master = { module = "com.github.ctiao:dfm", version.ref = "danmakuFlameMaster" }
 cling-core = { module = "org.fourthline.cling:cling-core", version.ref = "cling" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugarJdkLibs" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
