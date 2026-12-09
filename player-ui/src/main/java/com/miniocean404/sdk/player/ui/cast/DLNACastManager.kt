@@ -303,8 +303,8 @@ public class DLNACastManager private constructor() {
             if (!hasCastLocalNetworkPermission(context)) throw SecurityException("局域网读取许可已失效")
             withContext(Dispatchers.IO) {
                 if (!route.isPresent()) throw IOException(str(R.string.sdk_player_ui_cast_page_network_changed))
-                if (localUri?.scheme == "content") {
-                    // 接收端可能仍有缓冲。即使它暂时没有发送 GET，也要回收已撤销的 URI。
+                if (localUri != null) {
+                    // 接收端缓冲期间可能不再发送 GET，仍需检查源文件是否可读。
                     val descriptor = context.contentResolver.openAssetFileDescriptor(localUri, "r")
                     if (descriptor == null) throw IOException(str(R.string.sdk_player_ui_cast_page_access_lost))
                     descriptor.close()
