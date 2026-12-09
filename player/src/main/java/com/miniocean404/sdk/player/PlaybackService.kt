@@ -28,6 +28,7 @@ import androidx.annotation.RequiresApi
 import coil3.Image
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.target.Target
 import coil3.toBitmap
 import java.lang.ref.WeakReference
@@ -313,6 +314,8 @@ public class PlaybackService : Service() {
                 .Builder(this)
                 .data(artworkUrl)
                 .size(256, 256)
+                // MediaSession 会在软件 Canvas 上缩放封面。
+                .allowHardware(false)
                 .target(
                     object : Target {
                         override fun onSuccess(result: Image) {
