@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.jsoup)
     implementation(libs.juniversalchardet)
+    // Cling 的字节码引用 javax.inject.Inject，其 CDI API 依赖的 scope 为 provided。
+    runtimeOnly(libs.javax.inject)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
