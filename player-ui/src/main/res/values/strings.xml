@@ -3,7 +3,7 @@
     <string name="sdk_player_ui_cast_hint">确认电视/盒子已安装AVBox或已打开DLNA投屏\n电视/盒子与手机连接在同一Wi-Fi下</string>
     <string name="sdk_player_ui_cast_no_device">未找到可用设备</string>
     <string name="sdk_player_ui_cast_permission_hint">需要允许「附近的设备」权限才能搜索投屏设备\n开启后点「刷新」重试</string>
-    <string name="sdk_player_ui_cast_searching">正在搜索设备...</string>
+    <string name="sdk_player_ui_cast_searching">正在搜索设备…</string>
     <string name="sdk_player_ui_cast_title">投屏到设备</string>
     <string name="sdk_player_ui_common_back">返回</string>
     <string name="sdk_player_ui_common_cancel">取消</string>
