@@ -264,7 +264,12 @@ internal class PlaybackRetryDelegate(
             (if (toSoftware) "echo-autoRetry hard->soft decode: " else "echo-autoRetry soft->hard decode: ") + webUrl,
         )
         host.updateAttemptState {
-            it.copy(autoSwitchedDecodeOld = oldDecode, autoSwitchedDecodeKey = decodeKey, hasAutoSwitchedDecode = true)
+            it.copy(
+                autoSwitchedDecodeOld = oldDecode,
+                autoSwitchedDecodeKey = decodeKey,
+                hasAutoSwitchedDecode = true,
+                playbackStarted = false,
+            )
         }
         host.stopParse()
         host.initParseLoadFound()
@@ -296,12 +301,15 @@ internal class PlaybackRetryDelegate(
     fun retryAfterStartedError(): Boolean {
         if (dropRetryIfCastAborted("retryAfterStartedError")) return false
         val st = host.attemptState()
-        if (exoLastErrorKind() == ExoPlayer.ERROR_KIND_DECODE &&
-            exoLastErrorTrackKind() == ExoPlayer.ERROR_TRACK_AUDIO
-        ) {
-            return tryAudioTrackFallback()
+        val errorKind = exoLastErrorKind()
+        if (errorKind == ExoPlayer.ERROR_KIND_DECODE) {
+            // 音乐页也会播放带视频轨的媒体，重试同一地址无法绕开已失败的视频解码器。
+            when (exoLastErrorTrackKind()) {
+                ExoPlayer.ERROR_TRACK_AUDIO -> return tryAudioTrackFallback()
+                ExoPlayer.ERROR_TRACK_VIDEO -> return tryDecodeFallback()
+            }
         }
-        if (isoSessionLike(st) && exoLastErrorKind() != ExoPlayer.ERROR_KIND_DECODE) {
+        if (isoSessionLike(st) && errorKind != ExoPlayer.ERROR_KIND_DECODE) {
             val view = host.view()
             val durationMs = view?.mediaPlayer()?.duration?.takeIf { it > 0L } ?: (view?.duration() ?: 0L)
             val verdict = IsoBandwidthGuard.evaluate(durationMs)
