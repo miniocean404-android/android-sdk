@@ -36,6 +36,7 @@ import java.util.UUID
 
 public class PlaybackService : Service() {
     private var mediaSession: MediaSession? = null
+    private var pendingNotificationUpdate: Runnable? = null
     private var sessionActivity: PendingIntent? = null
     private var commandUri: Uri? = null
     private var title: String? = "TVBox"
@@ -288,7 +289,8 @@ public class PlaybackService : Service() {
     private fun publishSession(update: SessionUpdate) {
         idleForegroundStart = false
         releaseEngineOnDestroy = false
-        if (mediaSession == null) createMediaSession()
+        val newSession = mediaSession == null
+        if (newSession) createMediaSession()
         title = update.info.title
         subtitle = update.info.subtitle
         hasPrevious = update.info.hasPrevious
@@ -299,7 +301,7 @@ public class PlaybackService : Service() {
         acquirePlaybackLocks()
         updateArtwork(update.info.artwork)
         updateSessionState()
-        publishNotification()
+        if (newSession) publishNotification() else scheduleNotificationUpdate()
     }
 
     private fun updateArtwork(url: String?) {
@@ -322,7 +324,7 @@ public class PlaybackService : Service() {
                             if (mediaSession !== session || artworkUrl != requestedArtwork) return
                             artwork = result.toBitmap()
                             updateSessionState()
-                            publishNotification()
+                            scheduleNotificationUpdate()
                         }
                     },
                 ).build()
@@ -360,6 +362,20 @@ public class PlaybackService : Service() {
                 .build(),
         )
         session.setActive(true)
+    }
+
+    // 退出时会在同一次主线程调用中先暂停再停止。合并后续通知，避免把即将失效的暂停通知交给系统。
+    private fun scheduleNotificationUpdate() {
+        val session = mediaSession ?: return
+        if (pendingNotificationUpdate != null) return
+        val update =
+            Runnable {
+                if (instance !== this || mediaSession !== session) return@Runnable
+                pendingNotificationUpdate = null
+                publishNotification()
+            }
+        pendingNotificationUpdate = update
+        mainHandler.post(update)
     }
 
     // 媒体会话通知可在宿主未获得普通通知权限时发布。
@@ -517,6 +533,8 @@ public class PlaybackService : Service() {
     }
 
     private fun stopPlaybackSession() {
+        pendingNotificationUpdate?.let { mainHandler.removeCallbacks(it) }
+        pendingNotificationUpdate = null
         playing = false
         releasePlaybackLocks()
         val session = mediaSession
