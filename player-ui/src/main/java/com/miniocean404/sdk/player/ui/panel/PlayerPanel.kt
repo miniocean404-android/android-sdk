@@ -294,7 +294,7 @@ private fun PlayerPanelSurface(
                             panelWidthPx = it.size.width
                         },
                 shape = if (fromEnd) RectangleShape else PlayerPanelTopShape,
-                color = request.containerColor,
+                color = if (fromEnd) Color.Transparent else request.containerColor,
             ) {
                 CompositionLocalProvider(
                     LocalPlayerPanelDismiss provides { dismiss() },
