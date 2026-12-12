@@ -76,4 +76,4 @@ SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 Da
 .\gradlew.bat :app:lintDebug
 ```
 
-后台播放、系统媒体控制及实体接收端投屏待在该提交复验。以该提交下 `core/player/README.md` 的设备测试和迁移规格的设备路径为入口，分别保存后台播放、远程拖动 Range 及退后台的设备证据。已有历史记录保存在 `.scratch/player-controls-parity/evidence/08-12/audit/runs.md`，历史结果对应各自记录的 APK 和提交。
+合并前的 RC09（`fec909af`）在本轮范围内通过 40 项验收，另有 3 项实体 DLNA 验收暂缓。合并后未重新全量验收。接收端实播、回连、前后台对照和局域网权限见[投屏补验清单](../.context/100-todo/player-deferred.md)。
