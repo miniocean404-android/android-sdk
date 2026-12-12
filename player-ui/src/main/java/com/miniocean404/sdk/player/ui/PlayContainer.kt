@@ -634,10 +634,11 @@ public class PlayContainer(
         )
         if (sameOwned) {
             PlayerLog.i("echo-p3 take over same playback: " + session.playbackKey())
-            engineRef.setData(session)
+            // 页面交接复用正在播放的会话，重新初始化会丢掉本次播放临时切换的解码方式。
+            if (handover == null || scheduler.currentSession() !== session) engineRef.setData(session)
+            scheduler.onSessionTakenOver(session.userPickedLine())
             syncSessionVod()
             playerController.setPlayerConfig(requireNotNull(scheduler.playerCfg()) { "player cfg missing on takeover" })
-            scheduler.onSessionTakenOver(session.userPickedLine())
             scheduler.publishTitle()
             scheduler.clearTriedLines()
             if (handover != null) danmuLoadController?.temporarilyClosed = handover.danmuTemporarilyClosed

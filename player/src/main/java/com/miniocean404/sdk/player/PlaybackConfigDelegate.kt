@@ -98,6 +98,24 @@ internal class PlaybackConfigDelegate(
         }
     }
 
+    fun syncOnTakeover() {
+        val cfg = host.playerCfg() ?: return
+        val render = PlayerKv.get(PlayerKvKeys.PLAY_RENDER, 1)
+        val active = cfg.optString("exo", "")
+        val global = if (cfg.optInt("exoSet", 0) == 0) PlayerKv.get(PlayerKvKeys.EXO_DECODE, "硬解码") else null // i18n: keep
+        val state = host.attemptState()
+        val decode = state.decodeForTakeover(active, global)
+        if (decode.state !== state) host.updateAttemptState { decode.state }
+        if (cfg.optInt("pr", 1) == render && active == decode.value) return
+        host.commitPlayerCfg(
+            {
+                it.put("pr", render)
+                if (active != decode.value) it.put("exo", decode.value)
+            },
+            persist = false,
+        )
+    }
+
     fun syncDecodeFromGlobal() {
         val cfg = host.playerCfg() ?: return
         val st = host.attemptState()

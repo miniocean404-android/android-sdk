@@ -119,7 +119,7 @@ internal class PlaybackRetryDelegate(
         }
     }
 
-    private fun restoreAutoSwitchedDecode() {
+    fun restoreAutoSwitchedDecode() {
         val st = host.attemptState()
         if (st.autoSwitchedDecodeOld == null) return
         host.updateAttemptState { it.copy(hasAutoSwitchedDecode = false) }

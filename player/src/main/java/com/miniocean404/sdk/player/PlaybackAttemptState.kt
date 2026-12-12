@@ -55,6 +55,17 @@ internal data class PlaybackAttemptState(
             lastHttpStatus = 0,
         )
 
+    /** global 为 null 表示本片单独指定了解码方式，页面交接不应用全局偏好。 */
+    fun decodeForTakeover(
+        active: String,
+        global: String?,
+    ): Transition<String> {
+        if (global == null) return Transition(this, active)
+        if (autoSwitchedDecodeOld == null || autoSwitchedDecodeKey != "exo") return Transition(this, global)
+        if (global == autoSwitchedDecodeOld) return Transition(this, active)
+        return Transition(copy(autoSwitchedDecodeOld = null, hasAutoSwitchedDecode = false), global)
+    }
+
     fun beginNewPlay(): PlaybackAttemptState =
         copy(
             playbackStarted = false,

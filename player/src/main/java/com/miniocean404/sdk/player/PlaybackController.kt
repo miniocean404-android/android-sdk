@@ -158,6 +158,7 @@ public class PlaybackController {
         index: Int,
     ) {
         val current = vod ?: return
+        if (current.playFlag != flag || current.playIndex != index) retry.restoreAutoSwitchedDecode()
         val updated =
             current.copy(
                 playFlag = flag,
@@ -988,6 +989,7 @@ public class PlaybackController {
     }
 
     public fun onSessionTakenOver(userPickedLine: Boolean) {
+        config.syncOnTakeover()
         markContentStarted()
         setUserPickedLine(userPickedLine)
     }
