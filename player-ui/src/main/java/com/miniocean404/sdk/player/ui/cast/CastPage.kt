@@ -123,9 +123,11 @@ internal fun CastPage(
         activity.lifecycle.addObserver(observer)
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
-    DisposableEffect(allowed) {
-        if (allowed) manager.init(activity)
-        onDispose { if (allowed) manager.release(activity) }
+    if (allowed) {
+        DisposableEffect(activity, manager) {
+            manager.init(activity)
+            onDispose { manager.release(activity) }
+        }
     }
     LaunchedEffect(Unit) { if (!allowed && !requestedPermission) refresh() }
     LaunchedEffect(allowed, scan) {
