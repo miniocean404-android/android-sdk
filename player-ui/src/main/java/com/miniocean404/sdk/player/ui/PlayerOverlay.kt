@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.miniocean404.sdk.player.PlayerLog
+import com.miniocean404.sdk.player.ui.cast.DLNACastManager
 import com.miniocean404.sdk.player.ui.state.ParamsChoice
 import com.miniocean404.sdk.player.ui.state.ParamsPanel
 import com.miniocean404.sdk.player.ui.state.PlayerActions
@@ -87,6 +89,8 @@ internal fun PlayerOverlay(
             val wideLayout = shouldUsePlayerWideLayout(layout, state.previewMode)
             val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
             val showControls = !state.modalPanelOpen && !state.holdGestureActive
+            val canCast = state.canCastCurrentMedia || DLNACastManager.get().playback.state.collectAsState().value.active != null
+            val onCast = if (canCast) actions::onCastClicked else null
             val slideFromEnd = !state.previewMode && layout.widthClass != WindowWidthClass.Compact
             PlayerTipLayer(state)
             PlayerSeekDragScrim(state)
@@ -102,7 +106,7 @@ internal fun PlayerOverlay(
                     visible = state.previewMode || state.topLeftVisible || state.topRightVisible,
                     fromTop = true,
                 ) {
-                    PlayerTopBar(state, actions, wideLayout, canPlayInCorner, onPlayInCorner)
+                    PlayerTopBar(state, actions, wideLayout, canPlayInCorner, onPlayInCorner, onCast)
                 }
                 PlayerSlideVisibility(
                     visible = state.controlsVisible,
@@ -195,6 +199,7 @@ internal fun PlayerOverlay(
                                 onOpenSpeed = { state.openParamsSheet(sheet, ParamsPanel.Speed) },
                                 onOpenMisc = { state.openParamsSheet(sheet, ParamsPanel.Misc) },
                                 onOpenShare = { actions.mediaActions?.openFilmShare() },
+                                onCast = onCast,
                                 onWriteDanmu = if (state.previewMode && state.danmuOpen) actions::onDanmuComposeClicked else null,
                                 onCapture = if (portrait) actions.mediaActions?.let { it::saveVideoFrame } else null,
                                 onHoldSettingChange = onHoldSettingChange,

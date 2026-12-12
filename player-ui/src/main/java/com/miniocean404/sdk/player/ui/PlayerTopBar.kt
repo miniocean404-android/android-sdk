@@ -86,6 +86,7 @@ internal fun PlayerTopBar(
     wideLayout: Boolean,
     canPlayInCorner: Boolean,
     onPlayInCorner: () -> Unit,
+    onCast: (() -> Unit)?,
 ) {
     val modeMenu: @Composable () -> Unit = {
         PlayerPlaybackModeMenu(
@@ -99,7 +100,7 @@ internal fun PlayerTopBar(
         )
     }
     if (!wideLayout) {
-        CompactPlayerTopBar(state, actions, modeMenu)
+        CompactPlayerTopBar(state, actions, modeMenu, onCast)
         return
     }
     val layout = playerLayoutSize()
@@ -167,7 +168,7 @@ internal fun PlayerTopBar(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (state.topRightVisible) WideTopBarActions(actions)
+                if (state.topRightVisible) WideTopBarActions(actions, onCast)
             }
         }
     }
@@ -178,6 +179,7 @@ private fun CompactPlayerTopBar(
     state: PlayerUiState,
     actions: PlayerActions,
     modeMenu: @Composable () -> Unit,
+    onCast: (() -> Unit)?,
 ) {
     val insets =
         if (state.previewMode) {
@@ -213,7 +215,7 @@ private fun CompactPlayerTopBar(
                         modeMenu()
                     }
                 }
-                TopCastButton(actions)
+                onCast?.let { TopCastButton(it) }
                 actions.mediaActions?.let { media ->
                     val shareIcon = if (state.previewMode) R.drawable.sdk_player_ui_player_portrait_share else R.drawable.sdk_player_ui_player_ref_share
                     PlayerChromeIcon(
@@ -243,13 +245,13 @@ private fun TopBackButton(actions: PlayerActions) {
 }
 
 @Composable
-private fun TopCastButton(actions: PlayerActions) {
+private fun TopCastButton(onCast: () -> Unit) {
     PlayerChromeIcon(
         R.drawable.sdk_player_ui_player_ref_cast,
         stringResource(R.string.sdk_player_ui_common_cast),
         playerActionTag(R.drawable.sdk_player_ui_ic_detail_cast),
         30.dp,
-        actions::onCastClicked,
+        onCast,
     )
 }
 
@@ -278,7 +280,7 @@ private fun PlayerChromeIcon(
 }
 
 @Composable
-private fun WideTopBarActions(actions: PlayerActions) {
+private fun WideTopBarActions(actions: PlayerActions, onCast: (() -> Unit)?) {
     Row(
         modifier = Modifier.padding(end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -312,7 +314,7 @@ private fun WideTopBarActions(actions: PlayerActions) {
                 )
             }
         }
-        TopCastButton(actions)
+        onCast?.let { TopCastButton(it) }
         TopMoreButton(actions)
     }
 }

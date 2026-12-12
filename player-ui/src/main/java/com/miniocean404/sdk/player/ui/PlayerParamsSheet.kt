@@ -90,6 +90,7 @@ internal fun PlayerParamsSheet(
     onOpenSpeed: () -> Unit,
     onOpenMisc: () -> Unit,
     onOpenShare: () -> Unit,
+    onCast: (() -> Unit)?,
     onWriteDanmu: (() -> Unit)?,
     onCapture: (() -> Unit)?,
     onHoldSettingChange: (HoldGestureSetting, Boolean) -> Unit,
@@ -151,14 +152,15 @@ internal fun PlayerParamsSheet(
                                     it::enterPlayerPip,
                                 )
                             },
-                            PlayerMoreAction(
-                                R.drawable.sdk_player_ui_player_ref_cast,
-                                stringResource(R.string.sdk_player_ui_common_cast),
-                                "playerMore_cast",
-                                false,
-                                null,
-                            ) {
-                                actions.onCastClicked()
+                            onCast?.let {
+                                PlayerMoreAction(
+                                    R.drawable.sdk_player_ui_player_ref_cast,
+                                    stringResource(R.string.sdk_player_ui_common_cast),
+                                    "playerMore_cast",
+                                    false,
+                                    null,
+                                    it,
+                                )
                             },
                             PlayerMoreAction(
                                 R.drawable.sdk_player_ui_player_ref_danmu,

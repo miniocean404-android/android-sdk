@@ -21,6 +21,8 @@ import com.miniocean404.sdk.player.ui.DanmuMode
 import com.miniocean404.sdk.player.ui.PlayerCapturedFrame
 import com.miniocean404.sdk.player.ui.PlayerImageShare
 import com.miniocean404.sdk.player.ui.danmu.DanmuCue
+import com.miniocean404.sdk.player.ui.cast.CastMediaPublisher
+import com.miniocean404.sdk.player.ui.cast.RemotePlayback
 import com.miniocean404.sdk.player.ui.cast.isRemoteCastMedia
 import com.miniocean404.sdk.player.ui.model.CastVideo
 import com.miniocean404.sdk.player.ui.model.Subtitle
@@ -268,6 +270,8 @@ public class PlayerUiState internal constructor() {
         private set
     internal var subtitleSearchSheet: SubtitleSearchSheetState? by mutableStateOf(null)
         private set
+    internal var canCastCurrentMedia by mutableStateOf(true)
+        private set
     public var castSheet: CastSheetState? by mutableStateOf(null)
         private set
     public var episodeSheetOpen: Boolean by mutableStateOf(false)
@@ -305,8 +309,17 @@ public class PlayerUiState internal constructor() {
         subtitleSearchSheet = null
     }
 
-    internal fun openCastSheet(sheet: CastSheetState) {
-        castSheet = sheet
+    internal fun updateCastMedia(url: String?, publisher: CastMediaPublisher?) {
+        // 解析中的片库标识可能没有协议，仅拦截明确的本地路径和 URI（包括 file:/ 形式）。
+        val local = url != null && (
+            url.startsWith('/') || url.startsWith("file:", ignoreCase = true) || url.startsWith("content:", ignoreCase = true)
+        )
+        canCastCurrentMedia = publisher != null || !local
+    }
+
+    internal fun openCastSheet(active: RemotePlayback?, select: suspend () -> CastSelection?) {
+        if (!canCastCurrentMedia && active == null) return
+        castSheet = CastSheetState({ canCastCurrentMedia }, select)
     }
 
     public fun dismissCastSheet() {
@@ -802,12 +815,16 @@ public class CastSelection internal constructor(
 public class CastSheetState private constructor(
     public val select: suspend () -> CastSelection?,
     internal val allowLocalFilePicker: Boolean,
+    internal val canSendCurrentVideo: () -> Boolean,
 ) {
-    internal constructor(select: suspend () -> CastSelection?) : this(select, false)
+    internal constructor(canSendCurrentVideo: () -> Boolean, select: suspend () -> CastSelection?) : this({
+        if (canSendCurrentVideo()) select() else null
+    }, false, canSendCurrentVideo)
 
-    internal constructor(video: CastVideo, canSendCurrentVideo: () -> Boolean, onCastSuccess: () -> Unit) : this({
-        if (canSendCurrentVideo()) CastSelection(video, onCastSuccess) else null
-    })
+    internal constructor(video: CastVideo, canSendCurrentVideo: () -> Boolean, onCastSuccess: () -> Unit) : this(
+        canSendCurrentVideo,
+        { CastSelection(video, onCastSuccess) },
+    )
 
     internal constructor(currentVideo: () -> CastVideo, onCastSuccess: () -> Unit) : this(currentVideo, onCastSuccess, false)
 
@@ -816,7 +833,7 @@ public class CastSheetState private constructor(
         val video = currentVideo()
         // 详情数据可以来自外部片库，本地文件需要经过用户选择。
         if (isRemoteCastMedia(video.url)) CastSelection(video, onCastSuccess) else null
-    }, allowLocalFilePicker)
+    }, allowLocalFilePicker, { true })
 
     internal constructor(video: CastVideo, onCastSuccess: () -> Unit) : this({ video }, onCastSuccess)
 }

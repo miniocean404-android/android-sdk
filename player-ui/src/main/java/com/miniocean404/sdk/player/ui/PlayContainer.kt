@@ -33,14 +33,15 @@ import com.miniocean404.sdk.player.engine.MediaSources
 import com.miniocean404.sdk.player.introSkipMillis
 import com.miniocean404.sdk.player.state.PlayState
 import com.miniocean404.sdk.player.ui.R
+import com.miniocean404.sdk.player.ui.cast.DLNACastManager
 import com.miniocean404.sdk.player.ui.controller.PlayerControlApi
 import com.miniocean404.sdk.player.ui.controller.VideoPlayerController
 import com.miniocean404.sdk.player.ui.danmu.DanmuLoadController
 import com.miniocean404.sdk.player.ui.danmu.DanmuPosition
 import com.miniocean404.sdk.player.ui.danmu.DanmuSendResult
+import com.miniocean404.sdk.player.ui.env.PlayerAppEnvHolder
 import com.miniocean404.sdk.player.ui.model.CastVideo
 import com.miniocean404.sdk.player.ui.state.CastSelection
-import com.miniocean404.sdk.player.ui.state.CastSheetState
 import com.miniocean404.sdk.player.ui.state.PlayerUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -420,7 +421,20 @@ public class PlayContainer(
             Toast.makeText(hostContext, hostContext.getString(R.string.sdk_player_ui_toast_no_cast_url), Toast.LENGTH_SHORT).show()
             return
         }
-        playerController.getUiState().openCastSheet(CastSheetState(::currentCastSelection))
+        updateCastMedia(scheduler.webPlayUrl())
+        playerController.getUiState().openCastSheet(DLNACastManager.get().playback.state.value.active, ::currentCastSelection)
+    }
+
+    private fun selectedMediaUrl(): String? {
+        val media = scheduler.vod() ?: return null
+        return media.series?.get(media.playFlag)?.getOrNull(media.playIndex)?.url
+    }
+
+    private fun updateCastMedia(resolvedUrl: String?) {
+        val decodedUrl = kernelView?.currentUrl?.takeIf { ownsEngineContent() && scheduler.isSameStartedContent() }
+        val url = (decodedUrl ?: resolvedUrl)?.takeIf { it.isNotBlank() } ?: selectedMediaUrl()
+        val source = if (scheduler.isM3u8ProxyUrl(url)) scheduler.m3u8SourceUrl() else url
+        playerController.getUiState().updateCastMedia(source, PlayerAppEnvHolder.impl?.castMediaPublisher)
     }
 
     private suspend fun currentCastSelection(): CastSelection? {
@@ -435,13 +449,7 @@ public class PlayContainer(
         val title = castTitle()
         val scheme = Uri.parse(castUrl).normalizeScheme().scheme
         val local = scheme == null || scheme == "file" || scheme == "content"
-        val media = scheduler.vod()
-        val selected =
-            media
-                ?.series
-                ?.get(media.playFlag)
-                ?.getOrNull(media.playIndex)
-                ?.url
+        val selected = selectedMediaUrl()
 
         // 解析器可返回任意路径。只授权用户所选、且本集解码器已实际打开的视频。
         fun mediaUri(url: String?): Uri? =
@@ -512,6 +520,8 @@ public class PlayContainer(
             ui.dismissSharePanel()
         }
         ui.updateSessionVod(scheduler.vod())
+        // 换集时解析器可能还留着上一集的地址，先按本集选择判断。
+        updateCastMedia(null)
         (playerController as? VideoPlayerController)?.danmuComposer?.changeEpisode(key)
     }
 
@@ -721,7 +731,9 @@ public class PlayContainer(
 
     /** 调度器可自行换集或切线；真正启动后同步归属，后台恢复才能识别当前内容。 */
     internal fun adoptStartedPlayback() {
-        if (engine?.attachedPage() === this) ownedPlaybackKey = scheduler.startedPlaybackKey()
+        if (engine?.attachedPage() !== this) return
+        ownedPlaybackKey = scheduler.startedPlaybackKey()
+        updateCastMedia(scheduler.webPlayUrl())
     }
 
     internal fun isPlaybackActive(): Boolean {

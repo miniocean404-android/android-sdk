@@ -2,6 +2,8 @@ package com.miniocean404.sdk.player.ui.cast
 
 import com.miniocean404.sdk.player.ui.model.CastDevice
 import com.miniocean404.sdk.player.ui.model.CastVideo
+import com.miniocean404.sdk.player.ui.state.CastSelection
+import com.miniocean404.sdk.player.ui.state.PlayerUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
@@ -27,6 +29,42 @@ import java.util.concurrent.TimeUnit
 class CastMediaSessionsTest {
     private val localVideo = CastVideo("content://example.test/selected.mp4", "本地视频", null, 2_000L)
     private val address = InetAddress.getByName("127.0.0.1")
+
+    @Test fun castEntryFollowsCurrentMediaAndKeepsRemoteControlsWithoutAPublisher(): Unit =
+        runBlocking {
+            val ui = PlayerUiState()
+            val playback = CastPlayback()
+            val selection = CastSelection(localVideo) {}
+            for (url in listOf(localVideo.url, "file:///storage/video.mp4", "FILE:/storage/video.mp4", "/storage/video.mp4")) {
+                ui.updateCastMedia(url, null)
+                ui.openCastSheet(playback.state.value.active) { selection }
+                assertNull(url, ui.castSheet)
+            }
+
+            playback.start(CastDevice(CastDevice.TYPE_DLNA, "receiver", "电视"), "正在投屏") { it(null) }
+            ui.openCastSheet(playback.state.value.active) { selection }
+            val controls = requireNotNull(ui.castSheet)
+            assertNull(controls.select())
+            ui.updateCastMedia(localVideo.url, CastMediaPublisher { _, _ -> publication {} })
+            assertSame(selection, controls.select())
+        }
+
+    @Test fun changingEpisodesRechecksAnOpenCastSheetWithoutAPublisher(): Unit =
+        runBlocking {
+            val ui = PlayerUiState()
+            ui.updateCastMedia(null, null)
+            var video = localVideo
+            ui.openCastSheet(null) { CastSelection(video) {} }
+            val sheet = requireNotNull(ui.castSheet)
+            for (url in listOf("http://example.test/first", "https://example.test/next")) {
+                video = CastVideo(url, "网络剧集", null, 0)
+                ui.updateCastMedia(video.url, null)
+                assertSame(video, sheet.select()?.video)
+                video = localVideo
+                ui.updateCastMedia(video.url, null)
+                assertNull(sheet.select())
+            }
+        }
 
     @Test fun aFailedStartClosesThePublication(): Unit =
         runBlocking {

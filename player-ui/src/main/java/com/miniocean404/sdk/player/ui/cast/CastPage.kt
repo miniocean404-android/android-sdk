@@ -172,7 +172,9 @@ internal fun CastPage(
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
                 )
-                if (request()?.allowLocalFilePicker == true && env.castMediaPublisher != null) {
+                val sheet = request()
+                val canSend = sheet?.canSendCurrentVideo?.invoke() == true
+                if (sheet?.allowLocalFilePicker == true && env.castMediaPublisher != null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(
                             onClick = { pickLocalFile(selectedFile) },
@@ -214,7 +216,7 @@ internal fun CastPage(
                             device.getDisplayName(),
                             Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = !selecting) {
+                                .clickable(enabled = canSend && !selecting) {
                                     if (selecting) return@clickable
                                     selecting = true
                                     scope.launch {
