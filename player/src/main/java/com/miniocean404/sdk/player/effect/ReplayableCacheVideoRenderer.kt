@@ -1,5 +1,6 @@
 package com.miniocean404.sdk.player.effect
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -19,6 +20,8 @@ internal class ReplayableCacheVideoRenderer(
     private val lateThresholdToDropDecoderInputUs: Long,
     private val videoCodecObserver: VideoCodecObserver?,
 ) : MediaCodecVideoRenderer(builder) {
+    // Media3 1.11.1 的公开渲染器构建器无法启用暂停重绘所需的帧缓存，升级时复核公开入口。
+    @SuppressLint("RestrictedApi")
     @OptIn(ExperimentalApi::class)
     override fun createPlaybackVideoGraphWrapper(
         context: Context,
