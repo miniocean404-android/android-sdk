@@ -10,7 +10,6 @@ import com.miniocean404.sdk.player.ui.model.Danmu
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.w3c.dom.Element
-import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 class DanmuControlsTest {
@@ -34,12 +33,12 @@ class DanmuControlsTest {
 
     @Test
     fun appliedTimelineSelectsFromRealUnmarkedCommentsAndRestoresAfterOffAndSeek() {
-        val xml = File("../../app/src/androidTest/assets/player-danmu-public-7s-15s.xml")
+        val xml = checkNotNull(javaClass.getResource("/player-danmu-public-7s-15s.xml"))
         val nodes =
             DocumentBuilderFactory
                 .newInstance()
                 .newDocumentBuilder()
-                .parse(xml)
+                .parse(xml.toExternalForm())
                 .getElementsByTagName("d")
         val timeline =
             DanmuTimeline(
