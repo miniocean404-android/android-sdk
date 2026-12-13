@@ -69,7 +69,15 @@ internal object InfoOsdText {
         val footer = context.getString(R.string.sdk_player_ui_osd_config) to configText(context, view, exo)
         left.add(
             context.getString(R.string.sdk_player_ui_osd_conclusion) to
-                context.getString(if (state.playState == PlayState.ERROR) R.string.sdk_player_ui_osd_abnormal else R.string.sdk_player_ui_osd_normal),
+                context.getString(
+                    if (state.playState ==
+                        PlayState.ERROR
+                    ) {
+                        R.string.sdk_player_ui_osd_abnormal
+                    } else {
+                        R.string.sdk_player_ui_osd_normal
+                    },
+                ),
         )
 
         val now = SystemClock.elapsedRealtime()
@@ -82,7 +90,10 @@ internal object InfoOsdText {
                 context.getString(R.string.sdk_player_ui_osd_device) to
                     (Build.MODEL + " / " + Build.DEVICE + " / " + (Build.SUPPORTED_ABIS.firstOrNull() ?: "-")),
             )
-            right.add(context.getString(R.string.sdk_player_ui_osd_system) to ("Android " + Build.VERSION.RELEASE + " / SDK " + Build.VERSION.SDK_INT))
+            right.add(
+                context.getString(R.string.sdk_player_ui_osd_system) to
+                    ("Android " + Build.VERSION.RELEASE + " / SDK " + Build.VERSION.SDK_INT),
+            )
             right.add(context.getString(R.string.sdk_player_ui_osd_chip) to chipText())
             right.add(context.getString(R.string.sdk_player_ui_osd_screen) to screenText(context, activity))
             right.add("WebView" to webViewText())
@@ -264,7 +275,10 @@ internal object InfoOsdText {
             context.getString(R.string.sdk_player_ui_osd_preload) + " " +
                 onOffText(context, PlayerKv.get(PlayerKvKeys.PRELOAD_NEXT_EPISODE, false) == true),
         )
-        parts.add(context.getString(R.string.sdk_player_ui_osd_cache) + " " + onOffText(context, PlayerKv.get(PlayerKvKeys.PLAY_CACHE, false) == true))
+        parts.add(
+            context.getString(R.string.sdk_player_ui_osd_cache) + " " +
+                onOffText(context, PlayerKv.get(PlayerKvKeys.PLAY_CACHE, false) == true),
+        )
         return parts.joinToString(" · ")
     }
 

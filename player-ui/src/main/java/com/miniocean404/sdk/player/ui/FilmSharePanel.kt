@@ -94,7 +94,10 @@ internal fun FilmSharePanel(
     }
     val targets: @Composable () -> Unit = {
         artwork?.exceptionOrNull()?.let {
-            Text(stringResource(R.string.sdk_player_ui_player_share_image_failed, it.localizedMessage ?: it.toString()), color = Color.White)
+            Text(
+                stringResource(R.string.sdk_player_ui_player_share_image_failed, it.localizedMessage ?: it.toString()),
+                color = Color.White,
+            )
         }
         PlayerImageTargets(bitmap, media, horizontal = true)
     }
@@ -129,7 +132,15 @@ internal fun FilmSharePanel(
                 if (bitmap != null) {
                     Image(
                         bitmap.asImageBitmap(),
-                        stringResource(if (url == null) R.string.sdk_player_ui_player_share_current_frame else R.string.sdk_player_ui_player_share_artwork),
+                        stringResource(
+                            if (url ==
+                                null
+                            ) {
+                                R.string.sdk_player_ui_player_share_current_frame
+                            } else {
+                                R.string.sdk_player_ui_player_share_artwork
+                            },
+                        ),
                         Modifier
                             .aspectRatio(bitmap.width.toFloat() / bitmap.height)
                             .clip(RoundedCornerShape(12.dp))
@@ -141,7 +152,13 @@ internal fun FilmSharePanel(
             Column(Modifier.weight(.35f).fillMaxHeight()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, Modifier.weight(1f), color = Color.White, fontSize = 15.sp)
-                    PlayerHitTarget(Modifier.size(48.dp), "playerPanelClose", stringResource(R.string.sdk_player_ui_player_panel_close), close, null) {
+                    PlayerHitTarget(
+                        Modifier.size(48.dp),
+                        "playerPanelClose",
+                        stringResource(R.string.sdk_player_ui_player_panel_close),
+                        close,
+                        null,
+                    ) {
                         Box(Modifier.fillMaxSize().padding(top = 6.dp), contentAlignment = Alignment.CenterEnd) {
                             Icon(
                                 painterResource(R.drawable.sdk_player_ui_player_ic_close),
@@ -205,7 +222,16 @@ private fun FilmThumbnail(
     modifier: Modifier,
     select: () -> Unit,
 ) {
-    val label = stringResource(if (url == null) R.string.sdk_player_ui_player_share_current_frame else R.string.sdk_player_ui_player_share_artwork)
+    val label =
+        stringResource(
+            if (url ==
+                null
+            ) {
+                R.string.sdk_player_ui_player_share_current_frame
+            } else {
+                R.string.sdk_player_ui_player_share_artwork
+            },
+        )
     val shape = RoundedCornerShape(4.dp)
     Box(
         modifier

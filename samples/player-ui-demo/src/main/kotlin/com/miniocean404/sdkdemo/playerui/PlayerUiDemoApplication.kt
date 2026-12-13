@@ -26,14 +26,15 @@ class PlayerUiDemoApplication : Application() {
                 preferences = SharedPreferencesPlayerKv(getSharedPreferences("player_demo", MODE_PRIVATE)),
                 cacheDirectory = { File(cacheDir, "playback") },
                 openApp = PendingIntent.getActivity(this, 0, openPlayer, PendingIntent.FLAG_IMMUTABLE),
-                notification = PlayerSdk.PlaybackNotification(
-                    channelId = "player_demo_playback",
-                    channelName = getString(R.string.player_ui_demo_notification_channel),
-                    channelDescription = getString(R.string.player_ui_demo_notification_description),
-                    channelImportance = NotificationManager.IMPORTANCE_LOW,
-                    id = 10404,
-                    smallIcon = R.drawable.player_ui_demo_notification,
-                ),
+                notification =
+                    PlayerSdk.PlaybackNotification(
+                        channelId = "player_demo_playback",
+                        channelName = getString(R.string.player_ui_demo_notification_channel),
+                        channelDescription = getString(R.string.player_ui_demo_notification_description),
+                        channelImportance = NotificationManager.IMPORTANCE_LOW,
+                        id = 10404,
+                        smallIcon = R.drawable.player_ui_demo_notification,
+                    ),
             ),
         )
     }
@@ -43,12 +44,13 @@ class PlayerUiDemoApplication : Application() {
         if (PlayerAppEnvHolder.impl != null) return
         val client = OkHttpClient()
         PlayerSdk.initialize(application, PlayerSdk.Config(httpClient = client))
-        val environment = DefaultPlayerAppEnv(
-            application,
-            client,
-            castMediaPublisher = null,
-            shareAuthority = "${application.packageName}.demo.exports",
-        )
+        val environment =
+            DefaultPlayerAppEnv(
+                application,
+                client,
+                castMediaPublisher = null,
+                shareAuthority = "${application.packageName}.demo.exports",
+            )
         PlayerGateways.source = DemoSource
         PlayerGateways.progress = DemoProgress
         PlayerGateways.danmaku = environment

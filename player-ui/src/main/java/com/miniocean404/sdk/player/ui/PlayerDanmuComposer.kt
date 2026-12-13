@@ -295,7 +295,11 @@ internal fun PlayerDanmuComposer(
                                 val voiceOpen = panel == ComposerPanel.Voice
                                 ComposerIcon(
                                     if (voiceOpen) Icons.Outlined.Keyboard else Icons.Outlined.MicNone,
-                                    if (voiceOpen) R.string.sdk_player_ui_danmu_composer_voice_cancel else R.string.sdk_player_ui_danmu_composer_voice,
+                                    if (voiceOpen) {
+                                        R.string.sdk_player_ui_danmu_composer_voice_cancel
+                                    } else {
+                                        R.string.sdk_player_ui_danmu_composer_voice
+                                    },
                                     if (voiceOpen) "playerDanmuComposerVoiceCancel" else "playerDanmuComposerVoice",
                                 ) {
                                     if (voiceOpen) {
@@ -317,7 +321,11 @@ internal fun PlayerDanmuComposer(
                                 val emojiOpen = panel == ComposerPanel.Emoji
                                 ComposerIcon(
                                     if (emojiOpen) Icons.Outlined.Keyboard else Icons.Outlined.EmojiEmotions,
-                                    if (emojiOpen) R.string.sdk_player_ui_danmu_composer_keyboard else R.string.sdk_player_ui_danmu_composer_emoji,
+                                    if (emojiOpen) {
+                                        R.string.sdk_player_ui_danmu_composer_keyboard
+                                    } else {
+                                        R.string.sdk_player_ui_danmu_composer_emoji
+                                    },
                                     if (emojiOpen) "playerDanmuComposerKeyboard" else "playerDanmuComposerEmoji",
                                 ) { switchTo(if (emojiOpen) ComposerPanel.Keyboard else ComposerPanel.Emoji) }
                             }
@@ -333,7 +341,11 @@ internal fun PlayerDanmuComposer(
                                 .background(if (canSend) Color.White else Color(0xFF757575), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(stringResource(R.string.sdk_player_ui_danmu_composer_send), color = Color.Black, fontWeight = FontWeight.Medium)
+                            Text(
+                                stringResource(R.string.sdk_player_ui_danmu_composer_send),
+                                color = Color.Black,
+                                fontWeight = FontWeight.Medium,
+                            )
                         }
                     }
 

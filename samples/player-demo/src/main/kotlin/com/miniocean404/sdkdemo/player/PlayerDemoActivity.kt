@@ -33,28 +33,34 @@ class PlayerDemoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        decoder = TextView(this).apply {
-            id = R.id.player_demo_decoder
-            setText(R.string.player_demo_decoder_pending)
-        }
-        position = TextView(this).apply {
-            id = R.id.player_demo_position
-            text = "0"
-        }
+        decoder =
+            TextView(this).apply {
+                id = R.id.player_demo_decoder
+                setText(R.string.player_demo_decoder_pending)
+            }
+        position =
+            TextView(this).apply {
+                id = R.id.player_demo_position
+                text = "0"
+            }
         val content =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 val margin = (24 * resources.displayMetrics.density).toInt()
                 setPadding(margin, margin, margin, margin)
-                addView(Button(this@PlayerDemoActivity).apply {
-                    id = R.id.player_demo_play
-                    setText(R.string.player_demo_play)
-                    setOnClickListener { playAlac() }
-                })
-                addView(Button(this@PlayerDemoActivity).apply {
-                    setText(R.string.player_demo_pause)
-                    setOnClickListener { engine?.player?.pause() }
-                })
+                addView(
+                    Button(this@PlayerDemoActivity).apply {
+                        id = R.id.player_demo_play
+                        setText(R.string.player_demo_play)
+                        setOnClickListener { playAlac() }
+                    },
+                )
+                addView(
+                    Button(this@PlayerDemoActivity).apply {
+                        setText(R.string.player_demo_pause)
+                        setOnClickListener { engine?.player?.pause() }
+                    },
+                )
                 addView(TextView(this@PlayerDemoActivity).apply { setText(R.string.player_demo_decoder_label) })
                 addView(decoder)
                 addView(TextView(this@PlayerDemoActivity).apply { setText(R.string.player_demo_position_label) })
@@ -63,8 +69,12 @@ class PlayerDemoActivity : Activity() {
         setContentView(content)
         content.setOnApplyWindowInsetsListener { view, insets ->
             @Suppress("DEPRECATION") // 样例保留 API 24 的系统栏边距。
-            view.setPadding(view.paddingLeft, insets.systemWindowInsetTop + view.paddingLeft, view.paddingRight,
-                insets.systemWindowInsetBottom + view.paddingLeft)
+            view.setPadding(
+                view.paddingLeft,
+                insets.systemWindowInsetTop + view.paddingLeft,
+                view.paddingRight,
+                insets.systemWindowInsetBottom + view.paddingLeft,
+            )
             insets
         }
     }
@@ -89,12 +99,14 @@ class PlayerDemoActivity : Activity() {
                 }
             },
         )
-        player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                decoder.text = error.errorCodeName
-                Log.e("PlayerDemo", "ALAC 播放失败", error)
-            }
-        })
+        player.addListener(
+            object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    decoder.text = error.errorCodeName
+                    Log.e("PlayerDemo", "ALAC 播放失败", error)
+                }
+            },
+        )
         playback.setDataSource("asset:///player-demo-alac.m4a", null)
         check(playback.prepare()) { "Player SDK 无法准备 ALAC 样例" }
         playback.start()

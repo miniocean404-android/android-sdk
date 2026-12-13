@@ -54,10 +54,11 @@ class PlayerUiDemoTest {
         assertTrue("进入全屏后播放位置倒退 $embedded → $entered", entered >= embedded)
         compose.waitUntil("视频铺满横屏窗口，控制栏已收起", 20_000) {
             val size = compose.onNodeWithTag("player_ui_demo_expanded_video").fetchSemanticsNode().size
-            size.width > size.height && compose.runOnUiThread {
-                val window = checkNotNull(compose.activity.findViewById<View>(android.R.id.content))
-                size.width == window.width && size.height == window.height
-            } && compose.onAllNodesWithTag("playerTopBarBack").fetchSemanticsNodes().isEmpty()
+            size.width > size.height &&
+                compose.runOnUiThread {
+                    val window = checkNotNull(compose.activity.findViewById<View>(android.R.id.content))
+                    size.width == window.width && size.height == window.height
+                } && compose.onAllNodesWithTag("playerTopBarBack").fetchSemanticsNodes().isEmpty()
         }
         val fullscreen = waitForProgress("player_ui_demo_expanded_video", entered + 1_000f)
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -85,7 +86,10 @@ class PlayerUiDemoTest {
         assertTrue("第二段字幕没有绘出", subtitlePixels(11_500f, 13_000f) > 0)
     }
 
-    private fun subtitlePixels(start: Float, end: Float): Int {
+    private fun subtitlePixels(
+        start: Float,
+        end: Float,
+    ): Int {
         val at = waitForProgress("player_ui_demo_video_progress", start)
         assertTrue("字幕采样错过 $start 至 $end ms，实际 $at ms", at < end)
         val pixels = layerPixels(R.id.player_ui_demo_subtitle_layer).count { Color.alpha(it) > 0 }
@@ -94,11 +98,12 @@ class PlayerUiDemoTest {
     }
 
     private fun layerPixels(id: Int): IntArray {
-        val frame = compose.runOnUiThread {
-            val layer = checkNotNull(compose.activity.findViewById<View>(id)) { "未找到图层 $id" }
-            check(layer.isShown && layer.alpha > 0f && layer.width > 0 && layer.height > 0) { "图层 $id 不可见" }
-            Bitmap.createBitmap(layer.width, layer.height, Bitmap.Config.ARGB_8888).also { layer.draw(Canvas(it)) }
-        }
+        val frame =
+            compose.runOnUiThread {
+                val layer = checkNotNull(compose.activity.findViewById<View>(id)) { "未找到图层 $id" }
+                check(layer.isShown && layer.alpha > 0f && layer.width > 0 && layer.height > 0) { "图层 $id 不可见" }
+                Bitmap.createBitmap(layer.width, layer.height, Bitmap.Config.ARGB_8888).also { layer.draw(Canvas(it)) }
+            }
         try {
             return IntArray(frame.width * frame.height).also {
                 frame.getPixels(it, 0, frame.width, 0, 0, frame.width, frame.height)
@@ -108,7 +113,10 @@ class PlayerUiDemoTest {
         }
     }
 
-    private fun waitForProgress(tag: String, minimum: Float): Float {
+    private fun waitForProgress(
+        tag: String,
+        minimum: Float,
+    ): Float {
         var position = 0f
         compose.waitUntil("$tag 播放进度超过 $minimum", 20_000) {
             if (!compose.mainClock.autoAdvance) compose.mainClock.advanceTimeByFrame()

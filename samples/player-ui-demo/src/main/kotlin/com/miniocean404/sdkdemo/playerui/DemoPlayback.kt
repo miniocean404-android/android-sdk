@@ -36,53 +36,86 @@ internal fun demoLibrary(context: Context): DemoLibrary {
     }
 
     return DemoLibrary(
-        video = listOf(
-            MediaEpisode(context.getString(R.string.player_ui_demo_video_pattern), copyAsset("player-test-pattern.mp4").toString()),
-            MediaEpisode(context.getString(R.string.player_ui_demo_video_embedded), copyAsset("player-test-embedded-cues.mp4").toString()),
-        ),
-        audio = listOf(
-            MediaEpisode(context.getString(R.string.player_ui_demo_audio_first), "asset:///player-test-japanese.m4a"),
-            MediaEpisode(context.getString(R.string.player_ui_demo_audio_second), "asset:///player-test-english.m4a"),
-        ),
+        video =
+            listOf(
+                MediaEpisode(context.getString(R.string.player_ui_demo_video_pattern), copyAsset("player-test-pattern.mp4").toString()),
+                MediaEpisode(
+                    context.getString(R.string.player_ui_demo_video_embedded),
+                    copyAsset("player-test-embedded-cues.mp4").toString(),
+                ),
+            ),
+        audio =
+            listOf(
+                MediaEpisode(context.getString(R.string.player_ui_demo_audio_first), "asset:///player-test-japanese.m4a"),
+                MediaEpisode(context.getString(R.string.player_ui_demo_audio_second), "asset:///player-test-english.m4a"),
+            ),
         subtitle = copyAsset("baseline-cues.srt"),
-        danmaku = context.assets.open("player-danmu-render.xml").bufferedReader().use { it.readText() },
+        danmaku =
+            context.assets
+                .open("player-danmu-render.xml")
+                .bufferedReader()
+                .use { it.readText() },
     )
 }
 
-internal fun demoSession(episodes: List<MediaEpisode>, index: Int, title: String): PlaybackSession {
-    val media = PlaybackMedia(
-        id = title,
-        name = title,
-        pic = null,
-        playFlag = DEMO_SOURCE,
-        playIndex = index,
-        sourceKey = DEMO_SOURCE,
-        series = mapOf(DEMO_SOURCE to episodes),
-        playNote = "",
-        playerCfg = "",
-    )
+internal fun demoSession(
+    episodes: List<MediaEpisode>,
+    index: Int,
+    title: String,
+): PlaybackSession {
+    val media =
+        PlaybackMedia(
+            id = title,
+            name = title,
+            pic = null,
+            playFlag = DEMO_SOURCE,
+            playIndex = index,
+            sourceKey = DEMO_SOURCE,
+            series = mapOf(DEMO_SOURCE to episodes),
+            playNote = "",
+            playerCfg = "",
+        )
     return PlaybackSession(media, DEMO_SOURCE, true)
 }
 
 /** 样例只解析本地直链，按播放和预加载的原入口交付结果。 */
 internal object DemoSource : SourceGateway {
-    override fun source(key: String): SourceInfo? =
-        if (key == DEMO_SOURCE) SourceInfo(key, key, 0, false, 2, 15, null) else null
+    override fun source(key: String): SourceInfo? = if (key == DEMO_SOURCE) SourceInfo(key, key, 0, false, 2, 15, null) else null
 
     override fun newPlayFetcher(): PlayFetcher = DemoFetcher()
+
     override fun parseOptions(): List<ParseOption> = emptyList()
+
     override fun saveCurrentSourceKey(key: String) = Unit
+
     override fun clearCurrentSourceKey() = Unit
+
     override fun vipParseFlags(): List<String> = emptyList()
+
     override fun noAdByFlag(flag: String?): Boolean = false
+
     override fun checkReplaceProxy(url: String): String = url
+
     override fun localProxyAddress(loopback: Boolean): String = ""
-    override suspend fun fetchText(url: String, headers: Map<String, String>): String = unavailable()
+
+    override suspend fun fetchText(
+        url: String,
+        headers: Map<String, String>,
+    ): String = unavailable()
+
     override fun putM3u8Content(content: String): String = unavailable()
+
     override fun publishDashData(base64: String): Unit = unavailable()
+
     override fun hostScriptFor(url: String): String = ""
+
     override fun defaultParse(): ParseOption? = null
-    override fun jsonExt(key: String, jxs: LinkedHashMap<String, String>, url: String): JSONObject = unavailable()
+
+    override fun jsonExt(
+        key: String,
+        jxs: LinkedHashMap<String, String>,
+        url: String,
+    ): JSONObject = unavailable()
 
     override fun jsonExtMix(
         flag: String,
@@ -92,7 +125,10 @@ internal object DemoSource : SourceGateway {
         url: String,
     ): JSONObject = unavailable()
 
-    override fun superParseBuildTargets(jxs: LinkedHashMap<String, HashMap<String, String>>, flag: String): Nothing = unavailable()
+    override fun superParseBuildTargets(
+        jxs: LinkedHashMap<String, HashMap<String, String>>,
+        flag: String,
+    ): Nothing = unavailable()
 
     override fun superParse(
         jxs: LinkedHashMap<String, HashMap<String, String>>,
@@ -101,11 +137,29 @@ internal object DemoSource : SourceGateway {
         targets: Any?,
     ): JSONObject = unavailable()
 
-    override fun superParseJsonJx(targets: Any?, webUrl: String): JSONObject = unavailable()
-    override fun isVideoForParse(source: SourceInfo?, webUrl: String, url: String): Boolean = false
+    override fun superParseJsonJx(
+        targets: Any?,
+        webUrl: String,
+    ): JSONObject = unavailable()
+
+    override fun isVideoForParse(
+        source: SourceInfo?,
+        webUrl: String,
+        url: String,
+    ): Boolean = false
+
     override fun stopSuperParse() = Unit
-    override fun isFilterForParse(webUrl: String, url: String): Boolean = false
-    override fun isHeaderSendable(key: String, value: String): Boolean = true
+
+    override fun isFilterForParse(
+        webUrl: String,
+        url: String,
+    ): Boolean = false
+
+    override fun isHeaderSendable(
+        key: String,
+        value: String,
+    ): Boolean = true
+
     override fun adHostsRegex(): HashMap<String, ArrayList<String>> = hashMapOf()
 
     private fun unavailable(): Nothing = error("本地样例只提供固定媒体文件，无法解析网页或代理播放列表。")
@@ -117,11 +171,23 @@ private class DemoFetcher : PlayFetcher {
     override val playResults = play.receiveAsFlow()
     override val preloadResults = preload.receiveAsFlow()
 
-    override fun getPlay(sourceKey: String?, flag: String?, progressKey: String?, url: String?, subtitleCacheKey: String?) {
+    override fun getPlay(
+        sourceKey: String?,
+        flag: String?,
+        progressKey: String?,
+        url: String?,
+        subtitleCacheKey: String?,
+    ) {
         play.trySend(result(flag, progressKey, url, subtitleCacheKey)).getOrThrow()
     }
 
-    override fun getPlayForPreload(sourceKey: String?, playFlag: String?, progressKey: String?, url: String?, subtitleKey: String?) {
+    override fun getPlayForPreload(
+        sourceKey: String?,
+        playFlag: String?,
+        progressKey: String?,
+        url: String?,
+        subtitleKey: String?,
+    ) {
         preload.trySend(result(playFlag, progressKey, url, subtitleKey)).getOrThrow()
     }
 
@@ -131,7 +197,12 @@ private class DemoFetcher : PlayFetcher {
         }
     }
 
-    private fun result(flag: String?, progressKey: String?, url: String?, subtitleKey: String?): JSONObject =
+    private fun result(
+        flag: String?,
+        progressKey: String?,
+        url: String?,
+        subtitleKey: String?,
+    ): JSONObject =
         JSONObject()
             .put("parse", 0)
             .put("jx", 0)
@@ -145,22 +216,80 @@ private class DemoFetcher : PlayFetcher {
 /** 样例每次从片头播放，进度网关只提供当前片库的选集顺序。 */
 internal object DemoProgress : ProgressGateway {
     override fun ownerOf(media: PlaybackMedia?): String? = media?.id
+
     override fun canRecord(progressKey: String?): Boolean = false
-    override fun save(owner: String?, progressKey: String?, positionMs: Long, durationMs: Long): Boolean = false
+
+    override fun save(
+        owner: String?,
+        progressKey: String?,
+        positionMs: Long,
+        durationMs: Long,
+    ): Boolean = false
+
     override fun onPlayStart(progressKey: String?) = Unit
-    override fun clear(owner: String?, progressKey: String?, discard: Boolean) = Unit
-    override fun inherit(owner: String?, fromKey: String?, toKey: String?, positionMs: Long) = Unit
+
+    override fun clear(
+        owner: String?,
+        progressKey: String?,
+        discard: Boolean,
+    ) = Unit
+
+    override fun inherit(
+        owner: String?,
+        fromKey: String?,
+        toKey: String?,
+        positionMs: Long,
+    ) = Unit
+
     override fun isIncognito(): Boolean = true
-    override fun touchHistory(sourceKey: String?, media: PlaybackMedia?) = Unit
-    override fun savePlayerConfig(media: PlaybackMedia, config: String) = Unit
-    override fun lineFlagsInDisplayOrder(media: PlaybackMedia?): List<String> = media?.series?.keys.orEmpty().filterNotNull()
-    override fun lineFlagIndex(lineFlags: List<String>?, currentFlag: String?): Int = lineFlags.orEmpty().indexOf(currentFlag)
-    override fun sameEpisodeIndex(current: MediaEpisode?, target: List<MediaEpisode>?, fallbackIndex: Int): Int = fallbackIndex
+
+    override fun touchHistory(
+        sourceKey: String?,
+        media: PlaybackMedia?,
+    ) = Unit
+
+    override fun savePlayerConfig(
+        media: PlaybackMedia,
+        config: String,
+    ) = Unit
+
+    override fun lineFlagsInDisplayOrder(media: PlaybackMedia?): List<String> =
+        media
+            ?.series
+            ?.keys
+            .orEmpty()
+            .filterNotNull()
+
+    override fun lineFlagIndex(
+        lineFlags: List<String>?,
+        currentFlag: String?,
+    ): Int = lineFlags.orEmpty().indexOf(currentFlag)
+
+    override fun sameEpisodeIndex(
+        current: MediaEpisode?,
+        target: List<MediaEpisode>?,
+        fallbackIndex: Int,
+    ): Int = fallbackIndex
+
     override suspend fun readCache(urlKey: String): Nothing? = null
+
     override suspend fun readCacheHistory(progressKey: String): Nothing? = null
+
     override suspend fun deleteCache(key: String) = Unit
+
     override fun onEpisodeStart(media: PlaybackMedia?) = Unit
-    override fun onProgress(media: PlaybackMedia?, positionMs: Int, durationMs: Int) = Unit
-    override fun flushHistory(media: PlaybackMedia?, positionMs: Int, durationMs: Int): Boolean = false
+
+    override fun onProgress(
+        media: PlaybackMedia?,
+        positionMs: Int,
+        durationMs: Int,
+    ) = Unit
+
+    override fun flushHistory(
+        media: PlaybackMedia?,
+        positionMs: Int,
+        durationMs: Int,
+    ): Boolean = false
+
     override fun markFinished(media: PlaybackMedia?) = Unit
 }

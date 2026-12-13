@@ -38,19 +38,35 @@ class CastPlaybackTest {
             var checks = 0
             playback.watchReceiver {
                 when (++checks) {
-                    1, 2 -> offline
-                    3 -> Result.failure(IllegalStateException("设备不支持 GetTransportInfo"))
+                    1, 2 -> {
+                        offline
+                    }
+
+                    3 -> {
+                        Result.failure(IllegalStateException("设备不支持 GetTransportInfo"))
+                    }
+
                     4 -> {
                         assertNotNull(playback.state.value.active)
                         Result.success("PAUSED_PLAYBACK")
                     }
+
                     5 -> {
-                        assertTrue(playback.state.value.active?.paused == true)
+                        assertTrue(
+                            playback.state.value.active
+                                ?.paused == true,
+                        )
                         assertNull(playback.state.value.error)
                         Result.success("PLAYING")
                     }
-                    6, 7, 8 -> offline
-                    else -> throw AssertionError("断线后不应继续轮询")
+
+                    6, 7, 8 -> {
+                        offline
+                    }
+
+                    else -> {
+                        throw AssertionError("断线后不应继续轮询")
+                    }
                 }
             }
             assertEquals(8, checks)
@@ -68,7 +84,12 @@ class CastPlaybackTest {
 
         reply("旧设备未响应")
 
-        assertEquals("current", playback.state.value.active?.device?.id)
+        assertEquals(
+            "current",
+            playback.state.value.active
+                ?.device
+                ?.id,
+        )
         assertNull(playback.state.value.error)
     }
 

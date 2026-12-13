@@ -1,9 +1,9 @@
-import java.security.MessageDigest
-import java.util.Properties
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
+import java.security.MessageDigest
+import java.util.Properties
 
 val sdkGroup = "com.miniocean404.sdk"
 val sdkVersion = providers.gradleProperty("sdkVersion").get()
@@ -47,7 +47,8 @@ tasks.register("verifySdkBinary") {
                     else -> setOf("player-ui", "player")
                 }
             val directSdkModules =
-                resolution.root.dependencies.filterIsInstance<ResolvedDependencyResult>()
+                resolution.root.dependencies
+                    .filterIsInstance<ResolvedDependencyResult>()
                     .mapNotNull { it.selected.moduleVersion }
                     .filter { it.group == sdkGroup }
                     .map { it.name }
@@ -60,9 +61,13 @@ tasks.register("verifySdkBinary") {
             lines += "直接 SDK 依赖 $directSdkModules"
             for (edge in resolution.allDependencies) {
                 when (edge) {
-                    is UnresolvedDependencyResult -> throw GradleException("无法解析 ${edge.attempted.displayName}", edge.failure)
-                    is ResolvedDependencyResult ->
+                    is UnresolvedDependencyResult -> {
+                        throw GradleException("无法解析 ${edge.attempted.displayName}", edge.failure)
+                    }
+
+                    is ResolvedDependencyResult -> {
                         lines += "${edge.from.id.displayName} -> ${edge.selected.id.displayName} (${edge.resolvedVariant.displayName})"
+                    }
                 }
             }
             val sdkComponents = resolution.allComponents.filter { it.moduleVersion?.group == sdkGroup }
@@ -72,22 +77,24 @@ tasks.register("verifySdkBinary") {
             }
             lines += "解析的 SDK 模块 $actualModules"
             val moduleIds =
-                sdkComponents.map { component ->
-                    val id = component.id
-                    check(id is ModuleComponentIdentifier && id.version == sdkVersion) {
-                        "$classpathName 解析到 ${id.displayName}，预期为版本 $sdkVersion 的 ModuleComponentIdentifier。"
-                    }
-                    for (variant in component.variants) {
-                        lines += "ModuleComponentIdentifier ${id.displayName} ${variant.displayName} ${variant.attributes}"
-                    }
-                    id
-                }.toSet()
+                sdkComponents
+                    .map { component ->
+                        val id = component.id
+                        check(id is ModuleComponentIdentifier && id.version == sdkVersion) {
+                            "$classpathName 解析到 ${id.displayName}，预期为版本 $sdkVersion 的 ModuleComponentIdentifier。"
+                        }
+                        for (variant in component.variants) {
+                            lines += "ModuleComponentIdentifier ${id.displayName} ${variant.displayName} ${variant.attributes}"
+                        }
+                        id
+                    }.toSet()
 
             val artifacts =
-                configuration.incoming.artifactView {
-                    componentFilter { it in moduleIds }
-                    attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "aar")
-                }.artifacts.artifacts
+                configuration.incoming
+                    .artifactView {
+                        componentFilter { it in moduleIds }
+                        attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "aar")
+                    }.artifacts.artifacts
             check(artifacts.map { it.id.componentIdentifier }.toSet() == moduleIds) {
                 "$classpathName 未为所有 SDK 组件解析到 AAR：$moduleIds"
             }

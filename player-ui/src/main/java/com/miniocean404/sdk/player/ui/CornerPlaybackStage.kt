@@ -118,7 +118,8 @@ internal fun CornerPlaybackControls(
     opacity: Float,
     onRestore: () -> Unit,
 ) {
-    val label = stringResource(if (isPaused) R.string.sdk_player_ui_player_playback_resume else R.string.sdk_player_ui_player_playback_expand)
+    val label =
+        stringResource(if (isPaused) R.string.sdk_player_ui_player_playback_resume else R.string.sdk_player_ui_player_playback_expand)
     Box(Modifier.atBounds(bounds).graphicsLayer { alpha = opacity }.clip(RoundedCornerShape(CornerRadiusDp))) {
         PlayerHitTarget(
             modifier = Modifier.matchParentSize().background(if (isPaused) Color.Black.copy(alpha = 0.40f) else Color.Transparent),

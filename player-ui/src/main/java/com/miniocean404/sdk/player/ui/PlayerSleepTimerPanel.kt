@@ -135,7 +135,15 @@ private fun CustomSleepTimer(
     val hours = rememberLazyListState(initial / 60)
     val minutes = rememberLazyListState(60 + initial % 60)
     val duration = hours.centerValue() * 60 + minutes.centerValue() % 60
-    PlayerSettingsDrawer(R.string.sdk_player_ui_player_sleep_custom, "playerTimerCustomPanel", slideFromEnd, onBack, "playerTimerBack", null, null) {
+    PlayerSettingsDrawer(
+        R.string.sdk_player_ui_player_sleep_custom,
+        "playerTimerCustomPanel",
+        slideFromEnd,
+        onBack,
+        "playerTimerBack",
+        null,
+        null,
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -151,8 +159,22 @@ private fun CustomSleepTimer(
                     .background(Color.White.copy(alpha = .08f), RoundedCornerShape(8.dp)),
             )
             Row(Modifier.fillMaxWidth(if (slideFromEnd) .7f else 1f)) {
-                TimerWheel(hours, 24, 24, stringResource(R.string.sdk_player_ui_player_sleep_hours), Modifier.weight(1f), "playerTimerHours")
-                TimerWheel(minutes, 180, 60, stringResource(R.string.sdk_player_ui_player_sleep_minutes), Modifier.weight(1f), "playerTimerMinutes")
+                TimerWheel(
+                    hours,
+                    24,
+                    24,
+                    stringResource(R.string.sdk_player_ui_player_sleep_hours),
+                    Modifier.weight(1f),
+                    "playerTimerHours",
+                )
+                TimerWheel(
+                    minutes,
+                    180,
+                    60,
+                    stringResource(R.string.sdk_player_ui_player_sleep_minutes),
+                    Modifier.weight(1f),
+                    "playerTimerMinutes",
+                )
             }
         }
         val enabled = duration > 0 && !hours.isScrollInProgress && !minutes.isScrollInProgress

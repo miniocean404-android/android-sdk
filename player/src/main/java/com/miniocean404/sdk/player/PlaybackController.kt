@@ -85,9 +85,9 @@ public class PlaybackController {
 
     public val quality: StateFlow<JSONObject?> = _quality.asStateFlow()
 
-    private val _persistedPlayerCfg = MutableStateFlow<String?>(null)
+    private val mutablePersistedPlayerCfg = MutableStateFlow<String?>(null)
 
-    internal val persistedPlayerCfg: StateFlow<String?> = _persistedPlayerCfg.asStateFlow()
+    internal val persistedPlayerCfg: StateFlow<String?> = mutablePersistedPlayerCfg.asStateFlow()
 
     private val progress: PlaybackProgressTracker =
         PlaybackProgressTracker(
@@ -146,7 +146,7 @@ public class PlaybackController {
         source = PlayerGateways.source().source(sourceKey)
         PlayerGateways.source().saveCurrentSourceKey(sourceKey)
         initPlayerCfg()
-        _persistedPlayerCfg.value = vod?.playerCfg
+        mutablePersistedPlayerCfg.value = vod?.playerCfg
     }
 
     internal fun initPlayerCfg() {
@@ -184,7 +184,7 @@ public class PlaybackController {
             currentSession?.adoptVod(updated)
             view?.onSessionVodUpdated(updated)
         }
-        _persistedPlayerCfg.value = cfg
+        mutablePersistedPlayerCfg.value = cfg
     }
 
     public fun updatePlayerCfg(

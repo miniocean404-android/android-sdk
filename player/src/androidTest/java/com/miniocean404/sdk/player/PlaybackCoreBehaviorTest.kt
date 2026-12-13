@@ -374,9 +374,10 @@ class PlaybackCoreBehaviorTest {
         val manager = checkNotNull(context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
         val deadline = System.currentTimeMillis() + 10_000
         while (System.currentTimeMillis() < deadline) {
-            val session = manager.activeNotifications.firstOrNull {
-                it.id == TEST_NOTIFICATION_ID && it.notification.extras.containsKey(EXTRA_MEDIA_SESSION)
-            }
+            val session =
+                manager.activeNotifications.firstOrNull {
+                    it.id == TEST_NOTIFICATION_ID && it.notification.extras.containsKey(EXTRA_MEDIA_SESSION)
+                }
             if (session != null) return session.notification
             Thread.sleep(50)
         }

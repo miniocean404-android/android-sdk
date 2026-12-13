@@ -79,7 +79,9 @@ internal fun PlayerImageTargets(
     val buttons: @Composable (Int) -> Unit = { index ->
         val target = targets.getOrNull(index - 1)
         val save = index == 0
-        val label = target?.label ?: stringResource(if (save) R.string.sdk_player_ui_player_share_save_image else R.string.sdk_player_ui_player_share_system)
+        val label =
+            target?.label
+                ?: stringResource(if (save) R.string.sdk_player_ui_player_share_save_image else R.string.sdk_player_ui_player_share_system)
         val tag = if (save) "playerShareSaveImage" else target?.component?.flattenToShortString() ?: "playerShareSendImage"
         Column(
             Modifier

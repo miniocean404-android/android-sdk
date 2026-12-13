@@ -24,7 +24,8 @@ android {
 androidComponents.onVariants { variant ->
     variant.deviceTests.values.forEach { test ->
         // Cling JAR 声明了 CDI 容器，Android 设备测试不启动 CDI。
-        test.packaging.resources.excludes.add("META-INF/beans.xml")
+        test.packaging.resources.excludes
+            .add("META-INF/beans.xml")
     }
 }
 

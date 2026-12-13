@@ -121,7 +121,11 @@ internal fun PlayerDanmuToolbox(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (page != DanmuToolboxPage.MAIN) {
-                    ToolboxIconButton(R.drawable.sdk_player_ui_player_ref_back, "playerDanmuToolboxBack", R.string.sdk_player_ui_common_back) {
+                    ToolboxIconButton(
+                        R.drawable.sdk_player_ui_player_ref_back,
+                        "playerDanmuToolboxBack",
+                        R.string.sdk_player_ui_common_back,
+                    ) {
                         page = DanmuToolboxPage.MAIN
                     }
                 }
@@ -357,7 +361,14 @@ private fun DanmuDisplaySliders(
                 apply(false)
             }
         }
-        ToolboxSlider(cell, height, "playerDanmuSpeed", R.string.sdk_player_ui_danmu_speed_label, stringResource(speedLabels[speed]), speed / 4f) {
+        ToolboxSlider(
+            cell,
+            height,
+            "playerDanmuSpeed",
+            R.string.sdk_player_ui_danmu_speed_label,
+            stringResource(speedLabels[speed]),
+            speed / 4f,
+        ) {
             val value = ToolboxSpeeds[(it * 4).roundToInt()]
             if (value != DanmuHelper.getSpeed()) {
                 DanmuHelper.setSpeed(value)
@@ -584,7 +595,11 @@ private fun ToolboxBlockedWords(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text, Modifier.weight(1f), color = Color.White)
-            ToolboxIconButton(R.drawable.sdk_player_ui_player_ic_close, "playerDanmuBlockedRemove_$index", R.string.sdk_player_ui_danmu_blocked_remove) {
+            ToolboxIconButton(
+                R.drawable.sdk_player_ui_player_ic_close,
+                "playerDanmuBlockedRemove_$index",
+                R.string.sdk_player_ui_danmu_blocked_remove,
+            ) {
                 onUpdate(words - text)
             }
         }

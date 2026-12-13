@@ -116,26 +116,36 @@ class PlayerUiDemoActivity : ComponentActivity() {
         val musicState = remember { MusicPlayerState() }
         var collected by remember { mutableStateOf(false) }
         val host = this
-        val subtitles = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) container?.onLocalSubtitlePicked(uri)
-        }
-        val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-        val pageHost = remember {
-            object : PageHost {
-                override fun context(): Context = host
-                override fun isPageAlive(): Boolean = !host.isFinishing && !host.isDestroyed
-                override fun runOnUi(action: Runnable) = host.runOnUiThread(action)
-                override fun toast(text: CharSequence) = Toast.makeText(host, text, Toast.LENGTH_SHORT).show()
-                override fun launchLocalSubtitlePicker() = subtitles.launch(arrayOf("*/*"))
-                override fun requestNotificationPermission() {
-                    if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                override fun showEpisodeSheet() {
-                    if (music) musicState.showQueue()
-                }
-                override fun onPlaybackLinesExhausted(): Boolean = false
+        val subtitles =
+            rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) container?.onLocalSubtitlePicked(uri)
             }
-        }
+        val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        val pageHost =
+            remember {
+                object : PageHost {
+                    override fun context(): Context = host
+
+                    override fun isPageAlive(): Boolean = !host.isFinishing && !host.isDestroyed
+
+                    override fun runOnUi(action: Runnable) = host.runOnUiThread(action)
+
+                    override fun toast(text: CharSequence) = Toast.makeText(host, text, Toast.LENGTH_SHORT).show()
+
+                    override fun launchLocalSubtitlePicker() = subtitles.launch(arrayOf("*/*"))
+
+                    override fun requestNotificationPermission() {
+                        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+
+                    override fun showEpisodeSheet() {
+                        if (music) musicState.showQueue()
+                    }
+
+                    override fun onPlaybackLinesExhausted(): Boolean = false
+                }
+            }
+
         fun leaveFullscreen() {
             fullscreen = false
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -148,7 +158,14 @@ class PlayerUiDemoActivity : ComponentActivity() {
         LifecycleEventEffect(Lifecycle.Event.ON_START) { container?.hostResume() }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { container?.hostPause() }
 
-        val modifier = if (fullscreen || pip) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+        val modifier =
+            if (fullscreen ||
+                pip
+            ) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+            }
         PlayerPanelHost {
             if (music) {
                 Box(modifier) {
@@ -182,11 +199,14 @@ class PlayerUiDemoActivity : ComponentActivity() {
                 }
             } else {
                 Column(modifier) {
-                    val progress = Modifier.semantics {
-                        progressBarRangeInfo = ProgressBarRangeInfo(
-                            videoPosition.toFloat(), 0f..videoDuration.coerceAtLeast(1L).toFloat(),
-                        )
-                    }
+                    val progress =
+                        Modifier.semantics {
+                            progressBarRangeInfo =
+                                ProgressBarRangeInfo(
+                                    videoPosition.toFloat(),
+                                    0f..videoDuration.coerceAtLeast(1L).toFloat(),
+                                )
+                        }
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val videoModifier =
                             if (fullscreen || pip) {
@@ -280,7 +300,10 @@ class PlayerUiDemoActivity : ComponentActivity() {
                 if (music) {
                     val state = view.playState
                     musicState.applyTick(
-                        position, duration, state == PlayState.PREPARING || state == PlayState.BUFFERING, view.isPlaying,
+                        position,
+                        duration,
+                        state == PlayState.PREPARING || state == PlayState.BUFFERING,
+                        view.isPlaying,
                     )
                 } else {
                     videoPosition = if (view.hasVideoOutput) position else 0L

@@ -70,7 +70,11 @@ internal val TopBarActionSize = 48.dp
 @Composable
 internal fun playerActionTag(
     @DrawableRes iconRes: Int,
-): String = "playerAction_" + LocalContext.current.resources.getResourceEntryName(iconRes).removePrefix("sdk_player_ui_")
+): String =
+    "playerAction_" +
+        LocalContext.current.resources
+            .getResourceEntryName(iconRes)
+            .removePrefix("sdk_player_ui_")
 
 internal const val TOP_BAR_ROOT_TAG = "playerTopBarRoot"
 
@@ -217,7 +221,12 @@ private fun CompactPlayerTopBar(
                 }
                 onCast?.let { TopCastButton(it) }
                 actions.mediaActions?.let { media ->
-                    val shareIcon = if (state.previewMode) R.drawable.sdk_player_ui_player_portrait_share else R.drawable.sdk_player_ui_player_ref_share
+                    val shareIcon =
+                        if (state.previewMode) {
+                            R.drawable.sdk_player_ui_player_portrait_share
+                        } else {
+                            R.drawable.sdk_player_ui_player_ref_share
+                        }
                     PlayerChromeIcon(
                         shareIcon,
                         stringResource(R.string.sdk_player_ui_player_chrome_share),
@@ -280,7 +289,10 @@ private fun PlayerChromeIcon(
 }
 
 @Composable
-private fun WideTopBarActions(actions: PlayerActions, onCast: (() -> Unit)?) {
+private fun WideTopBarActions(
+    actions: PlayerActions,
+    onCast: (() -> Unit)?,
+) {
     Row(
         modifier = Modifier.padding(end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),

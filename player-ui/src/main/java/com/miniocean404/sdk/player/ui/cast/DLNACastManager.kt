@@ -70,37 +70,52 @@ public class DLNACastManager private constructor() {
     private var receiverSession: Job? = null
     private var receiverControls: CoroutineScope? = null
 
-    private val registryListener = object : DefaultRegistryListener() {
-        override fun remoteDeviceAdded(registry: Registry?, device: RemoteDevice?) {
-            val remote = device ?: return
-            mainHandler.post {
-                if (registry === upnpService?.registry && remote.type.implementsVersion(RENDERER_TYPE)) addDevice(remote.toCastDevice())
+    private val registryListener =
+        object : DefaultRegistryListener() {
+            override fun remoteDeviceAdded(
+                registry: Registry?,
+                device: RemoteDevice?,
+            ) {
+                val remote = device ?: return
+                mainHandler.post {
+                    if (registry === upnpService?.registry && remote.type.implementsVersion(RENDERER_TYPE)) addDevice(remote.toCastDevice())
+                }
+            }
+
+            override fun remoteDeviceRemoved(
+                registry: Registry?,
+                device: RemoteDevice?,
+            ) {
+                val remote = device ?: return
+                mainHandler.post {
+                    if (registry === upnpService?.registry &&
+                        remote.type.implementsVersion(RENDERER_TYPE)
+                    ) {
+                        removeDevice(remote.toCastDevice())
+                    }
+                }
             }
         }
 
-        override fun remoteDeviceRemoved(registry: Registry?, device: RemoteDevice?) {
-            val remote = device ?: return
-            mainHandler.post {
-                if (registry === upnpService?.registry && remote.type.implementsVersion(RENDERER_TYPE)) removeDevice(remote.toCastDevice())
+    private val serviceConnection =
+        object : ServiceConnection {
+            override fun onServiceConnected(
+                name: ComponentName?,
+                service: IBinder?,
+            ) {
+                if (!bound) return
+                val upnp = service as AndroidUpnpService
+                upnpService = upnp
+                upnp.registry.addListener(registryListener)
+                search()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                upnpService = null
+                deviceMap.clear()
+                publishDevices()
             }
         }
-    }
-
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            if (!bound) return
-            val upnp = service as AndroidUpnpService
-            upnpService = upnp
-            upnp.registry.addListener(registryListener)
-            search()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            upnpService = null
-            deviceMap.clear()
-            publishDevices()
-        }
-    }
 
     internal fun init(context: Context) {
         check(hasCastLocalNetworkPermission(context)) { "发现投屏设备前需要局域网权限" }
@@ -173,7 +188,8 @@ public class DLNACastManager private constructor() {
         }
     }
 
-    private fun RemoteDevice.toCastDevice(): CastDevice = CastDevice(CastDevice.TYPE_DLNA, identity.udn.identifierString, details.friendlyName)
+    private fun RemoteDevice.toCastDevice(): CastDevice =
+        CastDevice(CastDevice.TYPE_DLNA, identity.udn.identifierString, details.friendlyName)
 
     private fun addDevice(device: CastDevice) {
         val id = device.id ?: return
@@ -320,24 +336,30 @@ public class DLNACastManager private constructor() {
         video: CastVideo,
     ): String? {
         val metadata = buildMetaData(video)
-        val reply = transportCommands.run(15_000) { checkActive ->
-            val error =
-                sendTransportAction(
-                    control,
-                    service,
-                    "SetAVTransportURI",
-                    mapOf("CurrentURI" to video.url, "CurrentURIMetaData" to metadata),
-                )
-            checkActive()
-            error ?: sendTransportAction(control, service, "Play", mapOf("Speed" to "1")).orEmpty()
-        }
+        val reply =
+            transportCommands.run(15_000) { checkActive ->
+                val error =
+                    sendTransportAction(
+                        control,
+                        service,
+                        "SetAVTransportURI",
+                        mapOf("CurrentURI" to video.url, "CurrentURIMetaData" to metadata),
+                    )
+                checkActive()
+                error ?: sendTransportAction(control, service, "Play", mapOf("Speed" to "1")).orEmpty()
+            }
         return if (reply == null) str(R.string.sdk_player_ui_cast_page_receiver_timeout) else reply.ifEmpty { null }
     }
 
-    private suspend fun seekTransport(control: ControlPoint, service: RemoteService, position: Long) {
-        val reply = transportCommands.run(5_000) {
-            sendTransportAction(control, service, "Seek", mapOf("Unit" to "REL_TIME", "Target" to formatMs(position))).orEmpty()
-        } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
+    private suspend fun seekTransport(
+        control: ControlPoint,
+        service: RemoteService,
+        position: Long,
+    ) {
+        val reply =
+            transportCommands.run(5_000) {
+                sendTransportAction(control, service, "Seek", mapOf("Unit" to "REL_TIME", "Target" to formatMs(position))).orEmpty()
+            } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
         if (reply.isNotEmpty()) PlayerLog.i("dlna-cast Seek ignored: $reply")
     }
 
@@ -395,7 +417,9 @@ public class DLNACastManager private constructor() {
     internal fun controlVideo(command: CastCommand) {
         val session = receiverSession ?: return
         val commands = receiverControls ?: return
-        val device = playback.state.value.active?.device ?: return
+        val device =
+            playback.state.value.active
+                ?.device ?: return
         playback.control(command) { done ->
             val control = upnpService?.controlPoint
             val service = findAVTransport(device)
@@ -405,9 +429,10 @@ public class DLNACastManager private constructor() {
             }
             commands.launch {
                 val inputs = if (command == CastCommand.Resume) mapOf("Speed" to "1") else emptyMap()
-                val reply = transportCommands.run(5_000) {
-                    sendTransportAction(control, service, command.action, inputs).orEmpty()
-                } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
+                val reply =
+                    transportCommands.run(5_000) {
+                        sendTransportAction(control, service, command.action, inputs).orEmpty()
+                    } ?: str(R.string.sdk_player_ui_cast_page_receiver_timeout)
                 if (receiverSession === session) {
                     done(reply.ifEmpty { null })
                     if (reply.isEmpty() && command == CastCommand.Stop) session.cancel()

@@ -410,7 +410,10 @@ private fun MusicBottomActions(
                 )
                 BottomActionItem(
                     iconRes = if (collected) R.drawable.sdk_player_ui_ic_tab_collect_filled else R.drawable.sdk_player_ui_ic_tab_collect,
-                    label = stringResource(if (collected) R.string.sdk_player_ui_detail_uncollect else R.string.sdk_player_ui_common_collect),
+                    label =
+                        stringResource(
+                            if (collected) R.string.sdk_player_ui_detail_uncollect else R.string.sdk_player_ui_common_collect,
+                        ),
                     active = collected,
                     activeColor = MaterialTheme.colorScheme.tertiary,
                     onActiveColor = MaterialTheme.colorScheme.onTertiary,
@@ -823,7 +826,10 @@ private fun MusicControls(
                         painterResource(
                             if (playing) R.drawable.sdk_player_ui_player_ic_pause else R.drawable.sdk_player_ui_player_ic_play,
                         ),
-                    contentDescription = stringResource(if (playing) R.string.sdk_player_ui_common_pause else R.string.sdk_player_ui_common_play),
+                    contentDescription =
+                        stringResource(
+                            if (playing) R.string.sdk_player_ui_common_pause else R.string.sdk_player_ui_common_play,
+                        ),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp),
                 )

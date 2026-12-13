@@ -25,8 +25,14 @@ subprojects {
         pluginManager.apply("maven-publish")
 
         extensions.configure<LibraryExtension> {
-            compileSdk = libs.versions.compileSdk.get().toInt()
-            defaultConfig.minSdk = libs.versions.minSdk.get().toInt()
+            compileSdk =
+                libs.versions.compileSdk
+                    .get()
+                    .toInt()
+            defaultConfig.minSdk =
+                libs.versions.minSdk
+                    .get()
+                    .toInt()
             compileOptions {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17
@@ -35,7 +41,11 @@ subprojects {
         }
 
         extensions.configure<KotlinAndroidExtension> {
-            jvmToolchain(libs.versions.java.get().toInt())
+            jvmToolchain(
+                libs.versions.java
+                    .get()
+                    .toInt(),
+            )
             compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
             explicitApi()
         }

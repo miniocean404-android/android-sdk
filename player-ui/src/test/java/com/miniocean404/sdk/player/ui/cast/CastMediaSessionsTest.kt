@@ -95,17 +95,30 @@ class CastMediaSessionsTest {
             val oldClosed = CompletableDeferred<Unit>()
             val old =
                 launch {
-                    sessions.withVideo(localVideo, address, CastMediaPublisher { _, _ -> publication { oldClosed.complete(Unit) } }) { _, _ ->
+                    sessions.withVideo(
+                        localVideo,
+                        address,
+                        CastMediaPublisher {
+                            _,
+                            _,
+                            ->
+                            publication { oldClosed.complete(Unit) }
+                        },
+                    ) { _, _ ->
                         oldStarted.complete(Unit)
                         awaitCancellation()
                     }
                 }
             oldStarted.await()
             old.cancel()
-            sessions.withVideo(localVideo, address, CastMediaPublisher { _, _ ->
-                assertTrue(oldClosed.isCompleted)
-                publication {}
-            }) { _, _ -> }
+            sessions.withVideo(
+                localVideo,
+                address,
+                CastMediaPublisher { _, _ ->
+                    assertTrue(oldClosed.isCompleted)
+                    publication {}
+                },
+            ) { _, _ -> }
             old.join()
         }
 
@@ -118,33 +131,35 @@ class CastMediaSessionsTest {
                 val allowAbort = CountDownLatch(1)
                 val aborted = CompletableDeferred<Unit>()
                 val oldReply = CompletableDeferred<Unit>()
-                val old = launch {
-                    commands.run(10_000) {
-                        sending.complete(Unit)
-                        try {
-                            check(!allowAbort.await(5, TimeUnit.SECONDS))
-                            error("$name 没有收到取消")
-                        } catch (_: InterruptedException) {
-                            aborting.complete(Unit)
-                            check(allowAbort.await(5, TimeUnit.SECONDS))
-                            aborted.complete(Unit)
-                            ""
+                val old =
+                    launch {
+                        commands.run(10_000) {
+                            sending.complete(Unit)
+                            try {
+                                check(!allowAbort.await(5, TimeUnit.SECONDS))
+                                error("$name 没有收到取消")
+                            } catch (_: InterruptedException) {
+                                aborting.complete(Unit)
+                                check(allowAbort.await(5, TimeUnit.SECONDS))
+                                aborted.complete(Unit)
+                                ""
+                            }
                         }
+                        oldReply.complete(Unit)
                     }
-                    oldReply.complete(Unit)
-                }
                 try {
                     withTimeout(5_000) { sending.await() }
                     old.cancel()
                     withTimeout(5_000) { aborting.await() }
                     val newPlay = CompletableDeferred<Unit>()
-                    val next = launch(start = CoroutineStart.UNDISPATCHED) {
-                        commands.run(5_000) {
-                            assertTrue("$name 仍可能抵达同一台电视", aborted.isCompleted)
-                            newPlay.complete(Unit)
-                            ""
+                    val next =
+                        launch(start = CoroutineStart.UNDISPATCHED) {
+                            commands.run(5_000) {
+                                assertTrue("$name 仍可能抵达同一台电视", aborted.isCompleted)
+                                newPlay.complete(Unit)
+                                ""
+                            }
                         }
-                    }
                     assertFalse(newPlay.isCompleted)
                     allowAbort.countDown()
                     next.join()

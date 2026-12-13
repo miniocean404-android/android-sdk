@@ -9,7 +9,10 @@ import android.view.KeyEvent
 /** 系统发来的媒体键只交给仍存活的播放会话。 */
 internal class PlaybackMediaButtonReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != Intent.ACTION_MEDIA_BUTTON) return
         val event =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

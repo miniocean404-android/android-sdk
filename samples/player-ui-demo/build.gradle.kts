@@ -7,11 +7,20 @@ plugins {
 
 android {
     namespace = "com.miniocean404.sdkdemo.playerui"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.compileSdk
+            .get()
+            .toInt()
     defaultConfig {
         applicationId = "com.miniocean404.sdkdemo.playerui"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        minSdk =
+            libs.versions.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.targetSdk
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -37,12 +46,17 @@ android {
 androidComponents.onVariants { variant ->
     // Cling JAR 声明了 CDI 容器，Android 应用和设备测试均不启动 CDI。
     variant.deviceTests.values.forEach { test ->
-        test.packaging.resources.excludes.add("META-INF/beans.xml")
+        test.packaging.resources.excludes
+            .add("META-INF/beans.xml")
     }
 }
 
 kotlin {
-    jvmToolchain(libs.versions.java.get().toInt())
+    jvmToolchain(
+        libs.versions.java
+            .get()
+            .toInt(),
+    )
     compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 }
 

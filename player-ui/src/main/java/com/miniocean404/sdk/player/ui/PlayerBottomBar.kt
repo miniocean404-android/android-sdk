@@ -223,7 +223,9 @@ private fun CompactTransportRow(
                     null,
                 ) {
                     Image(
-                        painterResource(if (playing) R.drawable.sdk_player_ui_player_ref_pause else R.drawable.sdk_player_ui_player_ref_play),
+                        painterResource(
+                            if (playing) R.drawable.sdk_player_ui_player_ref_pause else R.drawable.sdk_player_ui_player_ref_play,
+                        ),
                         null,
                         Modifier.size(24.dp),
                     )
@@ -268,7 +270,10 @@ private fun WideTransportRow(
     ) {
         WideTransportButton(
             iconRes = if (state.playbackActive) R.drawable.sdk_player_ui_player_ref_pause else R.drawable.sdk_player_ui_player_ref_play,
-            contentDescription = stringResource(if (state.playbackActive) R.string.sdk_player_ui_common_pause else R.string.sdk_player_ui_common_play),
+            contentDescription =
+                stringResource(
+                    if (state.playbackActive) R.string.sdk_player_ui_common_pause else R.string.sdk_player_ui_common_play,
+                ),
             testTag = TRANSPORT_PLAY_PAUSE_TAG,
             onClick = actions::onPlayPauseClicked,
         )
@@ -393,9 +398,21 @@ private fun DanmuToggle(
     val description =
         stringResource(
             when (mode) {
-                DanmuMode.FULL -> R.string.sdk_player_ui_danmu_mode_full
-                DanmuMode.SELECTED -> R.string.sdk_player_ui_danmu_mode_selected
-                DanmuMode.OFF -> if (state.danmuTemporarilyClosed) R.string.sdk_player_ui_player_danmu_temp_closed else R.string.sdk_player_ui_danmu_mode_off
+                DanmuMode.FULL -> {
+                    R.string.sdk_player_ui_danmu_mode_full
+                }
+
+                DanmuMode.SELECTED -> {
+                    R.string.sdk_player_ui_danmu_mode_selected
+                }
+
+                DanmuMode.OFF -> {
+                    if (state.danmuTemporarilyClosed) {
+                        R.string.sdk_player_ui_player_danmu_temp_closed
+                    } else {
+                        R.string.sdk_player_ui_danmu_mode_off
+                    }
+                }
             },
         )
     val selected = mode == DanmuMode.SELECTED
@@ -418,7 +435,9 @@ private fun DanmuToggle(
             }
         Box(glyph) {
             Image(
-                painterResource(if (selected) R.drawable.sdk_player_ui_player_ref_danmu_frame else R.drawable.sdk_player_ui_player_ref_danmu),
+                painterResource(
+                    if (selected) R.drawable.sdk_player_ui_player_ref_danmu_frame else R.drawable.sdk_player_ui_player_ref_danmu,
+                ),
                 null,
                 Modifier.fillMaxSize(),
             )

@@ -233,7 +233,10 @@ internal fun SubtitleSheet(
                 }
                 Spacer(Modifier.height(playerDim(R.dimen.sdk_player_ui_vs_10)))
                 Text(
-                    text = stringResource(if (exo) R.string.sdk_player_ui_subtitle_delay_exo_hint else R.string.sdk_player_ui_subtitle_delay_hint),
+                    text =
+                        stringResource(
+                            if (exo) R.string.sdk_player_ui_subtitle_delay_exo_hint else R.string.sdk_player_ui_subtitle_delay_hint,
+                        ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = playerTextSize(R.dimen.sdk_player_ui_ts_20),
                     fontWeight = FontWeight.Medium,

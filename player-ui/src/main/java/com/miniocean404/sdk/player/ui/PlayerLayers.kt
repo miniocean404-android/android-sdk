@@ -175,7 +175,8 @@ internal fun PlayerSlideHint(state: PlayerUiState) {
     if (!visible && opacity == 0f) return
     val thin = state.slideHintThin
     val brightness = state.slideHintBrightness
-    val label = stringResource(if (brightness) R.string.sdk_player_ui_player_picture_brightness else R.string.sdk_player_ui_player_gesture_volume)
+    val label =
+        stringResource(if (brightness) R.string.sdk_player_ui_player_picture_brightness else R.string.sdk_player_ui_player_gesture_volume)
     val percent = stringResource(R.string.sdk_player_ui_player_gesture_percent, (state.slideHintFraction * 100).toInt())
     val tag = (if (brightness) "playerBrightnessHint" else "playerVolumeHint") + if (thin) "Thin" else "Wide"
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -210,7 +211,9 @@ internal fun PlayerSlideHint(state: PlayerUiState) {
             }
             if (collapse < 1f) {
                 Icon(
-                    painterResource(if (brightness) R.drawable.sdk_player_ui_player_ic_brightness else R.drawable.sdk_player_ui_player_ic_volume),
+                    painterResource(
+                        if (brightness) R.drawable.sdk_player_ui_player_ic_brightness else R.drawable.sdk_player_ui_player_ic_volume,
+                    ),
                     contentDescription = null,
                     modifier =
                         Modifier
@@ -515,7 +518,11 @@ internal fun PlayerSideButtons(
                 iconRes = R.drawable.sdk_player_ui_ic_player_rotate,
                 contentDescription =
                     stringResource(
-                        if (state.isPortrait) R.string.sdk_player_ui_player_rotate_landscape else R.string.sdk_player_ui_player_rotate_portrait,
+                        if (state.isPortrait) {
+                            R.string.sdk_player_ui_player_rotate_landscape
+                        } else {
+                            R.string.sdk_player_ui_player_rotate_portrait
+                        },
                     ),
                 startSide = true,
                 edge = edge,

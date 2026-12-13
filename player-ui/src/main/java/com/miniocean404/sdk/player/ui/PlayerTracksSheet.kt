@@ -399,7 +399,9 @@ private fun TrackCustomAction(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            stringResource(if (editing) R.string.sdk_player_ui_player_tracks_custom_done else R.string.sdk_player_ui_player_picture_preset_custom),
+            stringResource(
+                if (editing) R.string.sdk_player_ui_player_tracks_custom_done else R.string.sdk_player_ui_player_picture_preset_custom,
+            ),
             color = Color.White,
             fontSize = 12.sp,
             lineHeight = 16.sp,

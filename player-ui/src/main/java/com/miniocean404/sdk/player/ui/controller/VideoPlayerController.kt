@@ -25,8 +25,6 @@ import com.miniocean404.sdk.player.VideoCodecInfo
 import com.miniocean404.sdk.player.model.SourceInfo
 import com.miniocean404.sdk.player.state.PlayState
 import com.miniocean404.sdk.player.state.VideoSizeGate
-import com.miniocean404.sdk.player.usecase.M3u8PurifyUseCase
-import com.miniocean404.sdk.player.usecase.WebParseUseCase
 import com.miniocean404.sdk.player.ui.DanmuHelper
 import com.miniocean404.sdk.player.ui.DanmuMode
 import com.miniocean404.sdk.player.ui.DanmuSender
@@ -40,6 +38,8 @@ import com.miniocean404.sdk.player.ui.state.LockVisibility
 import com.miniocean404.sdk.player.ui.state.PlayerUiState
 import com.miniocean404.sdk.player.ui.state.VideoRect
 import com.miniocean404.sdk.player.ui.widget.SimpleSubtitleView
+import com.miniocean404.sdk.player.usecase.M3u8PurifyUseCase
+import com.miniocean404.sdk.player.usecase.WebParseUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject

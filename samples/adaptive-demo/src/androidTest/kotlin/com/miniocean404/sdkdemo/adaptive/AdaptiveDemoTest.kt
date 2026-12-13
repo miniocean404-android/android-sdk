@@ -41,5 +41,10 @@ class AdaptiveDemoTest {
     }
 
     private fun readout(id: String): String =
-        compose.onNodeWithTag(id).fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        compose
+            .onNodeWithTag(id)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
+            .text
 }

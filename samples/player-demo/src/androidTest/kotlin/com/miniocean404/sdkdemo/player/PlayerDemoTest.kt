@@ -25,7 +25,12 @@ class PlayerDemoTest {
                 var rendered = false
                 scenario.onActivity {
                     val decoder = it.findViewById<TextView>(R.id.player_demo_decoder).text.toString()
-                    val position = it.findViewById<TextView>(R.id.player_demo_position).text.toString().toLong()
+                    val position =
+                        it
+                            .findViewById<TextView>(R.id.player_demo_position)
+                            .text
+                            .toString()
+                            .toLong()
                     if (position > 1_000) {
                         assertTrue("实际解码器为 $decoder", decoder.startsWith("ffmpeg", ignoreCase = true))
                         Log.i("PlayerDemoTest", "实际解码器=$decoder 播放位置=$position")
@@ -52,13 +57,25 @@ class PlayerDemoTest {
         val playback = info.services.orEmpty().single { it.name == "com.miniocean404.sdk.player.PlaybackService" }
         assertFalse(playback.exported)
         val forbiddenPermissions =
-            setOf("android.permission.ACCESS_WIFI_STATE", "android.permission.CHANGE_WIFI_MULTICAST_STATE",
-                "android.permission.ACCESS_LOCAL_NETWORK", "android.permission.RECORD_AUDIO")
-        assertEquals(emptySet<String>(), info.requestedPermissions.orEmpty().toSet().intersect(forbiddenPermissions))
+            setOf(
+                "android.permission.ACCESS_WIFI_STATE",
+                "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+                "android.permission.ACCESS_LOCAL_NETWORK",
+                "android.permission.RECORD_AUDIO",
+            )
+        assertEquals(
+            emptySet<String>(),
+            info.requestedPermissions
+                .orEmpty()
+                .toSet()
+                .intersect(forbiddenPermissions),
+        )
         assertFalse(info.services.orEmpty().any { it.name.contains(".cast.") })
         assertFalse(info.activities.orEmpty().any { it.name.contains(".cast.") })
-        assertFalse(info.providers.orEmpty().any {
-            it.name.endsWith("FileProvider") || it.authority.endsWith(".player.video") || it.authority.endsWith(".demo.exports")
-        })
+        assertFalse(
+            info.providers.orEmpty().any {
+                it.name.endsWith("FileProvider") || it.authority.endsWith(".player.video") || it.authority.endsWith(".demo.exports")
+            },
+        )
     }
 }

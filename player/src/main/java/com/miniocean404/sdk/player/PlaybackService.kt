@@ -85,10 +85,14 @@ public class PlaybackService : Service() {
     ): Int {
         if (instance == null) instance = this
         when (intent?.action) {
-            ACTION_START_FOREGROUND -> acceptForegroundStart(startId)
+            ACTION_START_FOREGROUND -> {
+                acceptForegroundStart(startId)
+            }
+
             ACTION_HOST -> {
                 if (engine == null || idleForegroundStart) stopIfIdle(startId)
             }
+
             else -> {
                 val validCommand =
                     intent != null && commandUri != null && intent.data == commandUri && handleSessionAction(intent)
@@ -276,12 +280,30 @@ public class PlaybackService : Service() {
                 host.stopFromMediaSession()
                 if (mediaSession === session) forceStopSession(this)
             }
-            ACTION_PLAY -> host.resumeFromMediaSession()
-            ACTION_PAUSE -> host.pauseFromMediaSession()
-            ACTION_PREVIOUS -> if (hasPrevious) host.playPrevious()
-            ACTION_NEXT -> if (hasNext) host.playNext(false)
-            ACTION_SEEK -> host.seekFromMediaSession(intent.getLongExtra(EXTRA_SEEK, 0))
-            else -> return false
+
+            ACTION_PLAY -> {
+                host.resumeFromMediaSession()
+            }
+
+            ACTION_PAUSE -> {
+                host.pauseFromMediaSession()
+            }
+
+            ACTION_PREVIOUS -> {
+                if (hasPrevious) host.playPrevious()
+            }
+
+            ACTION_NEXT -> {
+                if (hasNext) host.playNext(false)
+            }
+
+            ACTION_SEEK -> {
+                host.seekFromMediaSession(intent.getLongExtra(EXTRA_SEEK, 0))
+            }
+
+            else -> {
+                return false
+            }
         }
         return true
     }
@@ -403,7 +425,11 @@ public class PlaybackService : Service() {
         if (art != null) builder.setLargeIcon(art)
         if (hasPrevious) {
             builder.addAction(
-                notificationAction(R.drawable.sdk_player_avbox_icon_previous, text(R.string.sdk_player_player_notification_previous), ACTION_PREVIOUS),
+                notificationAction(
+                    R.drawable.sdk_player_avbox_icon_previous,
+                    text(R.string.sdk_player_player_notification_previous),
+                    ACTION_PREVIOUS,
+                ),
             )
         }
         builder.addAction(
@@ -413,7 +439,11 @@ public class PlaybackService : Service() {
                 if (playing) ACTION_PAUSE else ACTION_PLAY,
             ),
         )
-        if (hasNext) builder.addAction(notificationAction(R.drawable.sdk_player_avbox_icon_next, text(R.string.sdk_player_player_notification_next), ACTION_NEXT))
+        if (hasNext) {
+            builder.addAction(
+                notificationAction(R.drawable.sdk_player_avbox_icon_next, text(R.string.sdk_player_player_notification_next), ACTION_NEXT),
+            )
+        }
         mediaSession?.let { session ->
             val count = 1 + listOf(hasPrevious, hasNext).count { it }
             builder.setStyle(

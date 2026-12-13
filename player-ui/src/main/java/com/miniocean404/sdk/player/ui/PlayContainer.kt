@@ -370,7 +370,10 @@ public class PlayContainer(
                     when (msg.what) {
                         MSG_PARSE_TIMEOUT -> {
                             scheduler.stopParse()
-                            overlays.errorWithRetry(hostContext.getString(com.miniocean404.sdk.player.R.string.sdk_player_player_error_sniff), false)
+                            overlays.errorWithRetry(
+                                hostContext.getString(com.miniocean404.sdk.player.R.string.sdk_player_player_error_sniff),
+                                false,
+                            )
                         }
                     }
                     false
@@ -413,7 +416,12 @@ public class PlayContainer(
     public fun showCastDialog() {
         if (MediaSources.isoHeaders(scheduler.webHeaderMap())) {
             PlayerLog.i("echo-iso-cast-blocked")
-            Toast.makeText(hostContext, hostContext.getString(R.string.sdk_player_ui_player_iso_cast_unsupported), Toast.LENGTH_SHORT).show()
+            Toast
+                .makeText(
+                    hostContext,
+                    hostContext.getString(R.string.sdk_player_ui_player_iso_cast_unsupported),
+                    Toast.LENGTH_SHORT,
+                ).show()
             return
         }
         if (!isAttached()) return
@@ -422,12 +430,20 @@ public class PlayContainer(
             return
         }
         updateCastMedia(scheduler.webPlayUrl())
-        playerController.getUiState().openCastSheet(DLNACastManager.get().playback.state.value.active, ::currentCastSelection)
+        playerController.getUiState().openCastSheet(
+            DLNACastManager
+                .get()
+                .playback.state.value.active,
+            ::currentCastSelection,
+        )
     }
 
     private fun selectedMediaUrl(): String? {
         val media = scheduler.vod() ?: return null
-        return media.series?.get(media.playFlag)?.getOrNull(media.playIndex)?.url
+        return media.series
+            ?.get(media.playFlag)
+            ?.getOrNull(media.playIndex)
+            ?.url
     }
 
     private fun updateCastMedia(resolvedUrl: String?) {

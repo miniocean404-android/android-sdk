@@ -122,7 +122,12 @@ internal fun PlayerCaptureCard(
                         Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(R.drawable.sdk_player_ui_player_portrait_share), null, Modifier.size(13.dp), tint = Color.White)
+                        Icon(
+                            painterResource(R.drawable.sdk_player_ui_player_portrait_share),
+                            null,
+                            Modifier.size(13.dp),
+                            tint = Color.White,
+                        )
                         Spacer(Modifier.width(2.dp))
                         Text(stringResource(R.string.sdk_player_ui_player_capture_tap_share), color = Color.White, fontSize = 11.sp)
                     }

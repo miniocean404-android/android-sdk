@@ -292,7 +292,14 @@ internal fun TrackFilterInfo(state: PictureParamsState) {
     }
 }
 
-private fun PicturePreset.filterLabelRes(): Int = if (this == PicturePreset.Original) R.string.sdk_player_ui_player_tracks_original else labelRes()
+private fun PicturePreset.filterLabelRes(): Int =
+    if (this ==
+        PicturePreset.Original
+    ) {
+        R.string.sdk_player_ui_player_tracks_original
+    } else {
+        labelRes()
+    }
 
 @Composable
 internal fun TrackFilterPresets(

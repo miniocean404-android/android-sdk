@@ -74,7 +74,13 @@ internal fun VideoQualityOptions(
                 } else if (policy != null) {
                     TrackChoiceTile(
                         stringResource(R.string.sdk_player_ui_player_tracks_auto_quality),
-                        stringResource(if (policy.adaptive) R.string.sdk_player_ui_player_tracks_auto_adaptive else R.string.sdk_player_ui_player_tracks_auto_default),
+                        stringResource(
+                            if (policy.adaptive) {
+                                R.string.sdk_player_ui_player_tracks_auto_adaptive
+                            } else {
+                                R.string.sdk_player_ui_player_tracks_auto_default
+                            },
+                        ),
                         policy.automatic,
                         13.sp,
                         FontWeight.Medium,

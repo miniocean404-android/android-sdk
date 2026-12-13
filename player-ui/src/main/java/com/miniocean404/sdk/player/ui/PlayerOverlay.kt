@@ -42,16 +42,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.miniocean404.sdk.adaptive.AdaptiveWindowSize
+import com.miniocean404.sdk.adaptive.WindowWidthClass
+import com.miniocean404.sdk.adaptive.classifyWindowSize
+import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
 import com.miniocean404.sdk.player.PlayerLog
 import com.miniocean404.sdk.player.ui.cast.DLNACastManager
 import com.miniocean404.sdk.player.ui.state.ParamsChoice
 import com.miniocean404.sdk.player.ui.state.ParamsPanel
 import com.miniocean404.sdk.player.ui.state.PlayerActions
 import com.miniocean404.sdk.player.ui.state.PlayerUiState
-import com.miniocean404.sdk.adaptive.AdaptiveWindowSize
-import com.miniocean404.sdk.adaptive.WindowWidthClass
-import com.miniocean404.sdk.adaptive.classifyWindowSize
-import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
 import kotlinx.coroutines.delay
 
 @Composable
@@ -89,7 +89,12 @@ internal fun PlayerOverlay(
             val wideLayout = shouldUsePlayerWideLayout(layout, state.previewMode)
             val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
             val showControls = !state.modalPanelOpen && !state.holdGestureActive
-            val canCast = state.canCastCurrentMedia || DLNACastManager.get().playback.state.collectAsState().value.active != null
+            val canCast =
+                state.canCastCurrentMedia || DLNACastManager
+                    .get()
+                    .playback.state
+                    .collectAsState()
+                    .value.active != null
             val onCast = if (canCast) actions::onCastClicked else null
             val slideFromEnd = !state.previewMode && layout.widthClass != WindowWidthClass.Compact
             PlayerTipLayer(state)

@@ -20,10 +20,10 @@ import com.miniocean404.sdk.player.ui.DanmuComposer
 import com.miniocean404.sdk.player.ui.DanmuMode
 import com.miniocean404.sdk.player.ui.PlayerCapturedFrame
 import com.miniocean404.sdk.player.ui.PlayerImageShare
-import com.miniocean404.sdk.player.ui.danmu.DanmuCue
 import com.miniocean404.sdk.player.ui.cast.CastMediaPublisher
 import com.miniocean404.sdk.player.ui.cast.RemotePlayback
 import com.miniocean404.sdk.player.ui.cast.isRemoteCastMedia
+import com.miniocean404.sdk.player.ui.danmu.DanmuCue
 import com.miniocean404.sdk.player.ui.model.CastVideo
 import com.miniocean404.sdk.player.ui.model.Subtitle
 import kotlinx.coroutines.flow.StateFlow
@@ -309,15 +309,22 @@ public class PlayerUiState internal constructor() {
         subtitleSearchSheet = null
     }
 
-    internal fun updateCastMedia(url: String?, publisher: CastMediaPublisher?) {
+    internal fun updateCastMedia(
+        url: String?,
+        publisher: CastMediaPublisher?,
+    ) {
         // 解析中的片库标识可能没有协议，仅拦截明确的本地路径和 URI（包括 file:/ 形式）。
-        val local = url != null && (
-            url.startsWith('/') || url.startsWith("file:", ignoreCase = true) || url.startsWith("content:", ignoreCase = true)
-        )
+        val local =
+            url != null && (
+                url.startsWith('/') || url.startsWith("file:", ignoreCase = true) || url.startsWith("content:", ignoreCase = true)
+            )
         canCastCurrentMedia = publisher != null || !local
     }
 
-    internal fun openCastSheet(active: RemotePlayback?, select: suspend () -> CastSelection?) {
+    internal fun openCastSheet(
+        active: RemotePlayback?,
+        select: suspend () -> CastSelection?,
+    ) {
         if (!canCastCurrentMedia && active == null) return
         castSheet = CastSheetState({ canCastCurrentMedia }, select)
     }

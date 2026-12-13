@@ -617,7 +617,11 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
     PlayerDrawerRow(
         label =
             stringResource(
-                if (sheet.timeStartText.isEmpty()) R.string.sdk_player_ui_player_params_set_start else R.string.sdk_player_ui_player_time_start,
+                if (sheet.timeStartText.isEmpty()) {
+                    R.string.sdk_player_ui_player_params_set_start
+                } else {
+                    R.string.sdk_player_ui_player_time_start
+                },
             ),
         value = sheet.timeStartText.takeIf(String::isNotEmpty),
         iconRes = R.drawable.sdk_player_ui_player_ic_params_time_start,

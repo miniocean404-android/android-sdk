@@ -152,7 +152,13 @@ internal fun CastPage(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.sdk_player_ui_common_back), tint = Color.White)
                 }
                 Text(
-                    if (searching) stringResource(R.string.sdk_player_ui_cast_page_searching) else stringResource(R.string.sdk_player_ui_common_cast),
+                    if (searching) {
+                        stringResource(
+                            R.string.sdk_player_ui_cast_page_searching,
+                        )
+                    } else {
+                        stringResource(R.string.sdk_player_ui_common_cast)
+                    },
                     Modifier
                         .align(Alignment.Center)
                         .testTag(if (searching) "playerCastSearching" else "playerCastIdle"),
@@ -226,10 +232,14 @@ internal fun CastPage(
                                                     ?: request()?.select()
                                             mediaError = null
                                             when {
-                                                media == null -> mediaError = activity.getString(R.string.sdk_player_ui_cast_page_choose)
+                                                media == null -> {
+                                                    mediaError = activity.getString(R.string.sdk_player_ui_cast_page_choose)
+                                                }
+
                                                 isLocalCastMedia(media.video.url) && env.castMediaPublisher == null -> {
                                                     mediaError = activity.getString(R.string.sdk_player_ui_cast_page_local_unavailable)
                                                 }
+
                                                 else -> {
                                                     manager.startVideo(
                                                         activity.applicationContext,
@@ -271,7 +281,15 @@ internal fun CastPage(
                             Modifier.testTag(if (active.paused) "playerCastResume" else "playerCastPause"),
                             enabled = allowed && !state.pending,
                         ) {
-                            Text(if (active.paused) stringResource(R.string.sdk_player_ui_cast_page_resume) else stringResource(R.string.sdk_player_ui_common_pause))
+                            Text(
+                                if (active.paused) {
+                                    stringResource(
+                                        R.string.sdk_player_ui_cast_page_resume,
+                                    )
+                                } else {
+                                    stringResource(R.string.sdk_player_ui_common_pause)
+                                },
+                            )
                         }
                         TextButton(
                             { manager.controlVideo(CastCommand.Stop) },
@@ -301,16 +319,27 @@ internal fun CastPage(
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.sdk_player_ui_cast_page_remote), Modifier.weight(1f), color = Muted, fontSize = 13.sp)
-                    TextButton({
-                        info = R.string.sdk_player_ui_cast_page_manage
-                    }, Modifier.testTag("playerCastManage")) { Text(stringResource(R.string.sdk_player_ui_cast_page_manage_link), color = Muted) }
+                    TextButton(
+                        {
+                            info = R.string.sdk_player_ui_cast_page_manage
+                        },
+                        Modifier.testTag(
+                            "playerCastManage",
+                        ),
+                    ) { Text(stringResource(R.string.sdk_player_ui_cast_page_manage_link), color = Muted) }
                 }
                 Column(
                     Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    PlatformRow(stringResource(R.string.sdk_player_ui_cast_page_scan), stringResource(R.string.sdk_player_ui_cast_page_scan_detail))
-                    PlatformRow(stringResource(R.string.sdk_player_ui_cast_page_account), stringResource(R.string.sdk_player_ui_cast_page_account_detail))
+                    PlatformRow(
+                        stringResource(R.string.sdk_player_ui_cast_page_scan),
+                        stringResource(R.string.sdk_player_ui_cast_page_scan_detail),
+                    )
+                    PlatformRow(
+                        stringResource(R.string.sdk_player_ui_cast_page_account),
+                        stringResource(R.string.sdk_player_ui_cast_page_account_detail),
+                    )
                 }
                 Text(
                     stringResource(R.string.sdk_player_ui_cast_page_local_guide),
@@ -318,7 +347,12 @@ internal fun CastPage(
                     color = Color.White,
                     fontWeight = FontWeight.Medium,
                 )
-                Text(stringResource(R.string.sdk_player_ui_cast_page_guide_hint), Modifier.padding(top = 6.dp), color = Muted, fontSize = 13.sp)
+                Text(
+                    stringResource(R.string.sdk_player_ui_cast_page_guide_hint),
+                    Modifier.padding(top = 6.dp),
+                    color = Muted,
+                    fontSize = 13.sp,
+                )
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -330,10 +364,17 @@ internal fun CastPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.Cast, null, tint = Accent)
-                    Text(stringResource(R.string.sdk_player_ui_cast_page_dlna), Modifier.weight(1f).padding(horizontal = 12.dp), color = Color.White)
+                    Text(
+                        stringResource(R.string.sdk_player_ui_cast_page_dlna),
+                        Modifier.weight(1f).padding(horizontal = 12.dp),
+                        color = Color.White,
+                    )
                     Text(stringResource(R.string.sdk_player_ui_cast_page_tutorial), color = Accent)
                 }
-                TextButton({ info = R.string.sdk_player_ui_cast_page_help }, Modifier.align(Alignment.CenterHorizontally).testTag("playerCastHelp")) {
+                TextButton(
+                    { info = R.string.sdk_player_ui_cast_page_help },
+                    Modifier.align(Alignment.CenterHorizontally).testTag("playerCastHelp"),
+                ) {
                     Text(stringResource(R.string.sdk_player_ui_cast_page_help_link), color = Muted)
                 }
             }

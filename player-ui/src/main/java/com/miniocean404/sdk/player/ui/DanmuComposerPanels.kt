@@ -93,13 +93,21 @@ internal fun DanmuComposerStyle(
             .padding(bottom = 8.dp),
     ) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            ComposerStyleTab(R.string.sdk_player_ui_danmu_composer_style, "playerDanmuComposerStylePosition", section == StyleSection.Style) {
+            ComposerStyleTab(
+                R.string.sdk_player_ui_danmu_composer_style,
+                "playerDanmuComposerStylePosition",
+                section == StyleSection.Style,
+            ) {
                 section = StyleSection.Style
             }
             ComposerStyleTab(R.string.sdk_player_ui_danmu_skin, "playerDanmuComposerStyleSkin", section == StyleSection.Skin) {
                 section = StyleSection.Skin
             }
-            ComposerStyleTab(R.string.sdk_player_ui_danmu_composer_color, "playerDanmuComposerStyleAppearance", section == StyleSection.Color) {
+            ComposerStyleTab(
+                R.string.sdk_player_ui_danmu_composer_color,
+                "playerDanmuComposerStyleAppearance",
+                section == StyleSection.Color,
+            ) {
                 section = StyleSection.Color
             }
         }

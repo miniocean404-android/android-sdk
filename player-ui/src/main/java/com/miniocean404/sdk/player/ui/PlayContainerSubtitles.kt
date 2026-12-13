@@ -135,7 +135,12 @@ internal class PlayContainerSubtitles(
                 PlayerLog.e("echo-Local Subtitle copy err: " + e)
                 activity.runOnUiThread {
                     if (host.isAttached()) {
-                        Toast.makeText(activity, host.context.getString(R.string.sdk_player_ui_toast_subtitle_read_failed), Toast.LENGTH_SHORT).show()
+                        Toast
+                            .makeText(
+                                activity,
+                                host.context.getString(R.string.sdk_player_ui_toast_subtitle_read_failed),
+                                Toast.LENGTH_SHORT,
+                            ).show()
                     }
                 }
             }
@@ -216,12 +221,22 @@ internal class PlayContainerSubtitles(
             trackInfo = mediaPlayer.getTrackInfo()
         }
         if (trackInfo == null) {
-            Toast.makeText(host.context, host.context.getString(R.string.sdk_player_ui_player_no_internal_subtitle), Toast.LENGTH_SHORT).show()
+            Toast
+                .makeText(
+                    host.context,
+                    host.context.getString(R.string.sdk_player_ui_player_no_internal_subtitle),
+                    Toast.LENGTH_SHORT,
+                ).show()
             return
         }
         val bean = trackInfo.getSubtitle()
         if (bean.isEmpty()) {
-            Toast.makeText(host.context, host.context.getString(R.string.sdk_player_ui_player_no_internal_subtitle), Toast.LENGTH_SHORT).show()
+            Toast
+                .makeText(
+                    host.context,
+                    host.context.getString(R.string.sdk_player_ui_player_no_internal_subtitle),
+                    Toast.LENGTH_SHORT,
+                ).show()
             return
         }
         val names = ArrayList<String>()

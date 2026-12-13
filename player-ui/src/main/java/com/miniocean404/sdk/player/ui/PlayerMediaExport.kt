@@ -53,7 +53,11 @@ internal class PlayerMediaExport(
         capturing =
             export(R.string.sdk_player_ui_player_chrome_capture_failed) {
                 val view = container.kernelView
-                if (view == null || !view.hasVideoOutput) throw IOException(container.context.getString(R.string.sdk_player_ui_player_chrome_no_video))
+                if (view == null ||
+                    !view.hasVideoOutput
+                ) {
+                    throw IOException(container.context.getString(R.string.sdk_player_ui_player_chrome_no_video))
+                }
                 val state = container.uiState()
                 val title = state.title
                 val position = view.currentPosition

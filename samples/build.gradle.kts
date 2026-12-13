@@ -45,20 +45,26 @@ abstract class GenerateReleaseDeviceTestKeepRules : DefaultTask() {
     fun generate() {
         val app = temporaryDir.resolve("application.jar")
         val test = temporaryDir.resolve("device-test.jar")
-        val appClasses = writeClasses(
-            app, applicationJars.get(), applicationDirectories.get(), emptySet(),
-        )
+        val appClasses =
+            writeClasses(
+                app,
+                applicationJars.get(),
+                applicationDirectories.get(),
+                emptySet(),
+            )
         // AndroidTest APK 与目标 APK 共用的类由目标 APK 提供，测试输入只保留其余类。
         writeClasses(test, deviceTestJars.get(), deviceTestDirectories.get(), appClasses)
 
         val output = rulesDirectory.file("device-test.keep").get().asFile
         output.parentFile.mkdirs()
-        val command = TraceReferencesCommand.builder()
-            .addLibraryFiles(bootClasspath.files.map(File::toPath))
-            .addTargetFiles(app.toPath())
-            .addSourceFiles(test.toPath())
-            .setConsumer(TraceReferencesKeepRules.builder().setOutputPath(output.toPath()).build())
-            .build()
+        val command =
+            TraceReferencesCommand
+                .builder()
+                .addLibraryFiles(bootClasspath.files.map(File::toPath))
+                .addTargetFiles(app.toPath())
+                .addSourceFiles(test.toPath())
+                .setConsumer(TraceReferencesKeepRules.builder().setOutputPath(output.toPath()).build())
+                .build()
 
         val executor = Executors.newSingleThreadExecutor()
         try {
@@ -79,7 +85,10 @@ abstract class GenerateReleaseDeviceTestKeepRules : DefaultTask() {
     ): Set<String> {
         val entries = mutableSetOf<String>()
         ZipOutputStream(archive.outputStream().buffered()).use { output ->
-            fun writeClass(name: String, open: () -> InputStream) {
+            fun writeClass(
+                name: String,
+                open: () -> InputStream,
+            ) {
                 if (name.endsWith(".class") && name != "module-info.class" &&
                     !name.startsWith("META-INF/") && name !in excludedClasses && entries.add(name)
                 ) {
@@ -113,9 +122,10 @@ listOf(project(":qrcode-demo"), project(":adaptive-demo"), project(":player-ui-d
         val androidComponents = demo.extensions.getByType<ApplicationAndroidComponentsExtension>()
         androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
             val deviceTest = variant.deviceTests[DeviceTestBuilder.ANDROID_TEST_TYPE] ?: return@onVariants
-            val trace = demo.tasks.register<GenerateReleaseDeviceTestKeepRules>("generateReleaseDeviceTestKeepRules") {
-                bootClasspath.from(androidComponents.sdkComponents.bootClasspath)
-            }
+            val trace =
+                demo.tasks.register<GenerateReleaseDeviceTestKeepRules>("generateReleaseDeviceTestKeepRules") {
+                    bootClasspath.from(androidComponents.sdkComponents.bootClasspath)
+                }
 
             variant.artifacts.forScope(ScopedArtifacts.Scope.ALL).use(trace).toGet(
                 ScopedArtifact.CLASSES,

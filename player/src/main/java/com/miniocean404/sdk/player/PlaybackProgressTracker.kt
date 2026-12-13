@@ -7,7 +7,14 @@ import com.miniocean404.sdk.player.PlayerLog
 import com.miniocean404.sdk.player.model.PlaybackMedia
 import org.json.JSONObject
 
-public fun introSkipMillis(cfg: JSONObject?): Long = if (cfg == null || !cfg.optBoolean("skipMarks", true)) 0L else cfg.optInt("st", 0) * 1000L
+public fun introSkipMillis(cfg: JSONObject?): Long =
+    if (cfg == null ||
+        !cfg.optBoolean("skipMarks", true)
+    ) {
+        0L
+    } else {
+        cfg.optInt("st", 0) * 1000L
+    }
 
 internal class PlaybackProgressTracker(
     private val host: Host,

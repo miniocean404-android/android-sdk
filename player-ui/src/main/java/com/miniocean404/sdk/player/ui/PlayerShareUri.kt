@@ -15,10 +15,9 @@ internal fun playerShareUri(
     context: Context,
     file: File,
     shareAuthority: String,
-): Uri {
-    return try {
+): Uri =
+    try {
         FileProvider.getUriForFile(context, shareAuthority, file)
     } catch (error: IllegalArgumentException) {
         throw IOException("The host FileProvider '$shareAuthority' cannot map the player export file: ${error.message}", error)
     }
-}
