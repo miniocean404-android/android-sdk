@@ -2,15 +2,13 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
-使用旧坐标 `com.minitool:adaptive:1.0.0` 的项目可获取[原版 Maven ZIP、校验和与独立消费样例](legacy/adaptive/README.md)。
-
 本仓库从 Mini Tool 独立拆出，四个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
 
 从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,qrcode,player,player-ui`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
 
 ## 窗口适配 SDK
 
-Mini Tool 通过复合构建消费 `com.miniocean404.sdk:adaptive`。窗口与折叠接口、旧版接入和验证入口见[窗口适配 SDK](adaptive/README.md)。
+Mini Tool 通过复合构建消费 `com.miniocean404.sdk:adaptive`。窗口与折叠接口、迁移步骤和验证入口见[窗口适配 SDK](adaptive/README.md)。
 
 ## 二维码 SDK
 

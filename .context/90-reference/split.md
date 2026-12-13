@@ -11,4 +11,4 @@
 | `core/player/` | `d4c1af8d2f16188abf451239666f43d828037bde` | `248ad3f` | `65a5bc1` |
 | `core/player-ui/` | `d4c1af8d2f16188abf451239666f43d828037bde` | `248ad3f` | `65a5bc1` |
 
-例如在宿主运行 `git log d4c1af8 -- core/player/`，在本仓库运行 `git log 4e94c95 -- player/`。二维码独立库初建于 `b255d76`，早于宿主切换。旧版窗口库交付见[原件和校验和](../../legacy/adaptive/README.md)。
+例如在宿主运行 `git log d4c1af8 -- core/player/`，在本仓库运行 `git log 4e94c95 -- player/`。二维码独立库初建于 `b255d76`，早于宿主切换。旧版窗口库的原件和校验和保留在提交 `9f7a070` 中。

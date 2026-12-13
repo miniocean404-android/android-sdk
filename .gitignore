@@ -5,4 +5,3 @@ build/
 local.properties
 *.iml
 .scratch/
-/legacy/adaptive/local-sdk/

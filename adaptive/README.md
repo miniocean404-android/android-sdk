@@ -6,7 +6,7 @@
 
 Mini Tool 通过 `includeBuild` 使用 SDK 源码。独立项目从候选 Maven 仓库消费 `implementation("com.miniocean404.sdk:adaptive:<版本>")`，将 `com.miniocean404.sdk` 绑定到本轮仓库。启用 Compose 编译，使用 `compileSdk` 37 和 `minSdk` 24，核心库脱糖关闭。完整的[独立样例](../samples/README.md#窗口适配样例)包含源码、Gradle Module Metadata 和纯 POM 配置。
 
-迁移时将原先的 `com.minitool:adaptive:1.0.0` 或 `project(":core:adaptive")` 换成新坐标，将 `com.minitool.adaptive.*` 换成 `com.miniocean404.sdk.adaptive.*`。窗口分级、折叠几何和避让容器调用方式一致。SDK 当前无自有 Android 资源，使用 `sdk_adaptive_` 资源前缀。继续使用 1.0.0 的项目可从[旧版交付](../legacy/adaptive/README.md)取得原 Maven ZIP、SHA-256 和独立样例。
+迁移时将原先的 `com.minitool:adaptive:1.0.0` 或 `project(":core:adaptive")` 换成新坐标，将 `com.minitool.adaptive.*` 换成 `com.miniocean404.sdk.adaptive.*`。窗口分级、折叠几何和避让容器调用方式一致。SDK 当前无自有 Android 资源，使用 `sdk_adaptive_` 资源前缀。
 
 ## 公开入口
 
