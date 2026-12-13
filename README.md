@@ -2,9 +2,13 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
-本仓库从 Mini Tool 独立拆出，四个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
+本仓库从 Mini Tool 独立拆出，五个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
 
-从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,qrcode,player,player-ui`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,player,player-ui`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+
+## Compose 组件 SDK
+
+[components](components/README.md) 将设计系统和 AVBox 控件放在同一个 AAR 中，坐标为 `com.miniocean404.sdk:components`。
 
 ## 窗口适配 SDK
 
@@ -25,7 +29,7 @@ Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验�
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、同级仓库 `../android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、同级仓库 `../android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`components`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
 验证配置优先级时，先在临时干净检出用同级仓库运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 
@@ -78,4 +82,4 @@ SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 Da
 .\gradlew.bat :app:lintDebug
 ```
 
-合并前的 RC09（`fec909af`）在本轮范围内通过 40 项验收，另有 3 项实体 DLNA 验收暂缓。合并后未重新全量验收。接收端实播、回连、前后台对照和局域网权限见宿主 `.context/100-todo/player-deferred.md`。
+合并前的 RC09（`fec909af`）在本轮范围内通过 40 项验收，另有 3 项实体 DLNA 验收暂缓。合并后未重新全量验收。通用检查见 [DLNA 接收端验证](.context/PITFALLS/dlna-receiver.md)。接收端实播、回连、前后台对照和局域网权限见 Mini Tool 的[实体投屏延期清单](https://github.com/miniocean404-android/android-tool-compose/blob/main/.context/100-todo/06-deferred/player-deferred.md)。

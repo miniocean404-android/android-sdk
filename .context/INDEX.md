@@ -9,15 +9,19 @@
 
 ## [架构与领域](10-architecture/)
 
-- [领域文档约定](10-architecture/domain.md)
+- [领域文档约定](10-architecture/domain.md) · [SDK 术语](10-architecture/GLOSSARY.md)
 
 ## [Android SDK](20-android/)
 
 [独立构建与宿主接入](../README.md) · [样例与制品验收](../samples/README.md)
 
+[窗口分级与折叠几何](../adaptive/README.md#窗口分级与折叠几何) · [二维码生成与解码](../qrcode/README.md)
+
 ## [组件](30-components/)
 
-共享界面组件及其使用约定。
+[Compose 设计系统和 AVBox 控件](../components/README.md)
+
+[背景取样与效果](30-components/backdrop.md) · [Muse 推挤抽屉](30-components/muse-drawer.md) · [WeUI 来源与迁移范围](30-components/weui.md)
 
 ## [服务](40-services/)
 
@@ -29,7 +33,8 @@
 
 ## [功能](60-features/)
 
-SDK 能力的设计、使用场景与验证方式。
+- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../player/README.md) · [播放器界面接入](../player-ui/README.md)
+- [DLNA 接收端验证](PITFALLS/dlna-receiver.md)
 
 ## [产品](70-product/)
 

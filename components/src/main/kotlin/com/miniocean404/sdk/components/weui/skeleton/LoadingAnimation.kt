@@ -1,0 +1,79 @@
+// Adapted from WeUI (Apache-2.0). Modified for Mini Tool.
+package com.miniocean404.sdk.components.weui.skeleton
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+
+/**
+ * 骨架屏流光。
+ *
+ * @param isActive 是否播放
+ * @param isLightMode 是否浅色模式
+ * @param widthOfShadowBrush 流光宽度
+ * @param durationMillis 单次时长
+ */
+@Composable
+public fun Modifier.shimmerLoading(
+    isActive: Boolean = true,
+    isLightMode: Boolean = !isSystemInDarkTheme(),
+    widthOfShadowBrush: Int = 500,
+    durationMillis: Int = 1500,
+): Modifier {
+    if (!isActive) return this
+
+    return composed {
+        val shimmerColors = remember { getColors(isLightMode) }
+        val transition = rememberInfiniteTransition(label = "ShimmerLoading")
+        val offsetX by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (durationMillis + widthOfShadowBrush).toFloat(),
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = durationMillis),
+                    repeatMode = RepeatMode.Restart,
+                ),
+            label = "ShimmerLoadingAnimation",
+        )
+
+        background(
+            brush =
+                Brush.linearGradient(
+                    colors = shimmerColors,
+                    start = Offset(x = offsetX - widthOfShadowBrush, y = 0f),
+                    end = Offset(x = offsetX, y = 0f),
+                ),
+        )
+    }
+}
+
+private fun getColors(isLightMode: Boolean): List<Color> =
+    if (isLightMode) {
+        val color = Color.White
+        listOf(
+            color.copy(alpha = 0.4f),
+            color.copy(alpha = 1f),
+            color.copy(alpha = 0.4f),
+        )
+    } else {
+        val color = Color.Black
+        listOf(
+            color.copy(alpha = 0.0f),
+            color.copy(alpha = 0.3f),
+            color.copy(alpha = 0.5f),
+            color.copy(alpha = 0.3f),
+            color.copy(alpha = 0.0f),
+        )
+    }

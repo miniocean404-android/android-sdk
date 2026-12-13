@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_components_common_confirm">确定</string>
+    <string name="sdk_components_common_cancel">取消</string>
+    <string name="sdk_components_common_clear">清空</string>
+    <string name="sdk_components_weekday_mon">周一</string>
+    <string name="sdk_components_weekday_tue">周二</string>
+    <string name="sdk_components_weekday_wed">周三</string>
+    <string name="sdk_components_weekday_thu">周四</string>
+    <string name="sdk_components_weekday_fri">周五</string>
+    <string name="sdk_components_weekday_sat">周六</string>
+    <string name="sdk_components_weekday_sun">周日</string>
+    <string name="sdk_components_search_field_hint">搜索片名、演员</string>
+    <string name="sdk_components_theme_brightness_value">亮度 %1$d%%</string>
+    <string name="sdk_components_theme_initial_color">初始颜色</string>
+    <string name="sdk_components_theme_current_color">当前颜色</string>
+</resources>

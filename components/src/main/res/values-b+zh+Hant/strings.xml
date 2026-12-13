@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_components_common_confirm">確定</string>
+    <string name="sdk_components_common_cancel">取消</string>
+    <string name="sdk_components_common_clear">清空</string>
+    <string name="sdk_components_weekday_mon">週一</string>
+    <string name="sdk_components_weekday_tue">週二</string>
+    <string name="sdk_components_weekday_wed">週三</string>
+    <string name="sdk_components_weekday_thu">週四</string>
+    <string name="sdk_components_weekday_fri">週五</string>
+    <string name="sdk_components_weekday_sat">週六</string>
+    <string name="sdk_components_weekday_sun">週日</string>
+    <string name="sdk_components_search_field_hint">搜尋片名、演員</string>
+    <string name="sdk_components_theme_brightness_value">亮度 %1$d%%</string>
+    <string name="sdk_components_theme_initial_color">初始顏色</string>
+    <string name="sdk_components_theme_current_color">目前顏色</string>
+    <string name="sdk_components_weui_loading">載入中</string>
+</resources>

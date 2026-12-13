@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_components_common_confirm">OK</string>
+    <string name="sdk_components_common_cancel">Cancel</string>
+    <string name="sdk_components_common_clear">Clear</string>
+    <string name="sdk_components_weekday_mon">Mon</string>
+    <string name="sdk_components_weekday_tue">Tue</string>
+    <string name="sdk_components_weekday_wed">Wed</string>
+    <string name="sdk_components_weekday_thu">Thu</string>
+    <string name="sdk_components_weekday_fri">Fri</string>
+    <string name="sdk_components_weekday_sat">Sat</string>
+    <string name="sdk_components_weekday_sun">Sun</string>
+    <string name="sdk_components_search_field_hint">Search titles and actors</string>
+    <string name="sdk_components_theme_brightness_value">Brightness %1$d%%</string>
+    <string name="sdk_components_theme_initial_color">Initial color</string>
+    <string name="sdk_components_theme_current_color">Current color</string>
+    <string name="sdk_components_weui_loading">loading</string>
+</resources>

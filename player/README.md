@@ -2,6 +2,8 @@
 
 依赖 `com.miniocean404.sdk:player:<version>`，Kotlin 包名为 `com.miniocean404.sdk.player`。本库移植自 AVBox，提供播放内核、轨道、字幕、弹幕和系统媒体控制。通过 [第三方声明](src/main/resources/META-INF/miniocean404-sdk/player/THIRD_PARTY_NOTICES.txt) 和 [AGPL-3.0](src/main/resources/META-INF/miniocean404-sdk/player/LICENSE) 可查来源。Anime4K GLSL 文件保留各自的 MIT 许可证和版权。
 
+[播放核心术语](../.context/10-architecture/GLOSSARY.md#播放核心) · [页面交接](../.context/60-features/player.md#页面交接) · [定时关闭](../.context/60-features/player.md#定时关闭)
+
 ## 接入
 
 宿主在主线程的 `Application.onCreate()` 调用 `PlayerSdk.initializePlayback(application, config)`，传入偏好后端、按需提供缓存目录的函数、宿主创建的通知点击 `PendingIntent` 和 `PlaybackNotification`。通知配置包括渠道 ID、名称、描述、重要程度、专用的正整数通知 ID 和有效小图标。同一个 Application 重复传入相同配置无副作用。配置无效抛出 `IllegalArgumentException`，从非主线程绑定或重复传入不同配置抛出 `IllegalStateException`。缓存、网络和解码器首次使用时创建。

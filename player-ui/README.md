@@ -2,6 +2,8 @@
 
 `PlayContainer` 把 `MyVideoView` 与 Compose 播放控件放进同一个 Android View，提供手势、选轨、字幕、弹幕和 DLNA 投屏。音乐页使用 `PlayContainer.Mode.AUDIO` 播放，由 `MusicPlayerScreen` 显示队列和歌词。
 
+[控制层与面板](../.context/60-features/player.md#控制层与面板) · [手势与播放模式](../.context/60-features/player.md#手势与播放模式) · [DLNA 接收端验证](../.context/PITFALLS/dlna-receiver.md)
+
 ## 宿主接入
 
 在应用中声明 `implementation("com.miniocean404.sdk:player-ui:0.1.0-SNAPSHOT")`。它通过公开依赖提供 `player` 类型，运行时带入 `adaptive` 和用于 DLNA 的 Cling。宿主须开启核心库脱糖并声明 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。Cling JAR 声明了 CDI 容器，宿主 APK 用 `android.packaging.resources.excludes.add("META-INF/beans.xml")` 排除对应条目。[模块依赖](build.gradle.kts)
