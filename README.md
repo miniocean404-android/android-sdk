@@ -33,7 +33,7 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 .\scripts\Publish-QrCodeCandidate.ps1 -Repository 'D:/sdk-verification/qrcode-run-01' -Version '0.1.0-rc01'
 ```
 
-脚本在仓库根写入 `sdk-publication.properties`，记录提交、坐标、AAR、POM 和 Gradle Module Metadata 的路径与 SHA-256。Windows 验收入口见[独立 SDK 样例](../sdk-demo/README.md)。源码默认开发版本为 `0.1.0-SNAPSHOT`。其他库或同轮的多库制品用 `-Module` 逐项指定，例如：
+脚本在仓库根写入 `sdk-publication.properties`，记录提交、坐标、AAR、POM 和 Gradle Module Metadata 的路径与 SHA-256。Windows 验收入口见[独立 SDK 样例](samples/README.md)。源码默认开发版本为 `0.1.0-SNAPSHOT`。其他库或同轮的多库制品用 `-Module` 逐项指定，例如：
 
 ```powershell
 .\scripts\Publish-SdkCandidate.ps1 -Module adaptive,qrcode -Repository 'D:/sdk-verification/adaptive-run-01' -Version '0.1.0-rc02'
@@ -60,7 +60,7 @@ SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 Da
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :feature:tvbox:testDebugUnitTest :app:lintDebug
 ```
 
-播放器源码切换前的恢复点是 `d4c1af8`。回退播放器切换时恢复同一次提交中的两个旧模块、宿主依赖和调用，再重跑宿主构建、测试、Lint 和播放验收。需要继续回退窗口适配时，先完成播放器回退，或继续提供与播放器候选兼容的 `adaptive` 制品。[独立播放器样例和制品验证](../sdk-demo/README.md#播放器独立样例)
+播放器源码切换前的恢复点是 `d4c1af8`。回退播放器切换时恢复同一次提交中的两个旧模块、宿主依赖和调用，再重跑宿主构建、测试、Lint 和播放验收。需要继续回退窗口适配时，先完成播放器回退，或继续提供与播放器候选兼容的 `adaptive` 制品。[独立播放器样例和制品验证](samples/README.md#播放器独立样例)
 
 ## 二维码源码恢复
 

@@ -1,0 +1,4 @@
+<paths>
+    <cache-path name="video" path="player-video-share/" />
+    <cache-path name="image" path="player-image-share/" />
+</paths>
