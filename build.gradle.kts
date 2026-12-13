@@ -78,3 +78,34 @@ subprojects {
         }
     }
 }
+
+val ktlintDependencies = configurations.dependencyScope("ktlintDependencies")
+val ktlintClasspath =
+    configurations.resolvable("ktlintClasspath") {
+        extendsFrom(ktlintDependencies.get())
+        attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+    }
+
+dependencies {
+    add(ktlintDependencies.name, libs.ktlint.cli)
+}
+
+val ktlintSources =
+    listOf(
+        "*.gradle.kts",
+        "*/*.gradle.kts",
+        "*/src/**/*.kt",
+        "samples/*/*.gradle.kts",
+        "samples/*/src/**/*.kt",
+        "!**/.scratch/**",
+    )
+
+mapOf("ktlintCheck" to emptyList(), "ktlintFormat" to listOf("--format")).forEach { (taskName, options) ->
+    tasks.register<JavaExec>(taskName) {
+        group = "verification"
+        description = if (options.isEmpty()) "检查 Kotlin 源码和 Gradle 脚本格式。" else "格式化 Kotlin 源码和 Gradle 脚本。"
+        classpath = ktlintClasspath.get()
+        mainClass.set("com.pinterest.ktlint.Main")
+        args(options + "--relative" + ktlintSources)
+    }
+}

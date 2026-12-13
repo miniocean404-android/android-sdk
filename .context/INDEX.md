@@ -13,7 +13,7 @@
 
 ## [Android SDK](20-android/)
 
-SDK 开发、平台兼容性与宿主接入。
+[独立构建与宿主接入](../README.md) · [样例与制品验收](../samples/README.md)
 
 ## [组件](30-components/)
 
@@ -41,4 +41,4 @@ SDK 能力的设计、使用场景与验证方式。
 
 ## [参考资料](90-reference/)
 
-设计来源和技术参考。
+[SDK 拆仓与历史追溯](90-reference/split.md)

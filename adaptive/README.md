@@ -47,4 +47,4 @@ fun AppWindow(content: @Composable () -> Unit) {
 .\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.minitool.app.AdaptiveToolHubTest"
 ```
 
-窗口与折叠的宿主验收参见[设备用例](../../app/src/androidTest/kotlin/com/minitool/app/AdaptiveToolHubTest.kt)和[架构决策](../../.context/10-architecture/0011-window-adaptation-sdk.md)。源码恢复以切换前的 Mini Tool 集成提交 `4c42535` 为锚点。先处理依赖新版 `adaptive` 的播放器 SDK，再恢复旧模块和宿主调用。项目许可见[许可证](../../LICENSE)。
+窗口与折叠的宿主验收参见 Mini Tool 的 `AdaptiveToolHubTest` 和 `.context/10-architecture/0011-window-adaptation-sdk.md`。源码恢复以切换前的 Mini Tool 集成提交 `4c42535` 为锚点。先处理依赖新版 `adaptive` 的播放器 SDK，再恢复旧模块和宿主调用。项目许可见[许可证](../LICENSE)。

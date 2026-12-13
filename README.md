@@ -4,6 +4,10 @@
 
 使用旧坐标 `com.minitool:adaptive:1.0.0` 的项目可获取[原版 Maven ZIP、校验和与独立消费样例](legacy/adaptive/README.md)。
 
+本仓库从 Mini Tool 独立拆出，四个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
+
+从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,qrcode,player,player-ui`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+
 ## 窗口适配 SDK
 
 Mini Tool 通过复合构建消费 `com.miniocean404.sdk:adaptive`。窗口与折叠接口、旧版接入和验证入口见[窗口适配 SDK](adaptive/README.md)。
@@ -23,9 +27,9 @@ Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验�
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、`./android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、同级仓库 `../android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
-验证配置优先级时，先在临时干净检出用内置目录运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
+验证配置优先级时，先在临时干净检出用同级仓库运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 
 从候选提交的干净检出发布到本轮专用文件型 Maven 仓库。从当前目录运行：
 
@@ -64,7 +68,7 @@ SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 Da
 
 ## 二维码源码恢复
 
-切换前的宿主恢复点是 `3d0e4fb80469fcf2dd75d862d34eecb2b69f973d`。单独验证旧实现时，在该提交的干净工作树运行宿主构建和 [二维码工具测试](../feature/qrcode/README.md#验证)。恢复本次切换时，从切换提交恢复二维码库依赖、包引用、模块和构建配置，重新运行宿主构建、测试、Lint 和扫码生成验收。若当前宿主已有其他 SDK 库依赖，继续保留 SDK 复合构建。
+切换前的宿主恢复点是 `3d0e4fb80469fcf2dd75d862d34eecb2b69f973d`。单独验证旧实现时，在该提交的干净工作树运行宿主构建和宿主 `feature/qrcode/README.md` 中的二维码工具测试。恢复本次切换时，从切换提交恢复二维码库依赖、包引用、模块和构建配置，重新运行宿主构建、测试、Lint 和扫码生成验收。若当前宿主已有其他 SDK 库依赖，继续保留 SDK 复合构建。
 
 ## Mini Tool 迁移基线
 
@@ -76,4 +80,4 @@ SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 Da
 .\gradlew.bat :app:lintDebug
 ```
 
-合并前的 RC09（`fec909af`）在本轮范围内通过 40 项验收，另有 3 项实体 DLNA 验收暂缓。合并后未重新全量验收。接收端实播、回连、前后台对照和局域网权限见[投屏补验清单](../.context/100-todo/player-deferred.md)。
+合并前的 RC09（`fec909af`）在本轮范围内通过 40 项验收，另有 3 项实体 DLNA 验收暂缓。合并后未重新全量验收。接收端实播、回连、前后台对照和局域网权限见宿主 `.context/100-todo/player-deferred.md`。
