@@ -6,9 +6,9 @@
 
 - ZIP 原件来自 Mini Tool 本地的 `core/adaptive/build/outputs/adaptive-sdk-1.0.0.zip`，Maven 元数据记录的更新时间为 2026-11-30 16:42:40 UTC。归档保留原始字节，包括 AAR、源码 JAR、POM、Gradle Module Metadata 和各文件校验和。ZIP 的 SHA-256 见[校验和](adaptive-sdk-1.0.0.zip.sha256)。
 - 源码 JAR 的四个 Kotlin 文件与 Mini Tool 提交 `4fc653ef1ba81d47e2c26d0c8e674c6082aa8a7e` 的对应源码一致。该提交提供源码追溯锚点，原件的实际构建提交待验证。
-- 原 ZIP 同目录存在历史文件 `adaptive-consumer-1.0.0-release.apk`。其清单记录包名 `external.adaptive.consumer`、版本 `1.0.0`、最低 API 24。这为旧消费应用提供本地线索。APK 的构建输入、发放渠道、实际收件方、现存外部宿主及其后续兼容要求均待验证。
+- 原 ZIP 同目录存在历史文件 `adaptive-consumer-1.0.0-release.apk`。其清单记录包名 `external.adaptive.consumer`、版本 `1.0.0`、最低 API 24。该包名是本地消费验证的线索，不能据此判断有其他使用方。
 
-交付范围核实前，保留 1.0.0 原件和原坐标。确认实际消费者及兼容范围后，再确定是否提供过渡版本。
+2026-12-13，维护者确认使用范围仅限 Mini Tool，无其他项目的兼容要求。当前宿主已切换到 `com.miniocean404.sdk:adaptive`。保留旧坐标、包名、原 ZIP 和校验和供历史构建复现。
 
 ## 独立宿主验收
 
