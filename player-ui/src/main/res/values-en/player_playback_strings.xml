@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_playback_compact">Mini player</string>
+    <string name="sdk_player_ui_player_playback_resume">Resume playback</string>
+    <string name="sdk_player_ui_player_playback_expand">Return to full screen</string>
+</resources>

@@ -1,0 +1,271 @@
+/*
+ *                       Copyright (C) of Avery
+ *
+ *                              _ooOoo_
+ *                             o8888888o
+ *                             88" . "88
+ *                             (| -_- |)
+ *                             O\  =  /O
+ *                          ____/`- -'\____
+ *                        .'  \\|     |//  `.
+ *                       /  \\|||  :  |||//  \
+ *                      /  _||||| -:- |||||-  \
+ *                      |   | \\\  -  /// |   |
+ *                      | \_|  ''\- -/''  |   |
+ *                      \  .-\__  `-`  ___/-. /
+ *                    ___`. .' /- -.- -\  `. . __
+ *                 ."" '<  `.___\_<|>_/___.'  >'"".
+ *                | | :  `- \`.;`\ _ /`;.`/ - ` : | |
+ *                \  \ `-.   \_ __\ /__ _/   .-` /  /
+ *           ======`-.____`-.___\_____/___.-`____.-'======
+ *                              `=- -='
+ *           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ *              Buddha bless, there will never be bug!!!
+ */
+
+package com.miniocean404.sdk.player.ui.widget
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.text.Html
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.util.AttributeSet
+import android.view.ViewGroup
+import android.widget.TextView
+import com.miniocean404.sdk.player.CoreText
+import com.miniocean404.sdk.player.KernelPlayer
+import com.miniocean404.sdk.player.ui.subtitle.DefaultSubtitleEngine
+import com.miniocean404.sdk.player.ui.subtitle.SubtitleEngine
+import com.miniocean404.sdk.player.ui.subtitle.model.Subtitle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+@SuppressLint("AppCompatCustomView")
+public class SimpleSubtitleView : TextView {
+    private lateinit var mSubtitleEngine: SubtitleEngine
+
+    @JvmField
+    internal var isInternal: Boolean = false
+
+    @JvmField
+    internal var hasInternal: Boolean = false
+
+    private lateinit var backGroundText: TextView
+    private var lyricMode: Boolean = false
+
+    internal constructor(context: Context) : super(context) {
+        backGroundText = TextView(context)
+        init()
+    }
+
+    internal constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
+        backGroundText = TextView(context, attrs)
+        init()
+    }
+
+    internal constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int) :
+        super(context, attrs, defStyleAttr) {
+        backGroundText = TextView(context, attrs, defStyleAttr)
+        init()
+    }
+
+    private fun init() {
+        mSubtitleEngine = DefaultSubtitleEngine()
+        val listener =
+            object : SubtitleEngine.OnSubtitlePreparedListener, SubtitleEngine.OnSubtitleChangeListener {
+                override fun onSubtitlePrepared(subtitles: List<Subtitle>?) {
+                    start()
+                }
+
+                override fun onSubtitleChanged(subtitle: Subtitle?) {
+                    renderSubtitle(subtitle)
+                }
+            }
+        mSubtitleEngine.setOnSubtitlePreparedListener(listener)
+        mSubtitleEngine.setOnSubtitleChangeListener(listener)
+    }
+
+    private fun renderSubtitle(subtitle: Subtitle?) {
+        if (subtitle == null) {
+            setText(EMPTY_TEXT)
+            return
+        }
+        val lines = subtitle.lines
+        if (lyricMode && lines != null) {
+            val builder = SpannableStringBuilder()
+            for (i in lines.size - 1 downTo 0) {
+                val line = lines[i]
+                if (i > 0) builder.append('\n')
+                val start = builder.length
+                builder.append(Html.fromHtml(formatText(line.content), Html.FROM_HTML_MODE_LEGACY))
+                val end = builder.length
+                builder.setSpan(
+                    ForegroundColorSpan(if (line.lyricCurrent) Color.GREEN else Color.YELLOW),
+                    start,
+                    end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            setText(builder)
+            invalidate()
+            return
+        }
+        setText(Html.fromHtml(formatText(subtitle.content), Html.FROM_HTML_MODE_LEGACY))
+    }
+
+    private fun formatText(text: String?): String {
+        if (text == null) return EMPTY_TEXT
+        var formatted = text
+        formatted = formatted.replace(Regex("(?:\\r\\n)"), "<br />")
+        formatted = formatted.replace(Regex("(?:\\r)"), "<br />")
+        formatted = formatted.replace(Regex("(?:\\n)"), "<br />")
+        formatted = formatted.replace(Regex("\\\\N"), "<br />")
+        formatted = formatted.replace(Regex("\\{[\\s\\S]*?\\}"), "")
+        formatted = formatted.replace(Regex("^.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,"), "")
+        return formatted
+    }
+
+    internal fun setSubtitlePath(path: String?) {
+        isInternal = false
+        mSubtitleEngine.setSubtitlePath(path)
+    }
+
+    internal fun setSubtitleDelay(milliseconds: Int?) {
+        mSubtitleEngine.setSubtitleDelay(milliseconds)
+    }
+
+    internal fun setPlaySubtitleCacheKey(cacheKey: String?) {
+        mSubtitleEngine.setPlaySubtitleCacheKey(cacheKey)
+    }
+
+    internal fun setMergeSameTime(mergeSameTime: Boolean) {
+        if (mSubtitleEngine is DefaultSubtitleEngine) {
+            (mSubtitleEngine as DefaultSubtitleEngine).setMergeSameTime(mergeSameTime)
+        }
+    }
+
+    internal fun setLyricMode(lyricMode: Boolean) {
+        this.lyricMode = lyricMode
+    }
+
+    private fun getPlaySubtitleCacheKey(): String? = mSubtitleEngine.getPlaySubtitleCacheKey()
+
+    internal fun clearSubtitleCache() {
+        val subtitleCacheKey = getPlaySubtitleCacheKey()
+        if (subtitleCacheKey != null && subtitleCacheKey.length > 0) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                com.miniocean404.sdk.player.PlayerGateways
+                    .progress()
+                    .deleteCache(subtitleCacheKey)
+            }
+        }
+    }
+
+    internal fun reset() {
+        mSubtitleEngine.reset()
+    }
+
+    internal fun start() {
+        mSubtitleEngine.start()
+    }
+
+    internal fun pause() {
+        mSubtitleEngine.pause()
+    }
+
+    internal fun resume() {
+        mSubtitleEngine.resume()
+    }
+
+    internal fun stop() {
+        mSubtitleEngine.stop()
+    }
+
+    internal fun destroy() {
+        mSubtitleEngine.destroy()
+    }
+
+    internal fun bindToMediaPlayer(mediaPlayer: KernelPlayer?) {
+        mSubtitleEngine.bindToMediaPlayer(mediaPlayer)
+    }
+
+    override fun onDetachedFromWindow() {
+        destroy()
+        super.onDetachedFromWindow()
+    }
+
+    override fun setLayoutParams(params: ViewGroup.LayoutParams) {
+        backGroundText.layoutParams = params
+        super.setLayoutParams(params)
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        val tt = backGroundText.text
+        val text = if (lyricMode) getText().toString() else getText()
+        if (TextUtils.isEmpty(tt) || tt != text) {
+            backGroundText.text = text
+            this.postInvalidate()
+        }
+        backGroundText.measure(widthMeasureSpec, heightMeasureSpec)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun setTextSize(size: Float) {
+        super.setTextSize(size)
+        backGroundText.setTextSize(size)
+    }
+
+    override fun onTextChanged(
+        text: CharSequence?,
+        start: Int,
+        before: Int,
+        after: Int,
+    ) {
+        // Android 7.0 的 TextView 构造时也会触发回调，首次绘制前由 onMeasure 同步描边文字。
+        if (isAttachedToWindow || isLaidOut) {
+            backGroundText.text = if (lyricMode && text != null) text.toString() else text
+        }
+        super.onTextChanged(text, start, before, after)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        backGroundText.layout(left, top, right, bottom)
+        super.onLayout(changed, left, top, right, bottom)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        drawBackGroundText()
+        backGroundText.draw(canvas)
+        super.onDraw(canvas)
+    }
+
+    private fun drawBackGroundText() {
+        val tp: TextPaint = backGroundText.paint
+        tp.strokeWidth = 10f
+        tp.style = Paint.Style.FILL_AND_STROKE
+        backGroundText.setTextColor(Color.BLACK)
+        backGroundText.gravity = gravity
+    }
+
+    internal companion object {
+        private const val EMPTY_TEXT = ""
+    }
+}

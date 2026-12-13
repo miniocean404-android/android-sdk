@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_tracks_panel_title">播放軌道與濾鏡</string>
+    <string name="sdk_player_ui_player_tracks_video">畫質</string>
+    <string name="sdk_player_ui_player_tracks_audio">音質</string>
+    <string name="sdk_player_ui_player_tracks_filter">濾鏡</string>
+    <string name="sdk_player_ui_player_tracks_quality_uhd">超高清</string>
+    <string name="sdk_player_ui_player_tracks_quality_hd">高清</string>
+    <string name="sdk_player_ui_player_tracks_quality_hd_ready">準高清</string>
+    <string name="sdk_player_ui_player_tracks_quality_sd">標清</string>
+    <string name="sdk_player_ui_player_tracks_audio_standard_option">標準</string>
+    <string name="sdk_player_ui_player_tracks_original">原片</string>
+    <string name="sdk_player_ui_player_tracks_best_quality">最高畫質 · %1$s</string>
+    <string name="sdk_player_ui_player_tracks_auto_quality">智慧清晰度</string>
+    <string name="sdk_player_ui_player_tracks_auto_adaptive">自動切換畫質</string>
+    <string name="sdk_player_ui_player_tracks_auto_default">由播放器選擇</string>
+    <string name="sdk_player_ui_player_tracks_format_info">影片格式</string>
+    <string name="sdk_player_ui_player_tracks_filter_info">濾鏡資訊</string>
+    <string name="sdk_player_ui_player_tracks_custom_done">完成</string>
+    <string name="sdk_player_ui_player_tracks_no_tracks">無軌道</string>
+    <string name="sdk_player_ui_player_tracks_unselected">未選取</string>
+    <string name="sdk_player_ui_player_tracks_selected_count">已選 %1$d 條</string>
+    <string name="sdk_player_ui_player_tracks_filter_unavailable">目前播放無法使用濾鏡</string>
+    <string name="sdk_player_ui_player_tracks_unnamed">軌道 %1$d</string>
+    <string name="sdk_player_ui_player_tracks_changed">軌道已更新，請重新選取</string>
+    <string name="sdk_player_ui_player_tracks_switch_failed">切換軌道失敗：%1$s</string>
+</resources>

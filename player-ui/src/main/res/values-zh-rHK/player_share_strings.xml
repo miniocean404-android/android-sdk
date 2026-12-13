@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_share_screenshot_to">將截圖分享至</string>
+    <string name="sdk_player_ui_player_film_share_title">分享海報及劇照</string>
+    <string name="sdk_player_ui_player_share_current_frame">目前截圖</string>
+    <string name="sdk_player_ui_player_share_artwork">影片劇照或海報</string>
+    <string name="sdk_player_ui_player_share_video_source">分享影片檔案或連結</string>
+    <string name="sdk_player_ui_player_capture_tap_share">點按分享</string>
+    <string name="sdk_player_ui_player_capture_video">截影片</string>
+    <string name="sdk_player_ui_player_capture_frame">截圖</string>
+    <string name="sdk_player_ui_player_capture_gif">截 GIF</string>
+    <string name="sdk_player_ui_player_capture_stitch">拼長圖</string>
+    <string name="sdk_player_ui_player_share_danmu">彈幕</string>
+    <string name="sdk_player_ui_player_share_info">影片資料</string>
+    <string name="sdk_player_ui_player_share_save_image">儲存圖片</string>
+    <string name="sdk_player_ui_player_share_system">更多分享</string>
+    <string name="sdk_player_ui_player_share_image_failed">無法分享圖片：%1$s</string>
+</resources>

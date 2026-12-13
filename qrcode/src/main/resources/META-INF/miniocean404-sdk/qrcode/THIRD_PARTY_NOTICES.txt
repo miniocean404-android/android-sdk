@@ -1,0 +1,9 @@
+Mini Tool contributors
+Copyright (C) 2026 Mini Tool contributors.
+License: GNU Affero General Public License v3.0 only. See LICENSE.
+
+ZXing Core
+Source: https://github.com/zxing/zxing
+Maven coordinates: com.google.zxing:core
+License: Apache License 2.0. See Apache-2.0.txt.
+ZXing Core is consumed as a separate dependency. The SDK does not redistribute its source.

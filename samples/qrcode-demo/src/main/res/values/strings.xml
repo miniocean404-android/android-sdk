@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">SDK 二维码样例</string>
+    <string name="qr_demo_run_label">生成并识别二维码</string>
+    <string name="qr_demo_sample">二维码 SDK 验收 https://example.com/?q=样例</string>
+    <string name="qr_demo_preview_label">生成的二维码</string>
+    <string name="qr_demo_result">识别结果：%1$s</string>
+    <item type="id" name="qr_demo_run" />
+    <item type="id" name="qr_demo_decoded" />
+</resources>

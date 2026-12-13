@@ -1,0 +1,11 @@
+<resources>
+    <string name="player_demo_name">Player SDK</string>
+    <string name="player_demo_play">播放 ALAC</string>
+    <string name="player_demo_pause">暂停</string>
+    <string name="player_demo_decoder_label">实际音频解码器</string>
+    <string name="player_demo_position_label">播放位置（毫秒）</string>
+    <string name="player_demo_decoder_pending">等待解码器</string>
+    <item name="player_demo_play" type="id" />
+    <item name="player_demo_decoder" type="id" />
+    <item name="player_demo_position" type="id" />
+</resources>

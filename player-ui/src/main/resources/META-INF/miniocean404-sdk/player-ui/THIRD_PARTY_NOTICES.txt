@@ -1,0 +1,6 @@
+The playback controls, tracks, subtitles, danmaku, and casting adapt AVBox v1.4.0.
+Source: https://github.com/XiaochangXu/AVBox/tree/bfab6085a734de5385fbaeed6498873ce364f81d
+License: GNU Affero General Public License v3.0 (AVBox-AGPL-3.0.txt).
+
+The Kotlin sources retain Avery's subtitle implementation notices and J. David
+Requejo's copyright and permission notices for the adapted subtitle formats.

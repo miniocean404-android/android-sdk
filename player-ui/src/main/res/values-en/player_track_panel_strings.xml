@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_tracks_panel_title">Tracks and filters</string>
+    <string name="sdk_player_ui_player_tracks_video">Video</string>
+    <string name="sdk_player_ui_player_tracks_audio">Audio</string>
+    <string name="sdk_player_ui_player_tracks_filter">Filters</string>
+    <string name="sdk_player_ui_player_tracks_quality_uhd">Ultra HD</string>
+    <string name="sdk_player_ui_player_tracks_quality_hd">HD</string>
+    <string name="sdk_player_ui_player_tracks_quality_hd_ready">HD Ready</string>
+    <string name="sdk_player_ui_player_tracks_quality_sd">SD</string>
+    <string name="sdk_player_ui_player_tracks_audio_standard_option">Standard</string>
+    <string name="sdk_player_ui_player_tracks_original">Original</string>
+    <string name="sdk_player_ui_player_tracks_best_quality">Best quality · %1$s</string>
+    <string name="sdk_player_ui_player_tracks_auto_quality">Auto quality</string>
+    <string name="sdk_player_ui_player_tracks_auto_adaptive">Adaptive quality</string>
+    <string name="sdk_player_ui_player_tracks_auto_default">Player’s choice</string>
+    <string name="sdk_player_ui_player_tracks_format_info">Video format</string>
+    <string name="sdk_player_ui_player_tracks_filter_info">Filter details</string>
+    <string name="sdk_player_ui_player_tracks_custom_done">Done</string>
+    <string name="sdk_player_ui_player_tracks_no_tracks">No tracks</string>
+    <string name="sdk_player_ui_player_tracks_unselected">None selected</string>
+    <string name="sdk_player_ui_player_tracks_selected_count">%1$d selected</string>
+    <string name="sdk_player_ui_player_tracks_filter_unavailable">Filters are unavailable for this playback</string>
+    <string name="sdk_player_ui_player_tracks_unnamed">Track %1$d</string>
+    <string name="sdk_player_ui_player_tracks_changed">Tracks changed. Select a track again.</string>
+    <string name="sdk_player_ui_player_tracks_switch_failed">Could not switch tracks. %1$s</string>
+</resources>

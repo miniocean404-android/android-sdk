@@ -1,0 +1,34 @@
+<resources>
+    <string name="sdk_player_ui_danmu_composer_write">寫彈幕</string>
+    <string name="sdk_player_ui_danmu_composer_prompt">發個友善的彈幕吧！</string>
+    <string name="sdk_player_ui_danmu_composer_send">傳送</string>
+    <string name="sdk_player_ui_danmu_composer_send_failed">傳送失敗。請調整彈幕樣式或封鎖設定，或等影片就緒後重試。</string>
+    <string name="sdk_player_ui_danmu_composer_close">關閉彈幕編輯器</string>
+    <string name="sdk_player_ui_danmu_composer_style">彈幕樣式</string>
+    <string name="sdk_player_ui_danmu_composer_position">位置</string>
+    <string name="sdk_player_ui_danmu_composer_position_scroll">捲動</string>
+    <string name="sdk_player_ui_danmu_composer_position_top">頂部</string>
+    <string name="sdk_player_ui_danmu_composer_skin">皮膚</string>
+    <string name="sdk_player_ui_danmu_composer_skin_none">預設</string>
+    <string name="sdk_player_ui_danmu_composer_skin_gold">暖金</string>
+    <string name="sdk_player_ui_danmu_composer_skin_cyan">青藍</string>
+    <string name="sdk_player_ui_danmu_composer_skin_pink">櫻粉</string>
+    <string name="sdk_player_ui_danmu_composer_skin_purple">暮紫</string>
+    <string name="sdk_player_ui_danmu_composer_color">文字顏色</string>
+    <string name="sdk_player_ui_danmu_composer_keyboard">鍵盤</string>
+    <string name="sdk_player_ui_danmu_composer_emoji">表情</string>
+    <string name="sdk_player_ui_danmu_composer_emoji_title">通用表情</string>
+    <string name="sdk_player_ui_danmu_composer_emoji_delete">刪除</string>
+    <string name="sdk_player_ui_danmu_composer_voice">語音轉文字</string>
+    <string name="sdk_player_ui_danmu_composer_voice_waiting">正在連接系統語音辨識…</string>
+    <string name="sdk_player_ui_danmu_composer_voice_listening">正在收音，系統語音服務會將語音轉為文字</string>
+    <string name="sdk_player_ui_danmu_composer_voice_ready">收音已結束，點選「說完了」查看文字</string>
+    <string name="sdk_player_ui_danmu_composer_voice_processing">正在辨識…</string>
+    <string name="sdk_player_ui_danmu_composer_voice_done">說完了</string>
+    <string name="sdk_player_ui_danmu_composer_voice_cancel">取消錄音並返回鍵盤</string>
+    <string name="sdk_player_ui_danmu_composer_voice_level">咪高峰音量</string>
+    <string name="sdk_player_ui_danmu_composer_voice_permission_denied">未授予咪高峰權限，可以繼續使用鍵盤。</string>
+    <string name="sdk_player_ui_danmu_composer_voice_unavailable">系統語音辨識暫時無法使用，可以繼續使用鍵盤。</string>
+    <string name="sdk_player_ui_danmu_composer_voice_model_unavailable">目前語言的語音模型無法使用，可以繼續使用鍵盤。</string>
+    <string name="sdk_player_ui_danmu_composer_voice_no_match">未能辨識出文字，可以重試或使用鍵盤。</string>
+</resources>

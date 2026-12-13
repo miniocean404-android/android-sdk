@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_player_ui_player_playback_compact">边看边玩</string>
+    <string name="sdk_player_ui_player_playback_resume">继续播放</string>
+    <string name="sdk_player_ui_player_playback_expand">返回全屏</string>
+</resources>

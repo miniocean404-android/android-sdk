@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 接收端的 HTTP 地址由 DLNA 运行时发现。 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

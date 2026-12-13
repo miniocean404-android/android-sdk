@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="sdk_player_ui_ts_18">13sp</dimen>
+    <dimen name="sdk_player_ui_ts_20">14sp</dimen>
+    <dimen name="sdk_player_ui_ts_22">16sp</dimen>
+    <dimen name="sdk_player_ui_ts_26">18sp</dimen>
+    <dimen name="sdk_player_ui_ts_30">21sp</dimen>
+    <dimen name="sdk_player_ui_vs_10">7dp</dimen>
+    <dimen name="sdk_player_ui_vs_12">8dp</dimen>
+    <dimen name="sdk_player_ui_vs_120">86dp</dimen>
+    <dimen name="sdk_player_ui_vs_140">100dp</dimen>
+    <dimen name="sdk_player_ui_vs_15">11dp</dimen>
+    <dimen name="sdk_player_ui_vs_2">1.5dp</dimen>
+    <dimen name="sdk_player_ui_vs_20">14dp</dimen>
+    <dimen name="sdk_player_ui_vs_200">144dp</dimen>
+    <dimen name="sdk_player_ui_vs_24">17dp</dimen>
+    <dimen name="sdk_player_ui_vs_30">21dp</dimen>
+    <dimen name="sdk_player_ui_vs_40">28dp</dimen>
+    <dimen name="sdk_player_ui_vs_410">292dp</dimen>
+    <dimen name="sdk_player_ui_vs_480">344dp</dimen>
+    <dimen name="sdk_player_ui_vs_5">4dp</dimen>
+    <dimen name="sdk_player_ui_vs_50">36dp</dimen>
+    <dimen name="sdk_player_ui_vs_520">386dp</dimen>
+    <dimen name="sdk_player_ui_vs_60">43dp</dimen>
+    <dimen name="sdk_player_ui_vs_640">456dp</dimen>
+    <dimen name="sdk_player_ui_vs_70">50dp</dimen>
+    <dimen name="sdk_player_ui_vs_8">6dp</dimen>
+    <dimen name="sdk_player_ui_vs_960">684dp</dimen>
+</resources>

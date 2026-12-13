@@ -1,0 +1,8 @@
+<resources>
+    <string name="adaptive_demo_title">窗口适配 SDK 样例</string>
+    <string name="adaptive_demo_window_size">整窗 %1$s × %2$s · %3$s / %4$s</string>
+    <string name="adaptive_demo_pane_size">可用内容区 %1$s × %2$s · %3$s / %4$s</string>
+    <string name="adaptive_demo_hinge_count">折叠特征 %1$d 个</string>
+    <string name="adaptive_demo_hinge_bounds">%1$s %2$s</string>
+    <string name="adaptive_demo_selection">保留选中状态</string>
+</resources>

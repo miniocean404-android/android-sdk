@@ -1,0 +1,46 @@
+/*
+ *                       Copyright (C) of Avery
+ *
+ *                              _ooOoo_
+ *                             o8888888o
+ *                             88" . "88
+ *                             (| -_- |)
+ *                             O\  =  /O
+ *                          ____/`- -'\____
+ *                        .'  \\|     |//  `.
+ *                       /  \\|||  :  |||//  \
+ *                      /  _||||| -:- |||||-  \
+ *                      |   | \\\  -  /// |   |
+ *                      | \_|  ''\- -/''  |   |
+ *                      \  .-\__  `-`  ___/-. /
+ *                    ___`. .' /- -.- -\  `. . __
+ *                 ."" '<  `.___\_<|>_/___.'  >'"".
+ *                | | :  `- \`.;`\ _ /`;.`/ - ` : | |
+ *                \  \ `-.   \_ __\ /__ _/   .-` /  /
+ *           ======`-.____`-.___\_____/___.-`____.-'======
+ *                              `=- -='
+ *           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ *              Buddha bless, there will never be bug!!!
+ */
+
+package com.miniocean404.sdk.player.ui.subtitle
+
+import com.miniocean404.sdk.player.ui.subtitle.model.Subtitle
+import com.miniocean404.sdk.player.ui.subtitle.runtime.AppTaskExecutor
+
+internal class UIRenderTask(
+    private val mOnSubtitleChangeListener: SubtitleEngine.OnSubtitleChangeListener?,
+) : Runnable {
+    private var mSubtitle: Subtitle? = null
+
+    override fun run() {
+        if (mOnSubtitleChangeListener != null) {
+            mOnSubtitleChangeListener.onSubtitleChanged(mSubtitle)
+        }
+    }
+
+    fun execute(subtitle: Subtitle?) {
+        mSubtitle = subtitle
+        AppTaskExecutor.mainThread().execute(this)
+    }
+}
