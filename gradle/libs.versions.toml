@@ -1,6 +1,6 @@
 [versions]
 ktlint = "1.8.0"
-agp = "9.4.1"
+agp = "9.5.0-alpha03"
 kotlin = "2.4.21"
 java = "21"
 compileSdk = "37"

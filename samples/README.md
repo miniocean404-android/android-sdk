@@ -116,7 +116,7 @@ Invoke-SdkBinaryCheck "$run/gradle-cache" gradle $candidate $checks
 Invoke-SdkBinaryCheck "$run/pom-cache" pom $candidate $checks
 ```
 
-在各轮证据中核对候选完整提交 SHA，确认两个样例各只有一个直接 SDK 依赖，且两张 Release 依赖图的 SDK 模块集合与预期一致。检查每个 SDK 项均为 Maven 模块组件，校验解析到的 AAR 和所选元数据的 SHA-256。记录 Wrapper Gradle 9.8.2、AGP 9.4.1、Kotlin 及 Compose 编译器 2.4.21、实际 JDK 21 版本、Compose BOM 2026.09.00、宿主 compileSdk 37、候选的实际 AAR `minCompileSdk` 和 NIO 脱糖版本。以 API 24 的 R8 Release 实测建立本轮工具链基线。
+在各轮证据中核对候选完整提交 SHA，确认两个样例各只有一个直接 SDK 依赖，且两张 Release 依赖图的 SDK 模块集合与预期一致。检查每个 SDK 项均为 Maven 模块组件，校验解析到的 AAR 和所选元数据的 SHA-256。记录 Wrapper Gradle 9.8.2、AGP 9.5.0-alpha03、Kotlin 及 Compose 编译器 2.4.21、实际 JDK 21 版本、Compose BOM 2026.09.00、宿主 compileSdk 37、候选的实际 AAR `minCompileSdk` 和 NIO 脱糖版本。以 API 24 的 R8 Release 实测建立本轮工具链基线。
 
 ### APK、ABI 和原生解码
 
