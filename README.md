@@ -2,9 +2,20 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
-本仓库从 Mini Tool 独立拆出，五个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
+本仓库从 Mini Tool 独立拆出，九个库和 [独立样例](samples/README.md) 共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
 
-从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,player,player-ui`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,player,player-ui,fileserver,shizuku,datastore,network`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+
+## 共享服务与工具
+
+所有库使用 `com.miniocean404.sdk` 组名。发布脚本的 `-Module` 参数使用制品名。
+
+| Gradle 模块 | 制品 | 用途 |
+| --- | --- | --- |
+| `:shared:datastore` | [datastore](shared/datastore/README.md) | 偏好设置、主题和最近使用的稳定标识，依赖 components |
+| `:shared:network` | [network](shared/network/README.md) | 调试版 OkHttp 请求记录 |
+| `:fileserver` | [fileserver](fileserver/README.md) | HTTP 文件服务、会话和访问日志 |
+| `:shizuku` | [shizuku](shizuku/README.md) | 授权状态和预注册系统查询 |
 
 ## Compose 组件 SDK
 
@@ -29,7 +40,7 @@ Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验�
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest :feature:qrcode:testDebugUnitTest :app:lintDebug
 ```
 
-Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、同级仓库 `../android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析 `qrcode`、`adaptive`、`components`、`player` 和 `player-ui`。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
+Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `androidSdkPath`、同级仓库 `../android-sdk`。相对路径从 Mini Tool 根目录计算，Windows 属性值可用正斜杠。Mini Tool 通过此路径解析所有 SDK 库。缺少有效 SDK 目录时，宿主在配置阶段报告解析路径和修正入口。
 
 验证配置优先级时，先在临时干净检出用同级仓库运行上面的复合构建任务，再将 `local.properties` 的 `androidSdkPath` 指向另一个候选目录重复运行。可分别将较低优先级的值指向缺失目录，再传入较高优先级的有效值验证覆盖。最后以 `-PandroidSdkPath=./missing-sdk` 和一个存在但没有 settings 的目录分别运行 `help`，核对配置阶段的错误包含解析路径和修正入口。
 

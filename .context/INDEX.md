@@ -25,11 +25,11 @@
 
 ## [服务](40-services/)
 
-可复用的服务接口及其调用约定。
+[HTTP 文件服务](../fileserver/README.md) · [Shizuku](../shizuku/README.md)
 
 ## [公共模块](50-common-modules/)
 
-跨模块复用的代码及其使用约束。
+[偏好设置与最近使用](../shared/datastore/README.md) · [调试网络记录](../shared/network/README.md)
 
 ## [功能](60-features/)
 

@@ -1,0 +1,136 @@
+package com.miniocean404.sdk.shared.network
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/**
+ * debug 存储的持久化端口。实现可写文件或 DataStore，测试可注入内存实现。
+ */
+public interface NetworkRecordPersistence {
+    /**
+     * 读取已持久化的记录。
+     *
+     * @returns 从新到旧排列的记录
+     */
+    public fun load(): List<NetworkRecord>
+
+    /**
+     * 覆盖保存当前记录。
+     *
+     * @param records 需要保存的记录
+     */
+    public fun save(records: List<NetworkRecord>)
+
+    /**
+     * 读取持久化开关。
+     *
+     * @returns 是否启用持久化
+     */
+    public fun loadEnabled(): Boolean
+
+    /**
+     * 保存持久化开关。
+     *
+     * @param enabled 是否启用
+     */
+    public fun saveEnabled(enabled: Boolean)
+
+    /**
+     * 读取 Body 上限。
+     *
+     * @returns 已保存的字节上限
+     */
+    public fun loadBodyLimit(): Int
+
+    /**
+     * 保存 Body 上限。
+     *
+     * @param bytes 字节上限
+     */
+    public fun saveBodyLimit(bytes: Int)
+}
+
+/**
+ * 内存持久化，仅用于测试和降级。
+ */
+public class InMemoryNetworkRecordPersistence(
+    initialRecords: List<NetworkRecord> = emptyList(),
+    initialEnabled: Boolean = true,
+    initialBodyLimit: Int = DEFAULT_BODY_LIMIT_BYTES,
+) : NetworkRecordPersistence {
+    private var storedRecords = initialRecords
+    private var storedEnabled = initialEnabled
+    private var storedBodyLimit = initialBodyLimit
+
+    override fun load(): List<NetworkRecord> = storedRecords
+
+    override fun save(records: List<NetworkRecord>) {
+        storedRecords = records
+    }
+
+    override fun loadEnabled(): Boolean = storedEnabled
+
+    override fun saveEnabled(enabled: Boolean) {
+        storedEnabled = enabled
+    }
+
+    override fun loadBodyLimit(): Int = storedBodyLimit
+
+    override fun saveBodyLimit(bytes: Int) {
+        storedBodyLimit = bytes
+    }
+}
+
+/**
+ * debug 网络记录仓库。所有修改都在单线程内串行化，界面只读 StateFlow。
+ */
+public class DebugNetworkRecordStore(
+    private val persistence: NetworkRecordPersistence,
+    override val debugAvailable: Boolean = true,
+) : NetworkRecordStore {
+    private val loadedRecords =
+        persistence
+            .load()
+            .sortedByDescending(NetworkRecord::startedAtMillis)
+            .take(NETWORK_RECORD_LIMIT)
+    private val _records = MutableStateFlow(loadedRecords)
+    override val records: StateFlow<List<NetworkRecord>> = _records.asStateFlow()
+    private val _enabled = MutableStateFlow(persistence.loadEnabled())
+    override val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+    private val _bodyLimitBytes =
+        MutableStateFlow(
+            persistence.loadBodyLimit().coerceIn(MIN_BODY_LIMIT_BYTES, MAX_BODY_LIMIT_BYTES),
+        )
+    override val bodyLimitBytes: StateFlow<Int> = _bodyLimitBytes.asStateFlow()
+
+    override fun append(record: NetworkRecord) {
+        if (!_enabled.value) return
+        val updated = retainRecentRecords(_records.value, record, NETWORK_RECORD_LIMIT)
+        _records.value = updated
+        persistence.save(updated)
+    }
+
+    override fun setPersistenceEnabled(enabled: Boolean) {
+        _enabled.value = enabled
+        if (!enabled) {
+            _records.value = emptyList()
+            persistence.save(emptyList())
+        }
+        persistence.saveEnabled(enabled)
+    }
+
+    override fun setBodyLimit(bytes: Int) {
+        val safe = bytes.coerceIn(MIN_BODY_LIMIT_BYTES, MAX_BODY_LIMIT_BYTES)
+        _bodyLimitBytes.value = safe
+        persistence.saveBodyLimit(safe)
+    }
+
+    override fun clear() {
+        _records.value = emptyList()
+        persistence.save(emptyList())
+    }
+}

@@ -12,6 +12,8 @@ buildscript {
 plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
 }
 
 val sdkVersion = providers.gradleProperty("sdkVersion").orElse("0.1.0-SNAPSHOT")
@@ -23,6 +25,8 @@ subprojects {
 
     pluginManager.withPlugin("com.android.library") {
         pluginManager.apply("maven-publish")
+        // 网络记录依赖库的 BuildConfig.DEBUG，二进制接入也要匹配宿主构建类型。
+        val componentName = if (path == ":shared:network") "networkVariants" else "release"
 
         extensions.configure<LibraryExtension> {
             compileSdk =
@@ -37,7 +41,14 @@ subprojects {
                 sourceCompatibility = JavaVersion.VERSION_17
                 targetCompatibility = JavaVersion.VERSION_17
             }
-            publishing.singleVariant("release") { withSourcesJar() }
+            if (componentName == "release") {
+                publishing.singleVariant(componentName) { withSourcesJar() }
+            } else {
+                publishing.multipleVariants(componentName) {
+                    includeBuildTypeValues("debug", "release")
+                    withSourcesJar()
+                }
+            }
         }
 
         extensions.configure<KotlinAndroidExtension> {
@@ -72,7 +83,7 @@ subprojects {
         afterEvaluate {
             extensions.configure<PublishingExtension> {
                 publications.named<MavenPublication>("release") {
-                    from(components["release"])
+                    from(components[componentName])
                 }
             }
         }
@@ -95,6 +106,8 @@ val ktlintSources =
         "*.gradle.kts",
         "*/*.gradle.kts",
         "*/src/**/*.kt",
+        "shared/*/*.gradle.kts",
+        "shared/*/src/**/*.kt",
         "samples/*/*.gradle.kts",
         "samples/*/src/**/*.kt",
         "!**/.scratch/**",

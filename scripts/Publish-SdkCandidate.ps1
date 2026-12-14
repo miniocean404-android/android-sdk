@@ -35,7 +35,10 @@ if ((Test-Path -LiteralPath $repositoryDir -PathType Leaf) -or
     throw "验收仓库必须为空目录：$repositoryDir。请选择本轮专用目录。"
 }
 
-$publishingTasks = @($Module | ForEach-Object { ":${_}:publishReleasePublicationToSdkRepository" })
+$publishingTasks = @($Module | ForEach-Object {
+    $path = if ($_ -in 'datastore', 'network') { "shared:$_" } else { $_ }
+    ":{0}:publishReleasePublicationToSdkRepository" -f $path
+})
 & (Join-Path $sdkRoot 'gradlew.bat') -p $sdkRoot @publishingTasks "-PsdkVersion=$Version" "-PsdkRepository=$repositoryDir"
 if ($LASTEXITCODE -ne 0) {
     throw "SDK 候选发布失败，请检查 Gradle 输出。模块：$($Module -join ', ')。仓库路径：$repositoryDir。"
@@ -43,8 +46,10 @@ if ($LASTEXITCODE -ne 0) {
 
 $receipt = @("sourceCommit=$sourceCommit", 'group=com.miniocean404.sdk', "version=$Version")
 foreach ($artifact in $Module) {
-    foreach ($extension in @('aar', 'pom', 'module')) {
-        $relativePath = "com/miniocean404/sdk/$artifact/$Version/$artifact-$Version.$extension"
+    $files = if ($artifact -eq 'network') { 'debug.aar', 'release.aar', 'pom', 'module' } else { 'aar', 'pom', 'module' }
+    foreach ($extension in $files) {
+        $separator = if ($extension.EndsWith('.aar')) { '-' } else { '.' }
+        $relativePath = "com/miniocean404/sdk/$artifact/$Version/$artifact-$Version$separator$extension"
         $artifactPath = Join-Path $repositoryDir $relativePath
         $sha256 = (Get-FileHash -LiteralPath $artifactPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $receipt += "$artifact.$extension.path=$relativePath"
