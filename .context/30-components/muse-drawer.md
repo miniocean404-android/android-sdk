@@ -2,7 +2,7 @@
 
 `WeDrawer` 从左侧推开整页。面板展开到宿主可用宽度的 80%，右侧留下 20% 的主页面。主页面和遮罩一起裁切，左侧圆角里露出面板底色。拖到半程时，页面右移宿主宽度的 40%，圆角为 24 dp。完全展开时圆角为 48 dp，收起时沿原路回到直角。
 
-按[组件 SDK](../../components/README.md)接入 `com.miniocean404.sdk:components`，从 `com.miniocean404.sdk.components.muse` 导入 [WeDrawer](../../components/src/main/kotlin/com/miniocean404/sdk/components/muse/WeDrawer.kt)。给容器分配确定的可用宽度。面板底色取自 `MaterialTheme.colorScheme.background`，可用 `MiniTheme` 提供当前深浅色。需要页面原地模糊的全屏导航时，使用 [TabNavigationDrawer](../../components/README.md#设计系统)。
+按[组件 SDK](../../modules/components/README.md)接入 `com.miniocean404.sdk:components`，从 `com.miniocean404.sdk.components.muse` 导入 [WeDrawer](../../modules/components/src/main/kotlin/com/miniocean404/sdk/components/muse/WeDrawer.kt)。给容器分配确定的可用宽度。面板底色取自 `MaterialTheme.colorScheme.background`，可用 `MiniTheme` 提供当前深浅色。需要页面原地模糊的全屏导航时，使用 [TabNavigationDrawer](../../modules/components/README.md#设计系统)。
 
 ## 接入示例
 
@@ -92,4 +92,4 @@ fun MuseDrawerExample() {
 .\gradlew.bat :components:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.miniocean404.sdk.components.muse.WeDrawerInteractionTest"
 ```
 
-[本地测试](../../components/src/test/kotlin/com/miniocean404/sdk/components/muse/WeDrawerLogicTest.kt)驱动真实拖动状态，检查关闭、半程、全开和逆向收起时的位移、圆角及松手判定。[设备测试](../../components/src/androidTest/kotlin/com/miniocean404/sdk/components/muse/WeDrawerInteractionTest.kt)使用独立的 Compose Activity，通过真实触摸和画面取样检查双向拖动、上下圆角和深浅主题，并覆盖宿主宽度变化、程序展开、系统返回和关闭后的首次点击与滚动。
+[本地测试](../../modules/components/src/test/kotlin/com/miniocean404/sdk/components/muse/WeDrawerLogicTest.kt)驱动真实拖动状态，检查关闭、半程、全开和逆向收起时的位移、圆角及松手判定。[设备测试](../../modules/components/src/androidTest/kotlin/com/miniocean404/sdk/components/muse/WeDrawerInteractionTest.kt)使用独立的 Compose Activity，通过真实触摸和画面取样检查双向拖动、上下圆角和深浅主题，并覆盖宿主宽度变化、程序展开、系统返回和关闭后的首次点击与滚动。

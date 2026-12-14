@@ -2,11 +2,11 @@
 
 ## 来源
 
-上游为 [chengdongqing/WeUI](https://github.com/chengdongqing/WeUI)，基于提交 [`17fa2d87c0936c7f41381043e8cb059e51438112`](https://github.com/chengdongqing/WeUI/tree/17fa2d87c0936c7f41381043e8cb059e51438112) 适配。组件保留 Apache License 2.0，见随库分发的[第三方声明](../../components/src/main/resources/META-INF/miniocean404-sdk/components/THIRD_PARTY_NOTICES.txt)和[许可证](../../components/src/main/resources/META-INF/miniocean404-sdk/components/Apache-2.0.txt)。
+上游为 [chengdongqing/WeUI](https://github.com/chengdongqing/WeUI)，基于提交 [`17fa2d87c0936c7f41381043e8cb059e51438112`](https://github.com/chengdongqing/WeUI/tree/17fa2d87c0936c7f41381043e8cb059e51438112) 适配。组件保留 Apache License 2.0，见随库分发的[第三方声明](../../modules/components/src/main/resources/META-INF/miniocean404-sdk/components/THIRD_PARTY_NOTICES.txt)和[许可证](../../modules/components/src/main/resources/META-INF/miniocean404-sdk/components/Apache-2.0.txt)。
 
 ## 迁移范围
 
-[组件 SDK](../../components/README.md#设计系统) 的 [weui 目录](../../components/src/main/kotlin/com/miniocean404/sdk/components/weui)收录主题、界面工具和下列控件。表内沿用上游名称。
+[组件 SDK](../../modules/components/README.md#设计系统) 的 [weui 目录](../../modules/components/src/main/kotlin/com/miniocean404/sdk/components/weui)收录主题、界面工具和下列控件。表内沿用上游名称。
 
 | 用途 | 控件 |
 | --- | --- |

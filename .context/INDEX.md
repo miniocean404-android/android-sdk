@@ -15,25 +15,25 @@
 
 [独立构建与宿主接入](../README.md) · [样例与制品验收](../samples/README.md)
 
-[窗口分级与折叠几何](../adaptive/README.md#窗口分级与折叠几何) · [二维码生成与解码](../qrcode/README.md)
+[窗口分级与折叠几何](../modules/adaptive/README.md#窗口分级与折叠几何) · [二维码生成与解码](../modules/qrcode/README.md)
 
 ## [组件](30-components/)
 
-[Compose 设计系统和 AVBox 控件](../components/README.md)
+[Compose 设计系统和 AVBox 控件](../modules/components/README.md)
 
 [背景取样与效果](30-components/backdrop.md) · [Muse 推挤抽屉](30-components/muse-drawer.md) · [WeUI 来源与迁移范围](30-components/weui.md)
 
 ## [服务](40-services/)
 
-[HTTP 文件服务](../fileserver/README.md) · [Shizuku](../shizuku/README.md)
+[HTTP 文件服务](../modules/fileserver/README.md) · [Shizuku](../modules/shizuku/README.md)
 
 ## [公共模块](50-common-modules/)
 
-[偏好设置与最近使用](../shared/datastore/README.md) · [调试网络记录](../shared/network/README.md)
+[偏好设置与最近使用](../modules/shared/datastore/README.md) · [调试网络记录](../modules/shared/network/README.md)
 
 ## [功能](60-features/)
 
-- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../player/README.md) · [播放器界面接入](../player-ui/README.md)
+- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../modules/player/README.md) · [播放器界面接入](../modules/player-ui/README.md)
 - [DLNA 接收端验证](PITFALLS/dlna-receiver.md)
 
 ## [产品](70-product/)

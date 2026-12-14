@@ -18,6 +18,6 @@ val result = decodeQrFromArgb(image.argb, image.size, image.size)
 - `decodeQrFromLuminance` 接收逐行排列的亮度数据，每像素一字节。`decodeQrFromArgb` 接收相同顺序的 ARGB 整数。没有识别结果时返回 `null`。
 - `parseQrArgb`、`normalizeHexColor`、`colorContrast` 和 `qrPixelSize` 可用于宿主的颜色输入和预览。
 
-验证入口见 [SDK 构建](../README.md#二维码-sdk)和[独立宿主](../samples/README.md)。
+验证入口见 [SDK 构建](../../README.md#二维码-sdk)和[独立宿主](../../samples/README.md)。
 
 库代码按 AGPL-3.0-only 授权，ZXing Core 以 Apache-2.0 许可作为运行时依赖。公开接口不暴露 ZXing 类型。 [许可证与第三方声明](src/main/resources/META-INF/miniocean404-sdk/qrcode)

@@ -2,7 +2,7 @@
 
 `PlayContainer` 把 `MyVideoView` 与 Compose 播放控件放进同一个 Android View，提供手势、选轨、字幕、弹幕和 DLNA 投屏。音乐页使用 `PlayContainer.Mode.AUDIO` 播放，由 `MusicPlayerScreen` 显示队列和歌词。
 
-[控制层与面板](../.context/60-features/player.md#控制层与面板) · [手势与播放模式](../.context/60-features/player.md#手势与播放模式) · [DLNA 接收端验证](../.context/PITFALLS/dlna-receiver.md)
+[控制层与面板](../../.context/60-features/player.md#控制层与面板) · [手势与播放模式](../../.context/60-features/player.md#手势与播放模式) · [DLNA 接收端验证](../../.context/PITFALLS/dlna-receiver.md)
 
 ## 宿主接入
 

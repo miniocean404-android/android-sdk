@@ -4,7 +4,7 @@
 
 ## 接入与迁移
 
-Mini Tool 通过 `includeBuild` 使用 SDK 源码。独立项目从候选 Maven 仓库消费 `implementation("com.miniocean404.sdk:adaptive:<版本>")`，将 `com.miniocean404.sdk` 绑定到本轮仓库。启用 Compose 编译，使用 `compileSdk` 37 和 `minSdk` 24，核心库脱糖关闭。完整的[独立样例](../samples/README.md#窗口适配样例)包含源码、Gradle Module Metadata 和纯 POM 配置。
+Mini Tool 通过 `includeBuild` 使用 SDK 源码。独立项目从候选 Maven 仓库消费 `implementation("com.miniocean404.sdk:adaptive:<版本>")`，将 `com.miniocean404.sdk` 绑定到本轮仓库。启用 Compose 编译，使用 `compileSdk` 37 和 `minSdk` 24，核心库脱糖关闭。完整的[独立样例](../../samples/README.md#窗口适配样例)包含源码、Gradle Module Metadata 和纯 POM 配置。
 
 迁移时将原先的 `com.minitool:adaptive:1.0.0` 或 `project(":core:adaptive")` 换成新坐标，将 `com.minitool.adaptive.*` 换成 `com.miniocean404.sdk.adaptive.*`。窗口分级、折叠几何和避让容器调用方式一致。SDK 当前无自有 Android 资源，使用 `sdk_adaptive_` 资源前缀。
 
@@ -44,4 +44,4 @@ fun AppWindow(content: @Composable () -> Unit) {
 .\gradlew.bat :adaptive:assembleRelease :adaptive:testDebugUnitTest :adaptive:lintRelease
 ```
 
-[本地测试](src/test/kotlin/com/miniocean404/sdk/adaptive/AdaptiveWindowTest.kt)覆盖两个轴的边界、非整 dp、零厚度折线、多个铰链、嵌入区域及等面积选择。[播放器布局](../player-ui/README.md#窗口适配) · [许可证](../LICENSE)
+[本地测试](src/test/kotlin/com/miniocean404/sdk/adaptive/AdaptiveWindowTest.kt)覆盖两个轴的边界、非整 dp、零厚度折线、多个铰链、嵌入区域及等面积选择。[播放器布局](../player-ui/README.md#窗口适配) · [许可证](../../LICENSE)

@@ -104,10 +104,11 @@ dependencies {
 val ktlintSources =
     listOf(
         "*.gradle.kts",
-        "*/*.gradle.kts",
-        "*/src/**/*.kt",
-        "shared/*/*.gradle.kts",
-        "shared/*/src/**/*.kt",
+        "modules/*/*.gradle.kts",
+        "modules/*/src/**/*.kt",
+        "modules/shared/*/*.gradle.kts",
+        "modules/shared/*/src/**/*.kt",
+        "samples/*.gradle.kts",
         "samples/*/*.gradle.kts",
         "samples/*/src/**/*.kt",
         "!**/.scratch/**",

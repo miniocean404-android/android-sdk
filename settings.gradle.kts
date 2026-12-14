@@ -31,4 +31,9 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "miniocean404-android-sdk"
-include(":adaptive", ":components", ":qrcode", ":player", ":player-ui", ":shared:datastore", ":shared:network", ":fileserver", ":shizuku")
+
+listOf("adaptive", "components", "fileserver", "player", "player-ui", "qrcode", "shared", "shizuku").forEach { name ->
+    include(":$name")
+    project(":$name").projectDir = file("modules/$name")
+}
+include(":shared:datastore", ":shared:network")
