@@ -2,9 +2,9 @@
 
 使用 JDK 21 与 Android SDK Platform 37。库的最低 API 级别为 24，Java 和 Kotlin 字节码目标均为 17。Gradle、AGP 和 Kotlin 版本随独立 Wrapper 和版本目录固定。使用 `ANDROID_HOME` 或当前根目录的 `local.properties` 提供 Android SDK 路径。
 
-本仓库从 Mini Tool 独立拆出，[九个库](modules/)和[独立样例](samples/README.md)共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
+本仓库从 Mini Tool 独立拆出，[各模块](modules/)和[独立样例](samples/README.md)共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
 
-SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目录映射到原有模块名，例如 `modules/player/core/` 对应 `:player`，`modules/shared/network/` 对应 `:shared:network`。源码接入时，`androidSdkPath` 仍指向仓库根目录。
+SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目录映射到原有模块名，例如 `modules/player/core/advanced/` 对应 `:player`，`modules/shared/network/` 对应 `:shared:network`。源码接入时，`androidSdkPath` 仍指向仓库根目录。
 
 从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,qrcode-ui,gallery-core,gallery-ui,media-editor-core,media-editor-ui,player,player-ui,fileserver,shizuku,datastore,network`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
 
@@ -14,6 +14,8 @@ SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目�
 
 | Gradle 模块 | 制品 | 用途 |
 | --- | --- | --- |
+| `:shared:components` | [components](modules/shared/components/README.md) | Compose 设计系统与 AVBox 控件 |
+| `:shared:utils` | [utils](modules/shared/utils/README.md) | 通用函数和类，当前无实现 |
 | `:shared:datastore` | [datastore](modules/shared/datastore/README.md) | 偏好设置、主题和最近使用的稳定标识，依赖 components |
 | `:shared:network` | [network](modules/shared/network/README.md) | 调试版 OkHttp 请求记录 |
 | `:fileserver` | [fileserver](modules/fileserver/README.md) | HTTP 文件服务、会话和访问日志 |
@@ -21,7 +23,7 @@ SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目�
 
 ## Compose 组件 SDK
 
-[components](modules/components/README.md) 将设计系统和 AVBox 控件放在同一个 AAR 中，坐标为 `com.miniocean404.sdk:components`。
+[components](modules/shared/components/README.md) 将设计系统和 AVBox 控件放在同一个 AAR 中，坐标为 `com.miniocean404.sdk:components`。
 
 ## 窗口适配 SDK
 
@@ -84,7 +86,13 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 
 ## 播放器 SDK
 
-`com.miniocean404.sdk:player` 提供[播放核心](modules/player/core/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](modules/player/ui/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
+新接入可按需选择[内核与界面](modules/player/README.md)。例如只引入 `player-exo` 和 `player-ui-portrait` 即可播放竖屏剧集。五种播放内核切换、经典内嵌播放、竖屏短剧与文件浏览见[示例](samples/playback-demo/src/main/kotlin/com/miniocean404/sdkdemo/playback/PlaybackActivity.kt)。
+
+文件管理可独立接入 [file-browser-ui](modules/file-browser/ui/README.md) 或仅使用 [file-browser-core](modules/file-browser/core/README.md)。两者均不依赖播放器。
+
+### 高级播放器兼容入口
+
+`com.miniocean404.sdk:player` 提供[播放核心](modules/player/core/advanced/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](modules/player/ui/advanced/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
 
 SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 DanmakuFlameMaster 使用 Maven Central 的 `com.github.ctiao:dfm:0.9.25`。`http://4thline.org/m2` 仅用于 `org.fourthline.cling` 和 `org.seamless`，`https://jitpack.io` 仅用于 `com.github.mcxinyu:LibRtmp-Client-for-Android`。使用 `player-ui` 的应用从打包资源排除 Cling 的 `META-INF/beans.xml`。
 

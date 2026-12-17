@@ -1,4 +1,5 @@
 [versions]
+vlc = "3.7.8"
 camera = "1.4.2"
 datastore = "1.1.7"
 serialization = "1.9.0"
@@ -48,6 +49,10 @@ androidxAnnotation = "1.11.0"
 robolectric = "4.16.1"
 
 [libraries]
+mpv = { module = "io.github.aryan447:mpv-android-lib-android", version = "0.1.1" }
+vlc = { module = "org.videolan.android:libvlc-all", version.ref = "vlc" }
+ijk-java = { module = "io.github.carguo:gsyijkjava", version = "1.0.0" }
+ijk-native = { module = "io.github.carguo:gsyvideoplayer-ex_so", version = "15.0.0" }
 androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycle" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version = "1.4.2" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }

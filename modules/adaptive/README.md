@@ -44,4 +44,4 @@ fun AppWindow(content: @Composable () -> Unit) {
 .\gradlew.bat :adaptive:assembleRelease :adaptive:testDebugUnitTest :adaptive:lintRelease
 ```
 
-[本地测试](src/test/kotlin/com/miniocean404/sdk/adaptive/AdaptiveWindowTest.kt)覆盖两个轴的边界、非整 dp、零厚度折线、多个铰链、嵌入区域及等面积选择。[播放器布局](../player/ui/README.md#窗口适配) · [许可证](../../LICENSE)
+[本地测试](src/test/kotlin/com/miniocean404/sdk/adaptive/AdaptiveWindowTest.kt)覆盖两个轴的边界、非整 dp、零厚度折线、多个铰链、嵌入区域及等面积选择。[播放器布局](../player/ui/advanced/README.md#窗口适配) · [许可证](../../LICENSE)

@@ -2,7 +2,7 @@
 
 依赖 `com.miniocean404.sdk:player:<version>`，Kotlin 包名为 `com.miniocean404.sdk.player`。本库移植自 AVBox，提供播放内核、轨道、字幕、弹幕和系统媒体控制。通过 [第三方声明](src/main/resources/META-INF/miniocean404-sdk/player/THIRD_PARTY_NOTICES.txt) 和 [AGPL-3.0](src/main/resources/META-INF/miniocean404-sdk/player/LICENSE) 可查来源。Anime4K GLSL 文件保留各自的 MIT 许可证和版权。
 
-[播放核心术语](../../../.context/10-architecture/GLOSSARY.md#播放核心) · [页面交接](../../../.context/60-features/player.md#页面交接) · [定时关闭](../../../.context/60-features/player.md#定时关闭)
+[播放核心术语](../../../../.context/10-architecture/GLOSSARY.md#播放核心) · [页面交接](../../../../.context/60-features/player.md#页面交接) · [定时关闭](../../../../.context/60-features/player.md#定时关闭)
 
 ## 接入
 

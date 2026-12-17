@@ -36,7 +36,7 @@ if ((Test-Path -LiteralPath $repositoryDir -PathType Leaf) -or
 }
 
 $publishingTasks = @($Module | ForEach-Object {
-    $path = if ($_ -in 'datastore', 'network') { "shared:$_" } else { $_ }
+    $path = if ($_ -in 'components', 'datastore', 'network', 'utils') { "shared:$_" } else { $_ }
     ":{0}:publishReleasePublicationToSdkRepository" -f $path
 })
 & (Join-Path $sdkRoot 'gradlew.bat') -p $sdkRoot @publishingTasks "-PsdkVersion=$Version" "-PsdkRepository=$repositoryDir"

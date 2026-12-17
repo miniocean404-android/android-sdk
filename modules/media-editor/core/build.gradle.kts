@@ -5,7 +5,7 @@ plugins {
 android {
     namespace = "com.miniocean404.sdk.editor"
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("modules/player/core/src/androidTest/assets"))
+    sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("modules/player/core/advanced/src/androidTest/assets"))
 }
 
 dependencies {

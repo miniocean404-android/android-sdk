@@ -1,6 +1,6 @@
 # Compose 背景取样与效果
 
-Backdrop 把一个 Compose 区域的内容绘制到另一个区域，适用于覆盖页面的工具栏、玻璃按钮和面板。按[组件 SDK](../../modules/components/README.md)接入 `com.miniocean404.sdk:components`。[源码](../../modules/components/src/main/kotlin/com/miniocean404/sdk/components/backdrop)保留 `com.kyant.backdrop` 包名，多个前景控件可以共用同一个图层。
+Backdrop 把一个 Compose 区域的内容绘制到另一个区域，适用于覆盖页面的工具栏、玻璃按钮和面板。按[组件 SDK](../../modules/shared/components/README.md)接入 `com.miniocean404.sdk:components`。[源码](../../modules/shared/components/src/main/kotlin/com/miniocean404/sdk/components/backdrop)保留 `com.kyant.backdrop` 包名，多个前景控件可以共用同一个图层。
 
 1. 在背景和前景的共同父级调用 `rememberLayerBackdrop()`。
 2. 在背景内容上应用 `Modifier.layerBackdrop(backdrop)`，记录需要取样的区域。
@@ -40,8 +40,8 @@ fun GlassToolbarPage(page: @Composable () -> Unit, toolbar: @Composable () -> Un
 
 ## 验证
 
-连接设备后，从 SDK 根目录运行[背景取样测试](../../modules/components/src/androidTest/kotlin/com/miniocean404/sdk/components/backdrop/BackdropSamplingTest.kt)，检查图层是否跟随内容更新。另见 [AVBox 控件](../../modules/components/README.md#avbox-控件)和[随库分发的第三方声明](../../modules/components/src/main/resources/META-INF/miniocean404-sdk/components/THIRD_PARTY_NOTICES.txt)。
+连接设备后，从 SDK 根目录运行[背景取样测试](../../modules/shared/components/src/androidTest/kotlin/com/miniocean404/sdk/components/backdrop/BackdropSamplingTest.kt)，检查图层是否跟随内容更新。另见 [AVBox 控件](../../modules/shared/components/README.md#avbox-控件)和[随库分发的第三方声明](../../modules/shared/components/src/main/resources/META-INF/miniocean404-sdk/components/THIRD_PARTY_NOTICES.txt)。
 
 ```powershell
-.\gradlew.bat :components:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.kyant.backdrop.BackdropSamplingTest"
+.\gradlew.bat :shared:components:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.kyant.backdrop.BackdropSamplingTest"
 ```

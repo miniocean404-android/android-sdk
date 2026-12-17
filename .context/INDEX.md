@@ -20,7 +20,7 @@
 
 ## [组件](30-components/)
 
-[Compose 设计系统和 AVBox 控件](../modules/components/README.md)
+[Compose 设计系统和 AVBox 控件](../modules/shared/components/README.md) · [通用工具](../modules/shared/utils/README.md)
 
 [背景取样与效果](30-components/backdrop.md) · [Muse 推挤抽屉](30-components/muse-drawer.md) · [WeUI 来源与迁移范围](30-components/weui.md)
 
@@ -34,7 +34,8 @@
 
 ## [功能](60-features/)
 
-- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../modules/player/core/README.md) · [播放器界面接入](../modules/player/ui/README.md)
+- [按需选择播放内核和界面](../modules/player/README.md) · [文件浏览核心](../modules/file-browser/core/README.md) · [文件浏览界面](../modules/file-browser/ui/README.md)
+- [播放会话与视频控件](60-features/player.md) · [高级播放核心](../modules/player/core/advanced/README.md) · [高级播放器界面](../modules/player/ui/advanced/README.md)
 - [DLNA 接收端验证](PITFALLS/dlna-receiver.md)
 
 ## [产品](70-product/)

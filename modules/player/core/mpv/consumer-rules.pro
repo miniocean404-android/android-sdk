@@ -1,0 +1,3 @@
+-keep class is.xyz.mpv.MPV { *; }
+-keep class is.xyz.mpv.MPVNode { *; }
+-keep class is.xyz.mpv.MPVNode$* { *; }

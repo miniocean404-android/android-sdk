@@ -15,7 +15,7 @@ dependencies {
     api(libs.compose.runtime)
     api(libs.compose.ui)
     implementation(project(":player"))
-    implementation(project(":components"))
+    implementation(project(":shared:components"))
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)
     implementation(libs.compose.material3)

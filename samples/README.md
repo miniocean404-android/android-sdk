@@ -173,3 +173,7 @@ ffprobe -v error -show_entries 'stream=codec_name,codec_tag_string,sample_rate,c
 ```
 
 签入的 ALAC SHA-256 为 `b41fcb2d99b640cc182595bf716255c8b69625bbe02b8e7187e00f42661b3da6`。重建时记录 FFmpeg 版本和新素材的 SHA-256。以上 Gradle、APK、真机和系统门禁待统一验收。
+
+## 播放内核切换与文件浏览
+
+在 samples 目录运行 `./gradlew :playback-demo:assembleDebug :playback-demo:connectedDebugAndroidTest`。示例包含 Exo、IJK、MPV、VLC 和系统 MediaPlayer，按 CPU 架构生成独立 APK，支持两种播放界面，使用现有本地测试片验证播放，也可以通过系统选择器选择多集视频。在竖屏页点右上更多切换内核或进入经典播放器。经典播放器支持内嵌和全屏。文件浏览器独立从首页进入。见[按需依赖](../modules/player/README.md)。

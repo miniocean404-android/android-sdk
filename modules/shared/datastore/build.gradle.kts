@@ -12,7 +12,7 @@ android {
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    api(project(":components"))
+    api(project(":shared:components"))
     implementation(libs.androidx.core.ktx)
     api(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)

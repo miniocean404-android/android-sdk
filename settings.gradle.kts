@@ -32,16 +32,33 @@ dependencyResolutionManagement {
 
 rootProject.name = "miniocean404-android-sdk"
 
-listOf("adaptive", "components", "fileserver", "shared", "shizuku").forEach { name ->
+listOf("adaptive", "fileserver", "shared", "shizuku").forEach { name ->
     include(":$name")
     project(":$name").projectDir = file("modules/$name")
 }
-include(":shared:datastore", ":shared:network")
+include(":shared:components", ":shared:datastore", ":shared:network", ":shared:utils")
 
-for (feature in listOf("player", "qrcode", "gallery", "media-editor")) {
+for (feature in listOf("file-browser", "qrcode", "gallery", "media-editor")) {
     for (part in listOf("core", "ui")) {
-        val name = if (part == "core" && feature in setOf("player", "qrcode")) feature else "$feature-$part"
+        val name = if (part == "core" && feature == "qrcode") feature else "$feature-$part"
         include(":$name")
         project(":$name").projectDir = file("modules/$feature/$part")
     }
+}
+
+for ((name, folder) in mapOf(
+    "player" to "core/advanced",
+    "player-api" to "core/common",
+    "player-exo" to "core/exo",
+    "player-ijk" to "core/ijk",
+    "player-mpv" to "core/mpv",
+    "player-vlc" to "core/vlc",
+    "player-system" to "core/system",
+    "player-ui" to "ui/advanced",
+    "player-ui-common" to "ui/common",
+    "player-ui-classic" to "ui/classic",
+    "player-ui-portrait" to "ui/portrait",
+)) {
+    include(":$name")
+    project(":$name").projectDir = file("modules/player/$folder")
 }

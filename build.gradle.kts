@@ -108,6 +108,8 @@ val ktlintSources =
         "modules/*/src/**/*.kt",
         "modules/*/*/*.gradle.kts",
         "modules/*/*/src/**/*.kt",
+        "modules/player/*/*/*.gradle.kts",
+        "modules/player/*/*/src/**/*.kt",
         "samples/*.gradle.kts",
         "samples/*/*.gradle.kts",
         "samples/*/src/**/*.kt",

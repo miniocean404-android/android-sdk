@@ -13,7 +13,7 @@
 
 ## 依赖与验证
 
-模块依赖 `:components` 的 `ThemeMode`，宿主需启用 Core Library Desugaring 并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。外部依赖有 AndroidX Core KTX、Preferences DataStore、Kotlin 协程 Android 库和 kotlinx.serialization JSON。构建使用 Android Library、Hilt/KSP 和 Kotlin Serialization 插件。
+模块依赖 `:shared:components` 的 `ThemeMode`，宿主需启用 Core Library Desugaring 并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。外部依赖有 AndroidX Core KTX、Preferences DataStore、Kotlin 协程 Android 库和 kotlinx.serialization JSON。构建使用 Android Library、Hilt/KSP 和 Kotlin Serialization 插件。
 
 从仓库根目录运行以下命令可构建模块并运行两组测试，验证最近使用条目的 JSON 编解码、额外字段兼容、旧记录恢复和去重置顶。模块内没有设备测试。验证主题和最近使用能否在应用重启后恢复，需要真机或模拟器。
 

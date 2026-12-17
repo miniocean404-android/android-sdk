@@ -2,7 +2,7 @@
 
 `PlayContainer` 把 `MyVideoView` 与 Compose 播放控件放进同一个 Android View，提供手势、选轨、字幕、弹幕和 DLNA 投屏。音乐页使用 `PlayContainer.Mode.AUDIO` 播放，由 `MusicPlayerScreen` 显示队列和歌词。
 
-[控制层与面板](../../../.context/60-features/player.md#控制层与面板) · [手势与播放模式](../../../.context/60-features/player.md#手势与播放模式) · [DLNA 接收端验证](../../../.context/PITFALLS/dlna-receiver.md)
+[控制层与面板](../../../../.context/60-features/player.md#控制层与面板) · [手势与播放模式](../../../../.context/60-features/player.md#手势与播放模式) · [DLNA 接收端验证](../../../../.context/PITFALLS/dlna-receiver.md)
 
 ## 宿主接入
 
@@ -45,7 +45,7 @@ Mini Tool 沿用 `${applicationId}.player.video`、两个别名和导出路径�
 
 ## 窗口适配
 
-内嵌预览、全屏控制层和面板用各自有界容器的宽高调用 `classifyWindowSize`。非预览且可用宽度达到 600 dp 时面板贴尾侧。宽控制栏另需达到 720 dp 且宽大于高。物理铰链上的控件可放入 `HingeSafePane`，视频表面由播放器独立布局。手势取本地像素尺寸，控件和文字用 dp、sp。[SDK 接入](../../adaptive/README.md)
+内嵌预览、全屏控制层和面板用各自有界容器的宽高调用 `classifyWindowSize`。非预览且可用宽度达到 600 dp 时面板贴尾侧。宽控制栏另需达到 720 dp 且宽大于高。物理铰链上的控件可放入 `HingeSafePane`，视频表面由播放器独立布局。手势取本地像素尺寸，控件和文字用 dp、sp。[SDK 接入](../../../adaptive/README.md)
 
 ## 验证
 

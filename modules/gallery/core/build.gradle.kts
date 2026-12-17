@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.miniocean404.sdk.gallery"
-    sourceSets.getByName("test").resources.srcDir(rootProject.file("modules/player/core/src/androidTest/assets"))
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("modules/player/core/advanced/src/androidTest/assets"))
 }
 
 tasks.withType<Test>().configureEach {
