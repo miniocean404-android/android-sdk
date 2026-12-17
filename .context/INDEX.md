@@ -10,6 +10,7 @@
 ## [架构与领域](10-architecture/)
 
 - [领域文档约定](10-architecture/domain.md) · [SDK 术语](10-architecture/GLOSSARY.md)
+- [扫码、相册与播放器的核心和界面分离](10-architecture/0001-media-core-ui.md)
 
 ## [Android SDK](20-android/)
 
@@ -33,7 +34,7 @@
 
 ## [功能](60-features/)
 
-- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../modules/player/README.md) · [播放器界面接入](../modules/player-ui/README.md)
+- [播放会话与视频控件](60-features/player.md) · [播放核心接入](../modules/player/core/README.md) · [播放器界面接入](../modules/player/ui/README.md)
 - [DLNA 接收端验证](PITFALLS/dlna-receiver.md)
 
 ## [产品](70-product/)

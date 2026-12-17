@@ -4,9 +4,9 @@
 
 本仓库从 Mini Tool 独立拆出，[九个库](modules/)和[独立样例](samples/README.md)共用[项目许可](LICENSE)。各模块的资源目录保留第三方声明。迁移前的源码路径与提交见[历史追溯](.context/90-reference/split.md)。
 
-SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目录映射到原有模块名，例如 `modules/player/` 对应 `:player`，`modules/shared/network/` 对应 `:shared:network`。源码接入时，`androidSdkPath` 仍指向仓库根目录。
+SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目录映射到原有模块名，例如 `modules/player/core/` 对应 `:player`，`modules/shared/network/` 对应 `:shared:network`。源码接入时，`androidSdkPath` 仍指向仓库根目录。
 
-从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,player,player-ui,fileserver,shizuku,datastore,network`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
+从本仓库根目录运行 `./gradlew assembleRelease testDebugUnitTest lintRelease ktlintCheck`。Mini Tool 源码联调时将两个仓库放在同一级目录，构建宿主前按宿主 `gradle/android-sdk.commit` 检出对应提交。二进制接入使用下方脚本同时指定 `-Module adaptive,components,qrcode,qrcode-ui,gallery-core,gallery-ui,media-editor-core,media-editor-ui,player,player-ui,fileserver,shizuku,datastore,network`，再从宿主传入 `-PsdkMode=binary`、`-PsdkRepository` 和同一 `-PsdkVersion`。
 
 ## 共享服务与工具
 
@@ -27,14 +27,36 @@ SDK 库统一放在 `modules/` 下。[Gradle 设置](settings.gradle.kts)将目�
 
 Mini Tool 通过复合构建消费 `com.miniocean404.sdk:adaptive`。窗口与折叠接口、迁移步骤和验证入口见[窗口适配 SDK](modules/adaptive/README.md)。
 
+## 媒体模块
+
+模块按功能放在 `modules/<功能>/core` 和 `modules/<功能>/ui`。选择 UI 会同时引入对应核心。播放器沿用原发布坐标。接入代码见[独立媒体示例](samples/media-demo/src/main/kotlin/com/miniocean404/sdkdemo/media/MediaActivity.kt)。
+
+| 依赖 | 接入方式 |
+| --- | --- |
+| `qrcode`、`qrcode-ui` | `ScannerScreen` 接收采集源和解码器列表。默认 CameraX 和 ZXing，可切换至 ML Kit 内置模型。自定义采集实现 `ScanCamera`，解码实现 `ScanDecoder`，各方案使用唯一稳定 ID。 |
+| `gallery-core`、`gallery-ui` | `GalleryPicker` 返回有序媒体、编辑结果 URI 和归一化裁剪区域。按授权范围查询媒体，预览复用播放器核心。 |
+| `media-editor-core`、`media-editor-ui` | 通过选择器的 `editor` 参数接入 `MediaEditor`。导出结果在缓存中，需长期保留时由宿主复制。AI 处理通过 `onAi` 接入。 |
+
+### 切换扫码方案
+
+进入「扫一扫」后点右上角「历史」，在「识别」选择 ZXing 或 ML Kit。相机和相册图片使用同一项设置。历史记录默认包含完整扫码结果，位于应用的私有非备份目录。关闭记录后停止新增，删除单条或清空可移除旧记录。
+
+宿主可向 `ScannerScreen` 传入 `sources` 与 `engines`，在构建时引入各 SDK 的实现，运行中按 ID 切换。每次取景创建独立会话，关闭旧会话时释放相机和解码器。自定义 UI 可直接依赖 `qrcode`，通过 [ScanCamera](modules/qrcode/core/src/main/kotlin/com/miniocean404/sdk/qrcode/ScanCamera.kt) 和 [ScanEngine](modules/qrcode/core/src/main/kotlin/com/miniocean404/sdk/qrcode/ScanEngine.kt) 组装。
+
+### 编辑结果与配乐
+
+原文件保持不变。宿主按 `GallerySelection` 顺序读取结果，优先使用编辑后的 URI。全屏构图区域使用经方向校正的归一化坐标，宿主可将其传给 `exportMedia` 生成副本。实况照片需用 `exportMotionPhoto` 同时处理封面和动态部分。
+
+示例曲目 Carefree 和 Monkeys Spinning Monkeys 来自 [Kevin MacLeod](https://incompetech.com/music/royalty-free/)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。对外分享混音作品时保留曲名、作者、来源和许可，并注明剪辑或混音。
+
 ## 二维码 SDK
 
-[qrcode](modules/qrcode/README.md) 提供二维码生成与解码。
+[qrcode](modules/qrcode/README.md) 统一提供二维码生成、图片识别与相机扫码。核心位于 `modules/qrcode/core`，可替换的 Compose 界面位于 `modules/qrcode/ui`。
 
 从当前目录验证独立构建：
 
 ```powershell
-.\gradlew.bat :qrcode:assembleRelease :qrcode:testDebugUnitTest :qrcode:lintRelease
+.\gradlew.bat :qrcode:assembleRelease :qrcode:testDebugUnitTest :qrcode:lintRelease :qrcode-ui:assembleRelease :qrcode-ui:testDebugUnitTest :qrcode-ui:lintRelease
 ```
 
 Mini Tool 通过复合构建使用同一份源码。从 Mini Tool 根目录验证 SDK 和宿主入口：
@@ -62,7 +84,7 @@ Mini Tool 依次读取 `-PandroidSdkPath`、自身 `local.properties` 中的 `an
 
 ## 播放器 SDK
 
-`com.miniocean404.sdk:player` 提供[播放核心](modules/player/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](modules/player-ui/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
+`com.miniocean404.sdk:player` 提供[播放核心](modules/player/core/README.md)。`com.miniocean404.sdk:player-ui` 提供[播放器界面](modules/player/ui/README.md)，同时引入播放核心和窗口适配。应用启用 Core Library Desugaring，并使用 `com.android.tools:desugar_jdk_libs_nio:2.1.5`。
 
 SDK 构建和消费构建需提供 Google Maven 和 Maven Central。弹幕库 DanmakuFlameMaster 使用 Maven Central 的 `com.github.ctiao:dfm:0.9.25`。`http://4thline.org/m2` 仅用于 `org.fourthline.cling` 和 `org.seamless`，`https://jitpack.io` 仅用于 `com.github.mcxinyu:LibRtmp-Client-for-Android`。使用 `player-ui` 的应用从打包资源排除 Cling 的 `META-INF/beans.xml`。
 

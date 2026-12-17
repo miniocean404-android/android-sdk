@@ -1,4 +1,5 @@
 [versions]
+camera = "1.4.2"
 datastore = "1.1.7"
 serialization = "1.9.0"
 nanohttpd = "2.3.1"
@@ -47,6 +48,14 @@ androidxAnnotation = "1.11.0"
 robolectric = "4.16.1"
 
 [libraries]
+androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycle" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version = "1.4.2" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
+mlkit-barcode = { module = "com.google.mlkit:barcode-scanning", version = "17.3.0" }
+media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }
+coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 nanohttpd = { module = "org.nanohttpd:nanohttpd", version.ref = "nanohttpd" }

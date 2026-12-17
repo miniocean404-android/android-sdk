@@ -32,8 +32,16 @@ dependencyResolutionManagement {
 
 rootProject.name = "miniocean404-android-sdk"
 
-listOf("adaptive", "components", "fileserver", "player", "player-ui", "qrcode", "shared", "shizuku").forEach { name ->
+listOf("adaptive", "components", "fileserver", "shared", "shizuku").forEach { name ->
     include(":$name")
     project(":$name").projectDir = file("modules/$name")
 }
 include(":shared:datastore", ":shared:network")
+
+for (feature in listOf("player", "qrcode", "gallery", "media-editor")) {
+    for (part in listOf("core", "ui")) {
+        val name = if (part == "core" && feature in setOf("player", "qrcode")) feature else "$feature-$part"
+        include(":$name")
+        project(":$name").projectDir = file("modules/$feature/$part")
+    }
+}

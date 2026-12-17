@@ -6,4 +6,4 @@
 2. 选择目标设备，分别投送接收端可访问的网络直链和宿主发布的本地视频。观察接收端画面和时间码是否持续前进。
 3. 依次暂停、继续和停止，对照接收端实际状态与手机反馈。本地视频还要在远端会话结束后确认临时地址已回收。
 
-发布器和网络配置见[宿主接入](../../modules/player-ui/README.md#宿主接入)。[遥控状态测试](../../modules/player-ui/src/test/java/com/miniocean404/sdk/player/ui/cast/CastPlaybackTest.kt)和[媒体发布测试](../../modules/player-ui/src/test/java/com/miniocean404/sdk/player/ui/cast/CastMediaSessionsTest.kt)覆盖回执、超时及资源回收。实体接收端的结果由接入项目按设备和构建单独记录。
+发布器和网络配置见[宿主接入](../../modules/player/ui/README.md#宿主接入)。[遥控状态测试](../../modules/player/ui/src/test/java/com/miniocean404/sdk/player/ui/cast/CastPlaybackTest.kt)和[媒体发布测试](../../modules/player/ui/src/test/java/com/miniocean404/sdk/player/ui/cast/CastMediaSessionsTest.kt)覆盖回执、超时及资源回收。实体接收端的结果由接入项目按设备和构建单独记录。

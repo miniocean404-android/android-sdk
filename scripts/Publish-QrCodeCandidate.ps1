@@ -6,4 +6,4 @@ param(
     [string] $Version
 )
 
-& (Join-Path $PSScriptRoot 'Publish-SdkCandidate.ps1') -Module qrcode -Repository $Repository -Version $Version
+& (Join-Path $PSScriptRoot 'Publish-SdkCandidate.ps1') -Module qrcode,qrcode-ui,adaptive -Repository $Repository -Version $Version

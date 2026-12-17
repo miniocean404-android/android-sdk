@@ -1,5 +1,11 @@
 # SDK 独立消费样例
 
+## 扫码、相册和媒体编辑
+
+从本目录运行 `.\gradlew.bat :media-demo:assembleDebug :media-demo:assembleDebugAndroidTest`。安装后在「扫一扫」的历史页切换识别方案，在「相册与编辑」中预览图片或视频并进入编辑。示例通过编辑回调组合模块，宿主可以只使用选择器。扫码历史包含敏感内容，测试请用示例二维码，结束后清除历史。
+
+在测试设备上运行 `.\gradlew.bat :media-demo:connectedDebugAndroidTest`。用例需要相机和媒体读取权限，使用同一张双码图片验证两种识别方案。
+
 使用 JDK 21 与 Android SDK Platform 37。用 `ANDROID_HOME` 或样例根目录的 `local.properties` 提供 Android SDK。Lint 将 `NewApi` 作为错误，Release 构建启用 R8 并使用调试签名。二维码和窗口适配样例关闭脱糖，播放器样例使用 `desugar_jdk_libs_nio:2.1.5`。
 
 ## 源码模式
