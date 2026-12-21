@@ -5,8 +5,10 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -93,6 +95,84 @@ class MediaTest {
         assertTrue("Unequal filter widths: $cells", cells.maxOf { it.width } - cells.minOf { it.width } <= 1f)
         val bounds = ui.onNodeWithTag("gallery_picker").fetchSemanticsNode().boundsInRoot
         assertEquals(cells.first().left - bounds.left, bounds.right - cells.last().right, 1f)
+    }
+
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 33)
+    fun galleryFastScrollExpandsAndRestoresPicker() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        for (permission in listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)) {
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, permission)
+        }
+        val resolver = context.contentResolver
+        val images = mutableListOf<Uri>()
+        try {
+            val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+            val album = "Pictures/gallery-test-${System.nanoTime()}/"
+            repeat(63) { i ->
+                val values =
+                    ContentValues().apply {
+                        put(MediaStore.Images.Media.RELATIVE_PATH, album)
+                        put(MediaStore.Images.Media.DISPLAY_NAME, "$i.png")
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                val image = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
+                images += image
+                bitmap.eraseColor(Color.HSVToColor(floatArrayOf(i * 5f, 0.6f, 0.9f)))
+                checkNotNull(resolver.openOutputStream(image)).use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                check(resolver.update(image, values, null, null) == 1)
+            }
+            click("demo_gallery")
+            click("gallery_expand")
+            click("gallery_albums")
+            click("gallery_album_1")
+            val grid = ui.onNodeWithTag("gallery_grid")
+            val thumb = ui.onNodeWithTag("gallery_fast_scroll")
+            val date = ui.onNodeWithTag("gallery_scroll_date")
+            val original = grid.fetchSemanticsNode().boundsInRoot
+            thumb.assertDoesNotExist()
+            grid.performTouchInput {
+                down(center)
+                repeat(5) { moveBy(Offset(0f, -height * 0.04f), 50) }
+            }
+            thumb.assertIsDisplayed()
+            date.assertDoesNotExist()
+            grid.performTouchInput {
+                advanceEventTime(200)
+                up()
+            }
+            thumb.assertIsDisplayed()
+            screenshot("gallery-scroll")
+            thumb.performTouchInput {
+                down(center)
+                moveBy(Offset(0f, original.height * 0.3f))
+            }
+            date.assertIsDisplayed()
+            val expanded = grid.fetchSemanticsNode().boundsInRoot
+            assertTrue(expanded.top < original.top && expanded.bottom > original.bottom)
+            screenshot("gallery-drag") { Color.red(it.getPixel(it.width / 3, original.top.toInt() / 4)) < 150 }
+            thumb.performTouchInput { moveBy(Offset(0f, original.height)) }
+            val last = ui.onNodeWithTag("gallery_media_Image_${images.first().lastPathSegment}")
+            last.assertIsDisplayed()
+            thumb.performTouchInput { up() }
+            date.assertDoesNotExist()
+            assertEquals(original, grid.fetchSemanticsNode().boundsInRoot)
+            ui.onNodeWithTag("gallery_confirm").assertIsDisplayed()
+            screenshot("gallery-released") { Color.red(it.getPixel(it.width / 3, original.top.toInt() / 4)) > 240 }
+            ui.onNodeWithTag("gallery_media_62", useUnmergedTree = true).assertIsDisplayed()
+            last.assertIsDisplayed()
+            val tile = last.fetchSemanticsNode()
+            assertEquals(original.bottom, tile.boundsInRoot.bottom, 1f)
+            assertEquals("Bottom bar clips the last tile", tile.size.height.toFloat(), tile.boundsInRoot.height, 0f)
+            ui.mainClock.advanceTimeBy(2_000)
+            thumb.assertDoesNotExist()
+        } finally {
+            images.forEach { check(resolver.delete(it, null, null) == 1) }
+        }
     }
 
     @Test

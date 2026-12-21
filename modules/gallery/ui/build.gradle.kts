@@ -14,6 +14,7 @@ dependencies {
     api(platform(libs.compose.bom))
     api(libs.compose.runtime)
     api(libs.compose.ui)
+    implementation(project(":adaptive"))
     implementation(project(":player"))
     implementation(project(":shared:components"))
     implementation(libs.compose.foundation)

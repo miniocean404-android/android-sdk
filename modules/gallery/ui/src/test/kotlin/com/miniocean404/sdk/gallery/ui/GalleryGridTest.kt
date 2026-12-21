@@ -5,8 +5,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class GalleryGridTest {
+    @Test
+    fun fastScrollUsesLocalMediaStoreSecondsAcrossMidnight() {
+        val midnight = LocalDate.of(2024, 11, 6).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        assertEquals("2024年11月5日", galleryScrollDate(midnight - 1))
+        assertEquals("2024年11月6日", galleryScrollDate(midnight))
+        assertEquals("日期未知", galleryScrollDate(0))
+    }
+
     @Test
     fun pinchResizesWithinThreeToFiveColumns() {
         assertEquals(4, gridColumns(4, 1.05f))

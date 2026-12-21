@@ -128,7 +128,8 @@ internal fun GalleryGrid(
         itemsIndexed(items, key = { _, item -> item.uri }) { index, item ->
             val type = if (item.isVideo) "Video" else "Image"
             val checked = state.selected.indexOf(item.uri) + 1
-            LaunchedEffect(item) { state.inspect(item) }
+            // 快速定位时优先加载缩略图，松手后只检查停留位置的 HDR 和实况信息。
+            if (!state.fastScrolling) LaunchedEffect(item) { state.inspect(item) }
             Box(
                 Modifier
                     .aspectRatio(1f)

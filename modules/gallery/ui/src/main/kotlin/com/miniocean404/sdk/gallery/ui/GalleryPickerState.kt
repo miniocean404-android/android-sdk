@@ -40,6 +40,7 @@ internal class GalleryPickerState(
     var bucket by mutableStateOf<String?>(null)
     var filter by mutableStateOf(GalleryFilter.All)
     var columns by mutableIntStateOf(4)
+    var fastScrolling by mutableStateOf(false)
     var original by mutableStateOf(false)
     var gridOrigin = Offset.Zero
     var preview by mutableStateOf<GalleryMedia?>(null)

@@ -8,6 +8,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.miniocean404.sdk.adaptive.HingeSafePane
 import com.miniocean404.sdk.gallery.GalleryAccess
 import com.miniocean404.sdk.gallery.GalleryFilter
 import com.miniocean404.sdk.gallery.GalleryMedia
@@ -86,13 +88,15 @@ public fun GalleryPicker(
     LaunchedEffect(refresh, state) { if (refresh > 0) state.refresh() }
 
     var fullscreen by rememberSaveable { mutableStateOf(startFullscreen) }
+    val fastScrolling = state.fastScrolling
+    val collapse = animateFloatAsState(if (fastScrolling) 1f else 0f, tween(200), label = "Gallery chrome")
     LocalActivity.current?.window?.let { window ->
         val previewing = state.preview != null
-        DisposableEffect(window, fullscreen, previewing) {
+        DisposableEffect(window, fullscreen, previewing, fastScrolling) {
             val controller = WindowCompat.getInsetsController(window, window.decorView)
             val status = controller.isAppearanceLightStatusBars
             val navigation = controller.isAppearanceLightNavigationBars
-            if (fullscreen || previewing) controller.isAppearanceLightStatusBars = !previewing
+            if (fullscreen || previewing) controller.isAppearanceLightStatusBars = !previewing && !fastScrolling
             controller.isAppearanceLightNavigationBars = !previewing
             onDispose {
                 controller.isAppearanceLightStatusBars = status
@@ -135,7 +139,7 @@ public fun GalleryPicker(
         if (albumsOpen) albumsOpen = false else onDismiss()
     }
     BackHandler(enabled = state.preview == null, onBack = ::close)
-    Box(Modifier.fillMaxSize().testTag("gallery_picker"), contentAlignment = Alignment.BottomCenter) {
+    HingeSafePane(Modifier.fillMaxSize().testTag("gallery_picker")) {
         if (height.value < 1f) {
             Box(
                 Modifier
@@ -149,37 +153,39 @@ public fun GalleryPicker(
         val radius = if (height.value < 1f) 12.dp else 0.dp
         Column(
             Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(height.value)
                 .then(if (state.preview != null) Modifier.clearAndSetSemantics { } else Modifier)
                 .clip(RoundedCornerShape(topStart = radius, topEnd = radius))
                 .background(Color.White)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        if (fullscreen) WindowInsetsSides.Horizontal + WindowInsetsSides.Top else WindowInsetsSides.Horizontal,
-                    ),
-                ),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
-            GalleryHeader(
-                state.albums[state.bucket]?.firstOrNull()?.bucketName ?: "最近项目",
-                albumsOpen,
-                fullscreen,
-                onClose = ::close,
-                onAlbums = { if (state.all.isNotEmpty()) albumsOpen = !albumsOpen },
-                onExpand = { fullscreen = true },
-            )
+            val topInset = if (fullscreen) WindowInsets.safeDrawing.only(WindowInsetsSides.Top) else WindowInsets(0, 0, 0, 0)
+            Box(Modifier.collapseGalleryBar(collapse).windowInsetsPadding(topInset)) {
+                GalleryHeader(
+                    state.albums[state.bucket]?.firstOrNull()?.bucketName ?: "最近项目",
+                    albumsOpen,
+                    fullscreen,
+                    onClose = ::close,
+                    onAlbums = { if (state.all.isNotEmpty()) albumsOpen = !albumsOpen },
+                    onExpand = { fullscreen = true },
+                )
+            }
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    GalleryFilters(options.allowVideos, filter) {
-                        state.filter = it
-                        grid.requestScrollToItem(0)
-                    }
-                    if (state.access == GalleryAccess.Partial) {
-                        Text(
-                            "仅显示已授权项目 · 选择更多",
-                            Modifier.testTag("gallery_permission").clickable(onClick = request).padding(12.dp),
-                            color = Color(0xFF087D42),
-                        )
+                    Column(Modifier.collapseGalleryBar(collapse)) {
+                        GalleryFilters(options.allowVideos, filter) {
+                            state.filter = it
+                            grid.requestScrollToItem(0)
+                        }
+                        if (state.access == GalleryAccess.Partial) {
+                            Text(
+                                "仅显示已授权项目 · 选择更多",
+                                Modifier.testTag("gallery_permission").clickable(onClick = request).padding(12.dp),
+                                color = Color(0xFF087D42),
+                            )
+                        }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         when {
@@ -197,6 +203,9 @@ public fun GalleryPicker(
 
                             items.isNotEmpty() -> {
                                 GalleryGrid(state, items, grid, ::open)
+                                if (!albumsOpen && state.preview == null) {
+                                    GalleryFastScroll(state, grid, items, collapse, topInset)
+                                }
                             }
 
                             state.loading || scanning -> {
@@ -208,14 +217,16 @@ public fun GalleryPicker(
                             }
                         }
                     }
-                    GalleryActions(
-                        state.actions,
-                        state.selected.size,
-                        state.original,
-                        onOriginal = { state.original = it },
-                        onConfirm = { scope.launch { state.confirm(null, onConfirm) } },
-                        onAction = { state.selectedMedia.firstOrNull()?.let(::open) },
-                    )
+                    Box(Modifier.collapseGalleryBar(collapse, bottom = true)) {
+                        GalleryActions(
+                            state.actions,
+                            state.selected.size,
+                            state.original,
+                            onOriginal = { state.original = it },
+                            onConfirm = { scope.launch { state.confirm(null, onConfirm) } },
+                            onAction = { state.selectedMedia.firstOrNull()?.let(::open) },
+                        )
+                    }
                 }
                 if (albumsOpen && state.all.isNotEmpty()) {
                     GalleryAlbums(
