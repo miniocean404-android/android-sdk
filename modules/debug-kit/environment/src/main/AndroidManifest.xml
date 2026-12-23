@@ -1,1 +1,9 @@
-<manifest />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.miniocean404.sdk.debugkit.environment.RestartRelayActivity"
+            android:exported="false"
+            android:process=":debugkit_restart"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+</manifest>
