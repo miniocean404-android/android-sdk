@@ -1,8 +1,8 @@
-# 25: 远程管理服务与连接鉴权
+# 28: 远程管理服务与连接鉴权
 
 **What to build:** 用户主动开启电脑连接后，可通过 USB 或局域网配对授权并随时断开。
 
-**Blocked by:** 23 mini-tool 正式接入与旧实现清理
+**Blocked by:** 26 mini-tool 正式接入与旧实现清理
 
 **Status:** ready-for-agent
 
