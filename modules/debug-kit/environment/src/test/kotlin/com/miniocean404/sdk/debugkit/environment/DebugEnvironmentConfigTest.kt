@@ -3,6 +3,7 @@ package com.miniocean404.sdk.debugkit.environment
 import com.miniocean404.sdk.infrastructure.environment.ServiceAddress
 import com.miniocean404.sdk.infrastructure.environment.ServiceBinding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -42,5 +43,26 @@ class DebugEnvironmentConfigTest {
             config.copy(serviceOverrides = mapOf("other" to "https://other.test")).migrate(updated)
         }
         assertThrows(IllegalArgumentException::class.java) { config.copy(environmentId = "removed").migrate(updated) }
+    }
+
+    @Test
+    fun renameAndModeDoNotChangePartitionWhileEffectiveProtocolDoes() {
+        val config = presets.defaults()
+
+        fun partition(
+            config: DebugEnvironmentConfig,
+            catalog: EnvironmentPresets = presets,
+        ): String =
+            config
+                .resolve(catalog, "host-identity") { _, target ->
+                    ServiceBinding(ServiceAddress.parse("https://example.test"), target, allowCleartext = true)
+                }.partitionKey
+        val original = partition(config)
+        val renamed = presets.copy(environments = mapOf("host" to production.copy(displayName = "Renamed")))
+        assertEquals(original, partition(config.copy(mode = EnvironmentMode.PRODUCTION), renamed))
+        val edited = config.copy(protocol = ProtocolChoice.HTTP)
+        assertNotEquals(original, partition(edited))
+        assertEquals(original, partition(edited.copy(enabled = false)))
+        assertEquals(original, partition(edited.copy(protocol = ProtocolChoice.FOLLOW)))
     }
 }
