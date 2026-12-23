@@ -81,3 +81,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "miniocean404-sdk-demo"
 include(":adaptive-demo", ":qrcode-demo", ":player-demo", ":player-ui-demo", ":media-demo", ":playback-demo")
+include(":debug-kit-demo")
