@@ -1,17 +1,24 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
     namespace = "com.miniocean404.sdk.debugkit.ui"
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildFeatures.compose = true
     compileOptions.isCoreLibraryDesugaringEnabled = true
 }
 
 dependencies {
+    implementation(project(":debug-kit-core"))
+    implementation(libs.kotlinx.serialization.json)
     implementation(project(":adaptive"))
     implementation(project(":shared:components"))
     implementation(libs.androidx.activity.compose)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }
