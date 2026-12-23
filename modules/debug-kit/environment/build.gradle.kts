@@ -1,0 +1,20 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    namespace = "com.miniocean404.sdk.debugkit.environment"
+}
+
+dependencies {
+    api(project(":infrastructure-environment"))
+    implementation(project(":debug-kit-core"))
+    implementation(libs.kotlinx.serialization.json)
+    api(libs.kotlinx.coroutines.android)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.junit)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+}

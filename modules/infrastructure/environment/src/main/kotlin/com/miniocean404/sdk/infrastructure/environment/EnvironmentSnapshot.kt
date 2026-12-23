@@ -15,7 +15,14 @@ public class ServiceAddress private constructor(
 ) {
     public fun withScheme(scheme: String): ServiceAddress {
         require(scheme == "http" || scheme == "https") { "Unsupported service protocol" }
-        return ServiceAddress(url.newBuilder().scheme(scheme).port(explicitPort ?: HttpUrl.defaultPort(scheme)).build(), explicitPort)
+        return ServiceAddress(
+            url
+                .newBuilder()
+                .scheme(scheme)
+                .port(explicitPort ?: HttpUrl.defaultPort(scheme))
+                .build(),
+            explicitPort,
+        )
     }
 
     public companion object {
@@ -30,9 +37,10 @@ public class ServiceAddress private constructor(
             require('@' !in authority && uri.rawFragment == null) { "Service addresses cannot include credentials or fragments" }
             val portField = authority.substringAfterLast(']').substringAfterLast(':', "")
             require(!authority.endsWith(':')) { "Empty service port" }
-            val explicitPort = portField.takeIf { it.isNotEmpty() }?.let {
-                requireNotNull(it.toIntOrNull()?.takeIf { port -> port in 1..65535 }) { "Invalid service port" }
-            }
+            val explicitPort =
+                portField.takeIf { it.isNotEmpty() }?.let {
+                    requireNotNull(it.toIntOrNull()?.takeIf { port -> port in 1..65535 }) { "Invalid service port" }
+                }
             val url = requireNotNull(value.toHttpUrlOrNull()) { "Invalid HTTP(S) service address" }
             return ServiceAddress(url, explicitPort)
         }

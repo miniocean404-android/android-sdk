@@ -32,7 +32,11 @@ class EnvironmentSnapshotTest {
         assertEquals(setOf("api"), original.service("api").allowedRedirectServiceIds)
         val normalized = ServiceAddress.parse("https://EXAMPLE.test:443/api")
         val equivalent = ServiceBinding(normalized, address, "account", allowedRedirectServiceIds = setOf("api"))
-        fun key(identity: String, service: ServiceBinding) = EnvironmentSnapshot("production", mapOf("api" to service), identity).partitionKey
+
+        fun key(
+            identity: String,
+            service: ServiceBinding,
+        ) = EnvironmentSnapshot("production", mapOf("api" to service), identity).partitionKey
         assertEquals(original.partitionKey, key("identity", equivalent))
         assertNotEquals(original.partitionKey, key("other", equivalent))
         assertNotEquals(original.partitionKey, key("identity", ServiceBinding(address, address, "other")))
