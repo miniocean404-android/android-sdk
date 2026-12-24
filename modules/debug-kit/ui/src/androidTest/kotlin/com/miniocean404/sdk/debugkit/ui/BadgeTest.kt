@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.Window
 import androidx.activity.ComponentActivity
@@ -35,8 +36,22 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+class BadgeHostActivity : ComponentActivity() {
+    var clicks = 0
+        private set
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Button({ clicks++ }, Modifier.testTag("business.action")) { Text("业务操作") }
+            }
+        }
+    }
+}
+
 class BadgeTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createAndroidComposeRule<BadgeHostActivity>()
 
     private val previousContent = DebugKitPanel.content
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -123,14 +138,7 @@ class BadgeTest {
 
     @Test
     fun draggingBadgeToOppositeEdgeLeavesBusinessButtonTouchable() {
-        var clicks = 0
-        compose.activityRule.scenario.onActivity { activity ->
-            activity.setContent {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button({ clicks++ }, Modifier.testTag("business.action")) { Text("业务操作") }
-                }
-            }
-        }
+        val hostActivity = compose.activity
         val area = bounds("debugkit.badge.area")
         val badge = bounds("debugkit.open")
         val targetRight = badge.center.x < area.center.x
@@ -141,7 +149,7 @@ class BadgeTest {
         awaitDocked(targetRight)
         val host = screenPoint(bounds("business.action").center)
         check(device.click(host.x, host.y))
-        compose.waitUntil(5_000) { compose.runOnUiThread { clicks == 1 } }
+        compose.waitUntil(5_000) { compose.runOnUiThread { hostActivity.clicks == 1 } }
 
         compose.activityRule.scenario.recreate()
         awaitDocked(targetRight)
