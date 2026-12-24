@@ -1,58 +1,10 @@
 package com.miniocean404.sdk.shared.network
 
-import androidx.compose.runtime.Immutable
+public typealias NetworkFailureStage = com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
 
-/**
- * 失败阶段。按请求生命周期划分，便于用户判断是网络、服务端还是解析问题。
- */
-public enum class NetworkFailureStage {
-    Dns,
-    Connect,
-    Tls,
-    Send,
-    AwaitResponse,
-    ReadBody,
-    Redirect,
-    Cancelled,
-    Unknown,
-}
+public typealias NetworkHeader = com.miniocean404.sdk.debugkit.core.network.NetworkHeader
 
-/**
- * 一条 HTTP 头。
- */
-@Immutable
-public data class NetworkHeader(
-    val name: String,
-    val value: String,
-)
-
-/**
- * 被记录的单次 HTTP 交换。逻辑请求 ID 在重试与重定向之间保持不变。
- */
-@Immutable
-public data class NetworkRecord(
-    val id: Long,
-    val logicalRequestId: String,
-    val method: String,
-    val url: String,
-    val requestHeaders: List<NetworkHeader>,
-    val responseHeaders: List<NetworkHeader>,
-    val requestBody: String?,
-    val responseBody: String?,
-    val requestBodyTruncated: Boolean,
-    val responseBodyTruncated: Boolean,
-    val statusCode: Int?,
-    val durationMillis: Long,
-    val startedAtMillis: Long,
-    val redirectChain: List<String>,
-    val retryCount: Int,
-    val attemptCount: Int,
-    val failureStage: NetworkFailureStage?,
-    val errorMessage: String?,
-) {
-    val failed: Boolean
-        get() = failureStage != null || statusCode == null || statusCode >= 400
-}
+public typealias NetworkRecord = com.miniocean404.sdk.debugkit.core.network.NetworkRecord
 
 /**
  * 新记录的待写入形态，ID 与时间由外壳层补齐。

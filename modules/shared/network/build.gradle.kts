@@ -3,7 +3,6 @@ import com.android.build.api.variant.HostTestBuilder
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -24,13 +23,9 @@ androidComponents {
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.core.ktx)
-    implementation(platform(libs.compose.bom))
-    implementation(libs.compose.runtime)
+    add("debugApi", project(":debug-kit-okhttp"))
     api(project(":infrastructure-environment"))
     api(project(":infrastructure-auth"))
     api(libs.okhttp)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }
