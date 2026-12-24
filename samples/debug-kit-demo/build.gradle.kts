@@ -31,7 +31,7 @@ android {
     }
     buildTypes.getByName("release").isMinifyEnabled = providers.gradleProperty("debugKitReleaseMinify").getOrElse("true").toBooleanStrict()
     listOf("debug", "qa").forEach { name ->
-        sourceSets.getByName(name).kotlin.srcDir("src/diagnostic/kotlin")
+        sourceSets.getByName(name).kotlin.directories.add("src/diagnostic/kotlin")
         sourceSets.getByName(name).manifest.srcFile("src/diagnostic/AndroidManifest.xml")
     }
     testBuildType = providers.gradleProperty("debugKitTestBuildType").getOrElse("debug")
@@ -46,6 +46,7 @@ val sdkBinary = providers.gradleProperty("sdkMode").orNull == "binary"
 val sdkVersion = if (sdkBinary) providers.gradleProperty("sdkVersion").get() else providers.gradleProperty("sdkVersion").getOrElse("0.1.0-SNAPSHOT")
 
 dependencies {
+    implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)
     debugImplementation("com.miniocean404.sdk:debug-kit-ui:$sdkVersion")
     add("qaImplementation", "com.miniocean404.sdk:debug-kit-ui:$sdkVersion")
