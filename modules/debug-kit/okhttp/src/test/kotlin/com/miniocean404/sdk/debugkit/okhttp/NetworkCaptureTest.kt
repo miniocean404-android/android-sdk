@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class NetworkCaptureTest {
@@ -111,6 +112,40 @@ class NetworkCaptureTest {
             assertEquals(NetworkFailureStage.ReadBody, DebugNetwork.records.value.first().failureStage)
         } finally {
             DebugNetwork.store.clear()
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun truncatedMediaReportsReadFailureWithoutEagerReadingOrDuplicateRecords() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val releaseBody = CountDownLatch(1)
+        server.createContext("/") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "video/mp4")
+            exchange.responseHeaders.add("Connection", "close")
+            exchange.sendResponseHeaders(200, 12)
+            releaseBody.await(4, TimeUnit.SECONDS)
+            exchange.responseBody.write("first".toByteArray())
+            exchange.responseBody.flush()
+            exchange.close()
+        }
+        server.start()
+        val store = DebugNetwork.store
+        try {
+            store.clear()
+            val builder = OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS)
+            DebugNetwork.install(builder)
+            val request = Request.Builder().url("http://127.0.0.1:${server.address.port}/").build()
+            builder.build().newCall(request).execute().use { response ->
+                releaseBody.countDown()
+                val source = response.body.source()
+                assertEquals("first", source.readUtf8(5))
+                org.junit.Assert.assertThrows(IOException::class.java) { source.readByte() }
+            }
+            assertEquals(NetworkFailureStage.ReadBody, store.records.value.single().failureStage)
+        } finally {
+            releaseBody.countDown()
+            store.clear()
             server.stop(0)
         }
     }
