@@ -56,7 +56,7 @@ internal object PanelWindowState {
     fun load() {
         scope.launch {
             writes.withLock {
-                preference = DebugUiPreferences.read(KEY)?.let { json.decodeFromString<PanelPreference>(it) } ?: PanelPreference()
+                DebugUiPreferences.load(KEY, "{}", { json.decodeFromString<PanelPreference>(it) }) { preference = it }
             }
         }
     }

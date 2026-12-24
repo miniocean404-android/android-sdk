@@ -64,7 +64,7 @@ private object BadgeState {
 
     fun load() {
         scope.launch {
-            preference = DebugUiPreferences.read(KEY)?.let { json.decodeFromString<BadgePreference>(it) } ?: BadgePreference()
+            DebugUiPreferences.load(KEY, "{}", { json.decodeFromString<BadgePreference>(it) }) { preference = it }
         }
     }
 

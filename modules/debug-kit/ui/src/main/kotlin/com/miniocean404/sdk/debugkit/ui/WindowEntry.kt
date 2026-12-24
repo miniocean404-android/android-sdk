@@ -39,9 +39,9 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
         installed = true
         app.registerActivityLifecycleCallbacks(this)
         scope.launch {
-            val saved = DebugUiPreferences.read(PREF)?.toInt() ?: 0
-            require(saved in 0..3) { "Invalid saved window entry mode" }
-            applyMode(saved)
+            DebugUiPreferences.load(PREF, "0", { raw ->
+                raw.toInt().also { require(it in 0..3) { "Invalid saved window entry mode" } }
+            }, ::applyMode)
         }
     }
 

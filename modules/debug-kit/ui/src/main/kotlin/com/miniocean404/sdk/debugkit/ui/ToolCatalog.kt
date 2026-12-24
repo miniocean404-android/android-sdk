@@ -113,7 +113,7 @@ internal object ToolCatalog {
     @Composable
     private fun Directory() {
         var grid by remember { mutableStateOf<Boolean?>(null) }
-        LaunchedEffect(Unit) { grid = DebugUiPreferences.read("catalog.grid") != "false" }
+        LaunchedEffect(Unit) { DebugUiPreferences.load("catalog.grid", "true", String::toBooleanStrict) { grid = it } }
         val scope = rememberCoroutineScope()
         val tiles = grid != false && query.isBlank()
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -142,8 +142,9 @@ internal object ToolCatalog {
                                     val next = grid == false
                                     grid = null
                                     scope.launch {
-                                        withContext(NonCancellable) { DebugUiPreferences.write("catalog.grid", next.toString()) }
-                                        grid = next
+                                        if (withContext(NonCancellable) { DebugUiPreferences.write("catalog.grid", next.toString()) }) {
+                                            grid = next
+                                        }
                                     }
                                 },
                                 modifier = Modifier.testTag("catalog.layout"),

@@ -1,6 +1,5 @@
 package com.miniocean404.sdk.debugkit.ui
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.miniocean404.sdk.adaptive.HingeSafePane
-import com.miniocean404.sdk.debugkit.core.DebugPreferenceStore
 
 public object DebugKitPanel {
     internal var isOpen: Boolean by mutableStateOf(false)
@@ -37,20 +35,6 @@ public object DebugKitPanel {
 
     public fun close() {
         isOpen = false
-    }
-}
-
-internal object DebugUiPreferences {
-    private lateinit var store: DebugPreferenceStore
-
-    fun initialize(context: Context) {
-        store = DebugPreferenceStore(context.applicationContext)
-    }
-
-    suspend fun read(key: String): String? = store.read("ui.$key")
-
-    suspend fun write(key: String, value: String) {
-        store.write("ui.$key", value)
     }
 }
 
