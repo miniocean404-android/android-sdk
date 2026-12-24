@@ -27,6 +27,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.runtime)
+    api(project(":infrastructure-environment"))
+    api(project(":infrastructure-auth"))
     api(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
