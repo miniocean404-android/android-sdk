@@ -20,7 +20,11 @@ public class BusinessSerial(
     public val testOnly: Boolean = false,
 )
 
-/** The host supplies only the serial and signing key authorized for the current service and URL. */
+/**
+ * The host supplies the serial and signing key authorized for each service and URL.
+ * [afterRouting] runs business interceptors after routing and Mock, before hop authorization, on every client.
+ * [onNetworkRequest] observes network traffic only for recordable clients.
+ */
 public class ManagedNetworkFactory(
     private val snapshot: EnvironmentSnapshot,
     private val sessions: PartitionedSessions? = null,
@@ -35,6 +39,7 @@ public class ManagedNetworkFactory(
     private val onNetworkRequest: (Request) -> Unit = {},
 ) : Closeable {
     private val signatureNames = signatureHeaderNames.map(String::lowercase).toSet()
+    private val businessHeaders = signatureNames + listOf(serialHeader, "Authorization", "Cookie", "Proxy-Authorization")
     private val afterRouting = afterRouting.toList()
     private val routes = ServiceRoutes(snapshot, permitsCleartext)
     private val clients = mutableListOf<OkHttpClient>()
@@ -67,17 +72,11 @@ public class ManagedNetworkFactory(
             .proxyAuthenticator(Authenticator.NONE)
             .cookieJar(CookieJar.NO_COOKIES)
             .addInterceptor { chain ->
-                ensureAccepting()
-                chain.proceed(routes.resolve(chain.request()))
+                chain.proceed(resolveRequest(chain.request()))
             }
-        if (recordable) afterRouting.forEach(builder::addInterceptor)
+        afterRouting.forEach(builder::addInterceptor)
         builder.addInterceptor(::executeHops)
-        if (recordable) {
-            builder.addNetworkInterceptor { chain ->
-                onNetworkRequest(chain.request())
-                chain.proceed(chain.request())
-            }
-        }
+        builder.addNetworkInterceptor { chain -> verifyNetworkRequest(chain, recordable) }
         return buildClient(builder, snapshot, recordable).also(clients::add)
     }
 
@@ -98,7 +97,13 @@ public class ManagedNetworkFactory(
         clients.clear()
     }
 
-    private fun executeHops(chain: Interceptor.Chain): Response {
+    internal fun resolveRequest(request: Request): Request {
+        ensureAccepting()
+        return routes.resolve(request)
+    }
+
+    internal fun executeHops(chain: Interceptor.Chain): Response {
+        val hop = chain.call().tag(HopAuthorization::class) { HopAuthorization() }
         var request = chain.request()
         var id = request.tag(ManagedRoute::class.java)?.serviceId
         val account = id?.let { accountId() }
@@ -108,7 +113,13 @@ public class ManagedNetworkFactory(
             ensureAccepting()
             if (!visited.add(request.method to request.url) || visited.size > 21) throw IOException("Redirect loop or limit reached")
             val outgoing = id?.let { authorize(request, it, account) } ?: request
-            val exchange = chain.proceed(outgoing)
+            hop.request = outgoing
+            val exchange =
+                try {
+                    chain.proceed(outgoing)
+                } finally {
+                    hop.request = null
+                }
             val response = previous?.let { exchange.newBuilder().priorResponse(it).build() } ?: exchange
             val location = response.header("Location")
             if (location == null || response.code !in redirectCodes) return response
@@ -122,6 +133,27 @@ public class ManagedNetworkFactory(
         }
     }
 
+    internal fun verifyNetworkRequest(
+        chain: Interceptor.Chain,
+        recordable: Boolean,
+    ): Response {
+        val actual = chain.request()
+        val expected = chain.call().tag(HopAuthorization::class)?.request ?: throw IOException("Missing hop authorization")
+        val authority = expected.header("Host") ?: expected.url.toUri().rawAuthority
+        if (actual.url != expected.url || actual.method != expected.method || actual.body !== expected.body ||
+            actual.headers.values("Host") != listOf(authority) ||
+            businessHeaders.any { actual.headers.values(it) != expected.headers.values(it) }
+        ) {
+            throw IOException("Request changed after hop authorization")
+        }
+        if (recordable) onNetworkRequest(actual)
+        return chain.proceed(actual)
+    }
+
+    private class HopAuthorization(
+        var request: Request? = null,
+    )
+
     private fun authorize(
         request: Request,
         id: String,
@@ -129,7 +161,7 @@ public class ManagedNetworkFactory(
     ): Request {
         val binding = routes.validateTarget(id, request.url)
         val builder = request.newBuilder()
-        (signatureNames + listOf(serialHeader, "Authorization", "Cookie", "Proxy-Authorization", "Host")).forEach(builder::removeHeader)
+        (businessHeaders + "Host").forEach(builder::removeHeader)
         val credentials = account?.let { sessions?.credentialsFor(it, id, request.url) }
         credentials?.token?.let { builder.header("Authorization", "Bearer $it") }
         if (credentials != null && credentials.cookies.isNotEmpty()) {
