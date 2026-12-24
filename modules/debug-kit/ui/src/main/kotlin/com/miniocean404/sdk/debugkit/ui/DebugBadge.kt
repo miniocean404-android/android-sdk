@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -154,6 +155,7 @@ internal fun FloatingBadge(system: Boolean = false) {
                     modifier =
                         Modifier
                             .widthIn(max = 164.dp)
+                            .systemGestureExclusion()
                             .onSizeChanged { size = it }
                             .alpha(value.opacity)
                             .pointerInput(value, maxX, maxY) {
