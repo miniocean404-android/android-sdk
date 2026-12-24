@@ -51,6 +51,7 @@ androidxAnnotation = "1.11.0"
 robolectric = "4.16.1"
 
 [libraries]
+androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version = "2.3.0" }
 mmkv = { module = "com.tencent:mmkv", version.ref = "mmkv" }
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
 room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }

@@ -12,6 +12,9 @@ android {
 }
 
 dependencies {
+    api(project(":debug-kit-environment"))
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
     api(platform(libs.compose.bom))
     api(libs.compose.runtime)
     implementation(project(":debug-kit-core"))

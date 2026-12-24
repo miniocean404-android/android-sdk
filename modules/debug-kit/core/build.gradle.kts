@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.mmkv)
     implementation(libs.kotlinx.coroutines.core)
 }
