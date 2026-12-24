@@ -42,10 +42,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.miniocean404.sdk.adaptive.AdaptiveWindowInfo
 import com.miniocean404.sdk.adaptive.HingeSafePane
 import com.miniocean404.sdk.adaptive.LocalAdaptiveWindow
 import com.miniocean404.sdk.adaptive.classifyWindowSize
-import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -94,7 +94,7 @@ internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable 
         BackHandler(enabled = systemHostHeight == null || !state.half || state.editing) { goBack() }
     }
 
-    val window = currentAdaptiveWindow()
+    val hinges = LocalAdaptiveWindow.current?.hinges.orEmpty()
     val half = state.half
     val backdrop = if (half) Modifier else Modifier.background(MaterialTheme.colorScheme.surface).pointerInput(Unit) {}
     BoxWithConstraints(Modifier.fillMaxSize().then(backdrop).safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
@@ -103,7 +103,8 @@ internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable 
         val heightPx = if (half && systemHostHeight == null) state.halfHeight(availablePx, minimumPx, landscape) else constraints.maxHeight
         val panelHeight = with(density) { heightPx.toDp() }
         Surface(Modifier.fillMaxWidth().height(panelHeight).testTag("debugkit.panel")) {
-            CompositionLocalProvider(LocalAdaptiveWindow provides window.copy(size = classifyWindowSize(maxWidth, panelHeight))) {
+            val window = AdaptiveWindowInfo(classifyWindowSize(maxWidth, panelHeight), hinges)
+            CompositionLocalProvider(LocalAdaptiveWindow provides window) {
                 HingeSafePane(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize()) {
                         if (half) {
