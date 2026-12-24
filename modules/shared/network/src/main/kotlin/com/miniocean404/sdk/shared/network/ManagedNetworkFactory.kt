@@ -22,7 +22,7 @@ public class BusinessSerial(
 
 /** The host supplies only the serial and signing key authorized for the current service and URL. */
 public class ManagedNetworkFactory(
-    snapshot: EnvironmentSnapshot,
+    private val snapshot: EnvironmentSnapshot,
     private val sessions: PartitionedSessions? = null,
     private val accountId: () -> String? = { null },
     permitsCleartext: (host: String) -> Boolean = { false },
@@ -78,7 +78,7 @@ public class ManagedNetworkFactory(
                 chain.proceed(chain.request())
             }
         }
-        return builder.build().also(clients::add)
+        return buildClient(builder, snapshot, recordable).also(clients::add)
     }
 
     @Synchronized

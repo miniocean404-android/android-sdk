@@ -1,0 +1,114 @@
+package com.miniocean404.sdk.debugkit.okhttp
+
+import com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
+import com.miniocean404.sdk.debugkit.core.network.NetworkHeader
+import com.miniocean404.sdk.debugkit.core.network.NetworkRecord
+import com.miniocean404.sdk.debugkit.core.network.NetworkRecordStore
+import okhttp3.Interceptor
+import okhttp3.Response
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.UUID
+import java.util.concurrent.CancellationException
+import javax.net.ssl.SSLException
+
+internal class ExchangeTrace {
+    var mockRuleName: String? = null
+    var attempts = 0
+    var redirectPending = false
+    val redirects = mutableListOf<String>()
+    var sentHeaders = emptyList<NetworkHeader>()
+}
+
+internal object WireCapture : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val trace = request.tag(ExchangeTrace::class.java) ?: return chain.proceed(request)
+        trace.attempts++
+        if (trace.redirectPending) trace.redirects += SafeNetworkCapture.url(request.url)
+        trace.redirectPending = false
+        trace.sentHeaders = SafeNetworkCapture.headers(request.headers)
+        return chain.proceed(request).also {
+            trace.redirectPending = it.isRedirect && it.header("Location") != null
+        }
+    }
+}
+
+public class NetworkRecordingInterceptor(
+    private val store: NetworkRecordStore? = null,
+    private val environmentId: String? = null,
+    private val partitionKey: String? = null,
+    internal val captureOnly: Boolean = false,
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val target = store ?: DebugNetwork.store
+        val request = chain.request()
+        if (!target.debugAvailable || !target.enabled.value) return chain.proceed(request)
+        val started = System.currentTimeMillis()
+        val startNanos = System.nanoTime()
+        val trace = ExchangeTrace()
+        val tagged = request.newBuilder().tag(ExchangeTrace::class.java, trace).build()
+        val limit = target.bodyLimitBytes.value
+        val id = UUID.randomUUID()
+        val body = SafeNetworkCapture.requestBody(request, limit)
+
+        fun finish(response: Response?, failure: NetworkFailureStage?) {
+            val received = response?.let { SafeNetworkCapture.responseBody(it, limit) }
+            target.append(
+                NetworkRecord(
+                    id = id.leastSignificantBits,
+                    logicalRequestId = id.toString(),
+                    method = request.method,
+                    url = SafeNetworkCapture.url(request.url),
+                    requestHeaders = trace.sentHeaders,
+                    responseHeaders = response?.let { SafeNetworkCapture.headers(it.headers) }.orEmpty(),
+                    requestBody = body.text,
+                    responseBody = received?.text,
+                    requestBodyTruncated = body.truncated,
+                    responseBodyTruncated = received?.truncated == true,
+                    statusCode = response?.code,
+                    durationMillis = (System.nanoTime() - startNanos) / 1_000_000,
+                    startedAtMillis = started,
+                    redirectChain = trace.redirects.toList(),
+                    retryCount = (trace.attempts - trace.redirects.size - 1).coerceAtLeast(0),
+                    attemptCount = trace.attempts,
+                    failureStage = failure,
+                    errorMessage = failure?.name,
+                    environmentId = environmentId,
+                    partitionKey = partitionKey,
+                    mockRuleName = trace.mockRuleName,
+                ),
+            )
+        }
+
+        val response =
+            try {
+                chain.proceed(tagged)
+            } catch (error: IOException) {
+                finish(null, failureStage(error, chain.call().isCanceled(), trace.redirectPending))
+                throw error
+            } catch (error: RuntimeException) {
+                finish(null, if (error is CancellationException) NetworkFailureStage.Cancelled else NetworkFailureStage.Unknown)
+                throw error
+            }
+        finish(response, null)
+        return response
+    }
+}
+
+private fun failureStage(error: IOException, cancelled: Boolean, redirect: Boolean): NetworkFailureStage =
+    when {
+        cancelled -> NetworkFailureStage.Cancelled
+        redirect -> NetworkFailureStage.Redirect
+        error is UnknownHostException -> NetworkFailureStage.Dns
+        error is SSLException -> NetworkFailureStage.Tls
+        error is ConnectException -> NetworkFailureStage.Connect
+        error is SocketTimeoutException -> NetworkFailureStage.AwaitResponse
+        error is SocketException -> NetworkFailureStage.Send
+        error is InterruptedIOException -> NetworkFailureStage.ReadBody
+        else -> NetworkFailureStage.Unknown
+    }
