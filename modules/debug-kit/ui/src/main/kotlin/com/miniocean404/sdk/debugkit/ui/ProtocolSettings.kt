@@ -11,8 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.DebugSession
 import com.miniocean404.sdk.debugkit.environment.ProtocolChoice
@@ -43,6 +46,7 @@ internal fun ProtocolSettings(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ProtocolPicker(
     label: String,
@@ -53,7 +57,7 @@ private fun ProtocolPicker(
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ expanded = true }, Modifier.testTag(tag)) { Text(label + " · " + current.label()) }
-        DropdownMenu(expanded, { expanded = false }) {
+        DropdownMenu(expanded, { expanded = false }, Modifier.semantics { testTagsAsResourceId = true }) {
             ProtocolChoice.entries.forEach { choice ->
                 DropdownMenuItem(
                     text = { Text(choice.label()) },

@@ -73,7 +73,7 @@ internal fun EnvironmentTool(
 
     EnvironmentEditorState(session, active) { editor ->
         var draft by editor.draft
-        val secrets = listOfNotNull(active.serial.value, draft.serial.value)
+        val secrets = listOfNotNull(active.customSerial, draft.customSerial)
 
         fun safe(value: String) = redactedEnvironmentText(value, secrets)
         var page by rememberSaveable { mutableStateOf("list") }

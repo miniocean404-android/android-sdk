@@ -118,10 +118,14 @@ internal object ToolCatalog {
                     SaveableStateRegistry(saved.remove(route)) { parent?.canBeSaved(it) ?: true }
                 }
             CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-                if (tool == null) {
-                    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) { Directory() }
-                } else {
-                    tool.content()
+                MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        if (tool == null) Directory() else tool.content()
+                    }
                 }
             }
             // Dispose before descendants unregister their scroll and editor state.

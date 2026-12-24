@@ -4,10 +4,12 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -27,8 +29,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.miniocean404.sdk.adaptive.HingeSafePane
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,8 +149,10 @@ internal fun FloatingBadge(system: Boolean = false) {
             val button: @Composable () -> Unit = {
                 Button(
                     onClick = DebugKitPanel::open,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier =
                         Modifier
+                            .widthIn(max = 164.dp)
                             .onSizeChanged { size = it }
                             .alpha(value.opacity)
                             .pointerInput(value, maxX, maxY) {
@@ -164,7 +171,9 @@ internal fun FloatingBadge(system: Boolean = false) {
                                     dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
                                 }
                             }.testTag("debugkit.open"),
-                ) { Text(DebugKitPanel.badgeText) }
+                ) {
+                    Text(DebugKitPanel.badgeText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (system) {
                 SystemBadgeWindow(placement, button)

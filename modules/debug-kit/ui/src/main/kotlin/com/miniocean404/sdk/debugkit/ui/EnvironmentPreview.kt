@@ -34,7 +34,7 @@ internal fun EnvironmentPreview(
 ) {
     var next by remember(candidate) { mutableStateOf<EnvironmentSnapshot?>(null) }
     var problem by remember(candidate) { mutableStateOf<String?>(null) }
-    val secrets = listOfNotNull(active.serial.value, candidate.serial.value)
+    val secrets = listOfNotNull(active.customSerial, candidate.customSerial)
     LaunchedEffect(candidate) {
         try {
             next = withContext(Dispatchers.IO) { session.preview(candidate) }
@@ -121,6 +121,10 @@ private fun DebugEnvironmentConfig.addressSource(id: String): String {
         else -> address
     }
 }
+
+// Preset values are identifiers such as "A". The actual host and preset serials are redacted by NetworkRedaction.
+internal val DebugEnvironmentConfig.customSerial: String?
+    get() = serial.value?.takeIf { serial.source == SerialSource.CUSTOM }
 
 private fun SerialSource.label(): String =
     when (this) {

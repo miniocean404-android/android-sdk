@@ -16,6 +16,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
 import java.net.InetAddress
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -78,7 +79,7 @@ class RegistrationTest {
                 .target.url
         val loopback = InetAddress.getByName("127.0.0.1")
         val builder =
-            OkHttpClient.Builder().dns(
+            OkHttpClient.Builder().proxy(Proxy.NO_PROXY).dns(
                 object : Dns {
                     override fun lookup(hostname: String): List<InetAddress> {
                         require(hostname == target.host)

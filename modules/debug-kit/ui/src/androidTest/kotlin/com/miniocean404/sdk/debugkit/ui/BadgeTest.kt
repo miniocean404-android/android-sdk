@@ -56,7 +56,12 @@ class BadgeTest {
 
     private fun bounds(tag: String): Rect {
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull()?.boundsInWindow?.isEmpty == false
+            compose
+                .onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?.boundsInWindow
+                ?.isEmpty == false
         }
         return compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
     }
@@ -148,7 +153,9 @@ class BadgeTest {
         try {
             compose.activityRule.scenario.onActivity { it.requestedOrientation = requested }
             compose.waitUntil(5_000) {
-                InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.orientation == expected
+                InstrumentationRegistry
+                    .getInstrumentation()
+                    .targetContext.resources.configuration.orientation == expected
             }
             awaitDocked(targetRight, landscape = rotateToLandscape)
         } finally {
@@ -156,10 +163,23 @@ class BadgeTest {
         }
     }
 
-    private fun awaitDocked(right: Boolean, landscape: Boolean? = null) {
+    private fun awaitDocked(
+        right: Boolean,
+        landscape: Boolean? = null,
+    ) {
         compose.waitUntil(5_000) {
-            val area = compose.onAllNodesWithTag("debugkit.badge.area").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
-            val badge = compose.onAllNodesWithTag("debugkit.open").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
+            val area =
+                compose
+                    .onAllNodesWithTag("debugkit.badge.area")
+                    .fetchSemanticsNodes()
+                    .singleOrNull()
+                    ?.boundsInWindow
+            val badge =
+                compose
+                    .onAllNodesWithTag("debugkit.open")
+                    .fetchSemanticsNodes()
+                    .singleOrNull()
+                    ?.boundsInWindow
             area != null && badge != null && !badge.isEmpty &&
                 (landscape == null || landscape == (area.width > area.height)) &&
                 abs(if (right) badge.right - area.right else badge.left - area.left) <= 1f

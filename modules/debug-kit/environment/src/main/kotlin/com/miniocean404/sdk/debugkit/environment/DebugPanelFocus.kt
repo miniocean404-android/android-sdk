@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Looper
 import android.view.View
 import android.view.WindowManager
+import java.lang.ref.WeakReference
 
 /** Main-thread registration, scoped to a resumed DebugKit panel and its current DecorView anchor. */
 public class DebugPanelFocus private constructor(
@@ -14,7 +15,7 @@ public class DebugPanelFocus private constructor(
 ) : AutoCloseable {
     override fun close() {
         check(Looper.myLooper() == Looper.getMainLooper())
-        if (current === this) current = null
+        if (current?.get() === this) current = null
     }
 
     @Suppress("DEPRECATION")
@@ -36,7 +37,7 @@ public class DebugPanelFocus private constructor(
     }
 
     public companion object {
-        private var current: DebugPanelFocus? = null
+        private var current: WeakReference<DebugPanelFocus>? = null
 
         public fun register(
             host: Activity,
@@ -44,12 +45,12 @@ public class DebugPanelFocus private constructor(
             panel: View,
         ): DebugPanelFocus {
             check(Looper.myLooper() == Looper.getMainLooper())
-            return DebugPanelFocus(host, anchor, panel).also { current = it }
+            return DebugPanelFocus(host, anchor, panel).also { current = WeakReference(it) }
         }
 
         public fun ownsFocus(activity: Activity): Boolean {
             check(Looper.myLooper() == Looper.getMainLooper())
-            return current?.focusedFor(activity) == true
+            return current?.get()?.focusedFor(activity) == true
         }
     }
 }
