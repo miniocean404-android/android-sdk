@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.findViewTreeSavedStateRegistryOwner
@@ -46,6 +48,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.miniocean404.sdk.adaptive.LocalAdaptiveWindow
 import com.miniocean404.sdk.adaptive.classifyWindowSize
 import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
+import com.miniocean404.sdk.debugkit.environment.DebugPanelFocus
 
 @Composable
 internal fun SystemBadgeWindow(modifier: Modifier, button: @Composable () -> Unit) {
@@ -167,6 +170,26 @@ private fun SystemWindow(origin: IntOffset, width: Int, height: Int, focusable: 
                 wm.updateViewLayout(window, params)
             } catch (denied: SecurityException) {
                 SystemWindowMode.unavailable()
+            }
+        }
+    }
+    if (focusable) {
+        DisposableEffect(activity, anchor, window) {
+            val lifecycle = requireNotNull(anchor.findViewTreeLifecycleOwner()).lifecycle
+            var registration: DebugPanelFocus? = null
+            val observer = object : DefaultLifecycleObserver {
+                override fun onResume(owner: LifecycleOwner) {
+                    registration = DebugPanelFocus.register(activity, anchor, window)
+                }
+                override fun onPause(owner: LifecycleOwner) {
+                    registration?.close()
+                    registration = null
+                }
+            }
+            lifecycle.addObserver(observer)
+            onDispose {
+                lifecycle.removeObserver(observer)
+                registration?.close()
             }
         }
     }

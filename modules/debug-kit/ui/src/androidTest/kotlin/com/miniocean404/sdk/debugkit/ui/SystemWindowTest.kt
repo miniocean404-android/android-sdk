@@ -8,12 +8,15 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.miniocean404.sdk.debugkit.environment.DebugPanelFocus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,8 +38,11 @@ class SystemWindowTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val pkg = activity.packageName
         val previousMode = device.executeShellCommand("appops get $pkg SYSTEM_ALERT_WINDOW")
-        val mode = if ("No operations" in previousMode) "default" else
-            requireNotNull(Regex("SYSTEM_ALERT_WINDOW: (allow|deny|ignore|default|foreground)").find(previousMode)).groupValues[1]
+        // A UID override is separate from the package override changed below.
+        val packageLine = previousMode.lineSequence().map(String::trim).firstOrNull { it.startsWith("SYSTEM_ALERT_WINDOW:") }
+        val mode = packageLine?.let {
+            requireNotNull(Regex("^SYSTEM_ALERT_WINDOW: (allow|deny|ignore|default|foreground)\\b").find(it)).groupValues[1]
+        } ?: "default"
         compose.waitUntil(5000) { SystemWindowMode.ready && PanelWindowState.preference != null }
         val oldPreference = requireNotNull(PanelWindowState.preference)
         val oldContainer = DebugKitPanel.container
@@ -66,11 +72,39 @@ class SystemWindowTest {
             requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5000)).click()
             assertTrue(device.wait(Until.hasObject(By.res("debugkit.panel.handle")), 5000))
             requireNotNull(device.wait(Until.findObject(By.desc("systemWindow.businessAction")), 5000)).click()
-            compose.runOnIdle { assertEquals(1, clicks) }
+            compose.runOnIdle {
+                assertEquals(1, clicks)
+                assertFalse(DebugPanelFocus.ownsFocus(activity))
+                PanelWindowState.save(PanelPreference(half = false))
+            }
+            compose.waitUntil(5000) {
+                var focused = false
+                compose.activityRule.scenario.onActivity { focused = DebugPanelFocus.ownsFocus(it) && !it.hasWindowFocus() }
+                focused
+            }
+            compose.runOnIdle { PanelWindowState.save(PanelPreference(half = true)) }
+            compose.waitUntil(5000) {
+                var returnedToDialog = false
+                compose.activityRule.scenario.onActivity {
+                    returnedToDialog = !DebugPanelFocus.ownsFocus(it) && dialog?.window?.decorView?.hasWindowFocus() == true
+                }
+                returnedToDialog
+            }
             device.pressBack()
             compose.waitUntil(5000) { dialog?.isShowing == false }
-            compose.runOnIdle { assertTrue(DebugKitPanel.isOpen) }
+            compose.runOnIdle {
+                assertTrue(DebugKitPanel.isOpen)
+                PanelWindowState.save(PanelPreference(half = false))
+            }
+            compose.waitUntil(5000) {
+                var focused = false
+                compose.activityRule.scenario.onActivity { focused = DebugPanelFocus.ownsFocus(it) }
+                focused
+            }
+            compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+            compose.activityRule.scenario.onActivity { assertFalse(DebugPanelFocus.ownsFocus(it)) }
         } finally {
+            compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             compose.runOnIdle {
                 dialog?.dismiss()
                 SystemWindowMode.select(oldSystem)

@@ -78,7 +78,7 @@ internal object RestartRelay {
     }
 
     private fun requireForeground(activity: Activity) {
-        check(!activity.isFinishing && !activity.isDestroyed && activity.hasWindowFocus()) {
+        check(!activity.isFinishing && !activity.isDestroyed && (activity.hasWindowFocus() || DebugPanelFocus.ownsFocus(activity))) {
             "请从可见的前台页面确认重启"
         }
     }
