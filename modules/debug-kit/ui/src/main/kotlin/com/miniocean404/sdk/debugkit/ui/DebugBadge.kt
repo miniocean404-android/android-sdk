@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -25,6 +24,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.miniocean404.sdk.adaptive.HingeSafePane
@@ -84,17 +85,25 @@ public fun DebugBadgeSettings() {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("浮窗角标")
-            Switch(value.enabled, { BadgeState.save(value.copy(enabled = it)) }, Modifier.testTag("debugkit.badge.enabled"))
+            Switch(
+                checked = value.enabled,
+                onCheckedChange = { BadgeState.save(value.copy(enabled = it)) },
+                modifier = Modifier.testTag("debugkit.badge.enabled").semantics { contentDescription = "浮窗角标" },
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("贴边半隐藏")
-            Switch(value.halfHidden, { BadgeState.save(value.copy(halfHidden = it)) }, Modifier.testTag("debugkit.badge.halfHidden"))
+            Switch(
+                checked = value.halfHidden,
+                onCheckedChange = { BadgeState.save(value.copy(halfHidden = it)) },
+                modifier = Modifier.testTag("debugkit.badge.halfHidden").semantics { contentDescription = "贴边半隐藏" },
+            )
         }
         Text("角标透明度 ${(opacity * 100).roundToInt()}%")
         Slider(
             value = opacity,
             onValueChange = { opacity = it },
-            modifier = Modifier.testTag("debugkit.badge.opacity"),
+            modifier = Modifier.testTag("debugkit.badge.opacity").semantics { contentDescription = "角标透明度" },
             valueRange = 0.25f..1f,
             onValueChangeFinished = { BadgeState.save(value.copy(opacity = opacity)) },
         )
@@ -134,7 +143,8 @@ internal fun FloatingBadge() {
                             onDragCancel = { dragged = null },
                             onDragEnd = {
                                 dragged?.let { point ->
-                                    BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = if (maxY > 0) point.y / maxY else value.heightFraction))
+                                    val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
+                                    BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
                                 }
                                 dragged = null
                             },
