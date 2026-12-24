@@ -17,6 +17,7 @@ import com.miniocean404.sdk.debugkit.environment.DebugSession
 import com.miniocean404.sdk.debugkit.environment.EnvironmentMode
 import com.miniocean404.sdk.debugkit.environment.ProtocolChoice
 import com.miniocean404.sdk.debugkit.environment.SerialSource
+import com.miniocean404.sdk.debugkit.okhttp.NetworkRedaction
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import com.miniocean404.sdk.infrastructure.environment.ServiceAddress
 import kotlinx.coroutines.Dispatchers
@@ -47,28 +48,35 @@ internal fun EnvironmentPreview(
     Text("确认环境配置", style = MaterialTheme.typography.titleLarge)
     val target = next
     if (target != null) {
-        Text("生效环境：" + running.environmentId + " → " + target.environmentId)
+        Text(
+            redactedEnvironmentText("生效环境：" + running.environmentId + " → " + target.environmentId, secrets),
+            Modifier.testTag("env.summary"),
+        )
         val definitions = active.customEnvironments.keys + candidate.customEnvironments.keys
         definitions.forEach { id ->
             val before = active.customEnvironments[id]
             val after = candidate.customEnvironments[id]
             if (before != after) {
                 Text(
-                    when {
-                        after == null -> "删除环境定义：" + id + "（保留历史数据）"
-                        before == null -> "新增环境：" + after.displayName + " · " + id
-                        else -> "编辑环境：" + after.displayName + " · " + id
-                    },
+                    redactedEnvironmentText(
+                        when {
+                            after == null -> "删除环境定义：" + id + "（保留历史数据）"
+                            before == null -> "新增环境：" + after.displayName + " · " + id
+                            else -> "编辑环境：" + after.displayName + " · " + id
+                        },
+                        secrets,
+                    ),
+                    Modifier.testTag("env.definition." + redactedEnvironmentText(id, secrets)),
                 )
             }
         }
         target.services.forEach { (id, binding) ->
             val old = running.service(id)
-            Text(id, style = MaterialTheme.typography.titleMedium)
+            Text(redactedEnvironmentText(id, secrets), style = MaterialTheme.typography.titleMedium)
             Text("当前 · " + active.addressSource(id) + "：" + old.target.displayAddress(secrets))
             Text(
                 "目标 · " + candidate.addressSource(id) + "：" + binding.target.displayAddress(secrets),
-                Modifier.testTag("env.final." + id),
+                Modifier.testTag("env.final." + redactedEnvironmentText(id, secrets)),
             )
             Text("请求来源：" + binding.source.displayAddress(secrets))
             if (old.target.url.encodedQuery != binding.target.url.encodedQuery) Text("查询参数已变化（值已隐藏）")
@@ -126,13 +134,13 @@ private fun onOff(enabled: Boolean): String = if (enabled) "开启" else "关闭
 private fun ServiceAddress.displayAddress(secrets: List<String>): String {
     val builder = url.newBuilder().encodedQuery(null)
     url.pathSegments.forEachIndexed { index, segment ->
-        if (secrets.any { it in segment }) builder.setPathSegment(index, "****")
+        if (redactedEnvironmentText(segment, secrets) != segment) builder.setPathSegment(index, "****")
     }
     val safeUrl = builder.build()
     val host = if (':' in safeUrl.host) "[" + safeUrl.host + "]" else safeUrl.host
     val query = if (url.encodedQuery != null) "?••••" else ""
     val display = safeUrl.scheme + "://" + host + (explicitPort?.let { ":" + it }.orEmpty()) + safeUrl.encodedPath + query
-    return secrets.fold(display) { text, value -> text.replace(value, "••••", ignoreCase = true) }
+    return redactedEnvironmentText(display, secrets)
 }
 
 private fun safeReason(
@@ -140,5 +148,13 @@ private fun safeReason(
     secrets: List<String>,
 ): String {
     val reason = error.message.orEmpty().replace(Regex("(?i)https?://\\S+"), "服务地址")
-    return "配置校验失败：" + secrets.fold(reason.ifBlank { "请检查地址及宿主访问策略" }) { text, secret -> text.replace(secret, "••••") }
+    return "配置校验失败：" + redactedEnvironmentText(reason.ifBlank { "请检查地址及宿主访问策略" }, secrets)
 }
+
+internal fun redactedEnvironmentText(
+    value: String,
+    secrets: List<String>,
+): String =
+    secrets.sortedByDescending(String::length).fold(NetworkRedaction.text(value)) { text, secret ->
+        text.replace(secret, "••••", ignoreCase = true)
+    }
