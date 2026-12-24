@@ -47,6 +47,24 @@ internal class RestartJournal(private val context: Context) {
 
     suspend fun read(): RestartRecord? = store.read()?.let { Json.decodeFromString<RestartRecord>(it) }
 
+    suspend fun checkpoint(): Unit = store.checkpoint()
+
+    suspend fun restoreVerified(validate: suspend (Long) -> Unit): RestartRecord {
+        val text = store.recoveryRecord()
+        val previous = Json.decodeFromString<RestartRecord>(text)
+        check(previous.phase == RestartPhase.APPLIED) { "备份未完成生效确认" }
+        validate(previous.activeVersion)
+        store.restore(text) { raw ->
+            try {
+                Json.decodeFromString<RestartRecord>(raw)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+        }
+        return previous
+    }
+
     suspend fun commit(change: (RestartRecord?) -> RestartRecord): RestartRecord {
         val text = store.update { previous ->
             val current = previous?.let { Json.decodeFromString<RestartRecord>(it) }

@@ -66,6 +66,40 @@ public class DebugHandoffStore(
     public suspend fun read(): String? = store.read("operation")
 
     public suspend fun update(transform: (String?) -> String): String = store.update("operation", transform)
+
+    /** The offline backup is only consulted for explicit recovery, never to select the active environment. */
+    public suspend fun checkpoint(): Unit = store.withDirectory { directory ->
+        val backup = File(directory, "recovery")
+        if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
+        if (!MMKV.nameSpace(directory.path).backupOneToDirectory("handoff", backup.path)) {
+            throw IOException("Cannot back up the verified handoff")
+        }
+    }
+
+    public suspend fun recoveryRecord(): String = store.withDirectory { directory ->
+        val backup = File(directory, "recovery")
+        val namespace = MMKV.nameSpace(backup.path)
+        check(File(backup, "handoff").isFile && namespace.isFileValid("handoff")) { "没有可校验的交接备份" }
+        val saved = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
+        try {
+            checkNotNull(saved.decodeString("operation")) { "交接备份不完整" }
+        } finally {
+            saved.close()
+        }
+    }
+
+    public suspend fun restore(expected: String, isValid: (String) -> Boolean): Unit = store.withDirectory { directory ->
+        val namespace = MMKV.nameSpace(directory.path)
+        if (namespace.isFileValid("handoff")) {
+            val previous = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation")
+            check(previous == null || !isValid(previous)) { "交接记录已恢复，请重新打开应用" }
+        }
+        val backup = File(directory, "recovery")
+        check(namespace.restoreOneMMKVFromDirectory("handoff", backup.path)) { "恢复交接记录失败，请检查存储" }
+        check(namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation") == expected) {
+            "恢复后的交接记录与备份不符"
+        }
+    }
 }
 
 private class DebugMmkv(
@@ -95,9 +129,13 @@ private class DebugMmkv(
     private suspend fun <T> access(
         key: String,
         block: (MMKV) -> T,
-    ): T =
+    ): T {
+        require(key.isNotBlank()) { "Missing debug setting key" }
+        return withDirectory { dir -> accessInstance(dir, block) }
+    }
+
+    suspend fun <T> withDirectory(block: (File) -> T): T =
         withContext(Dispatchers.IO) {
-            require(key.isNotBlank()) { "Missing debug setting key" }
             if (!multiProcess) requireMainProcess()
             synchronized(processLock) {
                 val dir = File(application.noBackupFilesDir, "debug-kit")
@@ -105,10 +143,10 @@ private class DebugMmkv(
                 // Serialize validation and opening too: MMKV may discard corrupt content when the instance opens.
                 if (multiProcess) {
                     RandomAccessFile(File(dir, "handoff.lock"), "rw").use { file ->
-                        file.channel.lock().use { accessInstance(dir, block) }
+                        file.channel.lock().use { block(dir) }
                     }
                 } else {
-                    accessInstance(dir, block)
+                    block(dir)
                 }
             }
         }

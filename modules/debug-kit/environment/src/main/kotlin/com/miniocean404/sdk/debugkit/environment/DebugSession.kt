@@ -43,6 +43,7 @@ public class DebugSession(
     private val problem = MutableStateFlow<String?>(null)
     private val notice = MutableStateFlow<String?>(null)
     private var version = 0L
+    private var unreadableJournal = false
 
     public val config: StateFlow<DebugEnvironmentConfig?> = current
     public val recovery: StateFlow<String?> = problem
@@ -54,7 +55,9 @@ public class DebugSession(
     private suspend fun launchBusiness(): EnvironmentSnapshot {
         var stage = "读取交接记录"
         try {
+            unreadableJournal = true
             val previous = journal.read()
+            unreadableJournal = false
             val record = when (previous?.phase) {
                 null -> {
                     val initial = presets.defaults()
@@ -75,7 +78,11 @@ public class DebugSession(
             }
             stage = "校验配置"
             val original = store.read(record.targetVersion)
-            val candidate = original.migrate(presets)
+            val migrated = original.migrate(presets)
+            val selected = if (migrated.enabled) migrated.environmentId else presets.defaultEnvironmentId
+            val candidate = if (migrated.disableMockOnColdStart && migrated.mockEnabled[selected] == true) {
+                migrated.copy(mockEnabled = migrated.mockEnabled + (selected to false))
+            } else migrated
             val snapshot = preview(candidate)
             val target = if (candidate == original) record.targetVersion else save(candidate)
             stage = "打开目标分区"
@@ -90,7 +97,8 @@ public class DebugSession(
                     applied.copy(targetVersion = target, diagnostic = null)
                 }
             }
-            notice.value = record.diagnostic
+            journal.checkpoint()
+            notice.value = if (record.cleanup && record.phase == RestartPhase.APPLYING) "清理已结束，请查看逐项报告" else record.diagnostic
             version = target
             current.value = candidate
             return snapshot
@@ -138,8 +146,13 @@ public class DebugSession(
     public fun recover(activity: Activity, usePrevious: Boolean) {
         submit {
             check(problem.value != null)
-            val state = checkNotNull(journal.read()) { "交接记录不可用，请检查存储" }
-            val target = if (usePrevious) state.oldVersion else state.targetVersion
+            val restore = unreadableJournal && usePrevious
+            val state = if (restore) {
+                journal.restoreVerified { preview(store.read(it)) }.also { unreadableJournal = false }
+            } else {
+                checkNotNull(journal.read()) { "交接记录不可用，请检查存储" }
+            }
+            val target = if (usePrevious && !restore) state.oldVersion else state.targetVersion
             preview(store.read(target))
             restart(activity, state.activeVersion, target, null, state)
         }
@@ -218,8 +231,10 @@ public class DebugSession(
         }
         journal.advance(id, RestartPhase.QUIESCING)
         try {
-            stopRequests()
-            if (current.value != null) storage.stopAll(environmentStartup.requireReady().partitionKey)
+            if (current.value != null) {
+                stopRequests()
+                storage.stopAll(environmentStartup.requireReady().partitionKey)
+            }
             cleanup?.invoke()
             journal.advance(id, RestartPhase.PENDING)
         } catch (e: Exception) {
