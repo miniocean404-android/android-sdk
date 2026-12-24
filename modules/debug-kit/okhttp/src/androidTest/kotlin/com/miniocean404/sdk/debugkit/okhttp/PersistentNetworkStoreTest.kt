@@ -81,6 +81,48 @@ internal class PersistentNetworkStoreTest {
         assertTrue(disabled.records.value.isEmpty())
     }
 
+    @Test
+    fun oversizeExchangePreservesRecentRecordsAcrossRestart() = withPrivateFiles { context ->
+        val store = PersistentNetworkStore(context)
+        store.initialize()
+        store.setLimits(2, 8192, 4096)
+        store.append(record(1))
+        store.append(record(2))
+        store.append(record(3).copy(responseBody = "a".repeat(8192)))
+        store.bytes("odd")
+        val expected = listOf(record(2), record(1))
+        assertEquals(expected, store.records.value)
+        val restarted = PersistentNetworkStore(context)
+        restarted.initialize()
+        assertEquals(expected, restarted.records.value)
+    }
+
+    @Test
+    fun disablingHidesRecordsEvenIfArchiveClearNeedsRetry() = withPrivateFiles { context ->
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 31)
+        val store = PersistentNetworkStore(context)
+        store.initialize()
+        store.append(record(1))
+        assertTrue(store.bytes("odd") > 0)
+        val file = File(context.noBackupFilesDir, "debug-kit/network-history.v1")
+        // API 31+ AtomicFile stages writes in a sibling .new before renaming.
+        val blocked = File(file.parentFile, file.name + ".new")
+        assertTrue(blocked.mkdir())
+        File(blocked, "block-write").writeText("test")
+        store.setPersistenceEnabled(false)
+        assertEquals(0L, store.bytes("odd"))
+        assertFalse(store.enabled.value)
+        assertTrue(store.records.value.isEmpty())
+        assertTrue(store.diagnostic.value != null)
+        assertTrue(blocked.deleteRecursively())
+        store.setPersistenceEnabled(true)
+        assertEquals(0L, store.bytes("odd"))
+        val restarted = PersistentNetworkStore(context)
+        restarted.initialize()
+        assertTrue(restarted.enabled.value)
+        assertTrue(restarted.records.value.isEmpty())
+    }
+
     private fun record(index: Int) = NetworkRecord(
         id = index.toLong(), logicalRequestId = "r$index", method = "GET", url = "https://example.com/$index",
         requestHeaders = emptyList(), responseHeaders = emptyList(), requestBody = null, responseBody = null,
