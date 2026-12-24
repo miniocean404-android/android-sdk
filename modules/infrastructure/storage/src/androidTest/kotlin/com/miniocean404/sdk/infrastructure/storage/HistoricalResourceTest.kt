@@ -14,6 +14,40 @@ import java.util.UUID
 
 internal class HistoricalResourceTest {
     @Test
+    fun clearingHistoricalHttpCachePreservesBusinessCacheWithTheSameLogicalId() = runBlocking(Dispatchers.IO) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val snapshot = EnvironmentSnapshot("retired", emptyMap(), UUID.randomUUID().toString())
+        val original = PartitionStorage(context)
+        val business = original.cacheDirectory(snapshot, "responses")
+        val http = original.httpCacheDirectory(snapshot, "responses")
+        try {
+            business.resolve("entry").writeText("business")
+            http.resolve("entry").writeText("http")
+            val reopened = PartitionStorage(context)
+            val resources = reopened.resources().filter { it.partitionKey == snapshot.partitionKey }
+            val businessResource = resources.single { it.category == "cache" }
+            val httpResource = resources.single { it.category == "http-cache" }
+            assertEquals(business, reopened.cachePath(businessResource))
+            assertEquals(http, reopened.cachePath(httpResource))
+            assertFalse(reopened.clear(httpResource))
+            reopened.registerHandler("http-cache", "responses", object : ResourceHandler {
+                override fun owns(resource: PartitionResource): Boolean = reopened.cachePath(resource) == http
+                override suspend fun bytes(resource: PartitionResource): Long = http.resolve("entry").length()
+                override suspend fun clear(resource: PartitionResource) {
+                    check(http.deleteRecursively())
+                }
+            })
+            assertEquals(4L, reopened.bytes(httpResource))
+            assertTrue(reopened.clear(httpResource))
+            assertFalse(http.exists())
+            assertEquals("business", business.resolve("entry").readText())
+        } finally {
+            business.deleteRecursively()
+            http.deleteRecursively()
+        }
+    }
+
+    @Test
     fun reopensHistoricalCacheAndStopsWriterBeforeClearingOnlyOwnedFiles() = runBlocking(Dispatchers.IO) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val snapshot = EnvironmentSnapshot("retired", emptyMap(), UUID.randomUUID().toString())

@@ -34,16 +34,18 @@ internal fun NetworkTool() {
     val records by store.records.collectAsState()
     val enabled by store.enabled.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var failedOnly by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    val record = records.firstOrNull { it.selectionKey == selected }
-    val filtered = remember(records, query) {
+    val filtered = remember(records, query, failedOnly) {
         val term = query.trim()
         records.filter { row ->
+            if (failedOnly && !row.failed) return@filter false
             term.isEmpty() || listOfNotNull(row.url, row.method, row.environmentId, row.partitionKey, row.mockRuleName,
                 row.statusCode?.toString(), row.failureStage?.name, row.logicalRequestId).any { it.contains(term, true) }
         }
     }
+    val record = filtered.firstOrNull { it.selectionKey == selected }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = classifyWindowSize(maxWidth, maxHeight).widthClass != WindowWidthClass.Compact
         Row(Modifier.fillMaxSize()) {
@@ -51,8 +53,9 @@ internal fun NetworkTool() {
                 item {
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("network.search"),
                         label = { Text("搜索请求、状态或来源") }, singleLine = true)
-                    Row {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(enabled, { store.setPersistenceEnabled(!enabled) }, { Text("抓包") }, Modifier.testTag("network.enabled"))
+                        FilterChip(failedOnly, { failedOnly = !failedOnly }, { Text("仅失败") }, Modifier.testTag("network.failedOnly"))
                         TextButton(store::clear, Modifier.testTag("network.clear"), enabled = records.isNotEmpty()) { Text("清空") }
                         if (persistent != null) TextButton({ settings = !settings }, Modifier.testTag("network.settings")) { Text("限额") }
                     }

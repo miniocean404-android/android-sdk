@@ -70,12 +70,21 @@ public class PartitionStorage(context: Context) {
 
     /** Returns the historical cache path without creating a directory. Call on an IO dispatcher. */
     public fun cachePath(resource: PartitionResource): File {
-        require(resource.category == "cache")
-        return File(app.cacheDir, filename(resource))
+        val name = when (resource.category) {
+            "cache" -> filename(resource)
+            "http-cache" -> "http-" + filename(resource)
+            else -> throw IllegalArgumentException("Resource is not a partition cache")
+        }
+        return File(app.cacheDir, name)
     }
 
-    public suspend fun cacheDirectory(snapshot: EnvironmentSnapshot, logicalId: String): File {
-        val resource = track(snapshot, "cache", logicalId)
+    public suspend fun cacheDirectory(snapshot: EnvironmentSnapshot, logicalId: String): File =
+        cacheDirectory(track(snapshot, "cache", logicalId))
+
+    public suspend fun httpCacheDirectory(snapshot: EnvironmentSnapshot, logicalId: String): File =
+        cacheDirectory(track(snapshot, "http-cache", logicalId))
+
+    private suspend fun cacheDirectory(resource: PartitionResource): File {
         return locked {
             ensureWritable(resource)
             val directory = cachePath(resource)
