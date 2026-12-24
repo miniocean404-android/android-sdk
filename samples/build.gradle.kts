@@ -117,13 +117,17 @@ abstract class GenerateReleaseDeviceTestKeepRules : DefaultTask() {
     }
 }
 
-listOf(project(":qrcode-demo"), project(":adaptive-demo"), project(":player-ui-demo")).forEach { demo ->
+val qaDemos = listOfNotNull(project(":debug-kit-demo"), project(":custom-okhttp-demo"), findProject(":asm-okhttp-demo"))
+val releaseDemos = listOf(project(":qrcode-demo"), project(":adaptive-demo"), project(":player-ui-demo"))
+(releaseDemos + qaDemos).forEach { demo ->
     demo.pluginManager.withPlugin("com.android.application") {
         val androidComponents = demo.extensions.getByType<ApplicationAndroidComponentsExtension>()
-        androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        val testedType = if (demo in qaDemos) "qa" else "release"
+        androidComponents.onVariants(androidComponents.selector().withBuildType(testedType)) { variant ->
             val deviceTest = variant.deviceTests[DeviceTestBuilder.ANDROID_TEST_TYPE] ?: return@onVariants
+            val taskName = "generate${testedType.replaceFirstChar(Char::uppercaseChar)}DeviceTestKeepRules"
             val trace =
-                demo.tasks.register<GenerateReleaseDeviceTestKeepRules>("generateReleaseDeviceTestKeepRules") {
+                demo.tasks.register<GenerateReleaseDeviceTestKeepRules>(taskName) {
                     bootClasspath.from(androidComponents.sdkComponents.bootClasspath)
                 }
 

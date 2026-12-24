@@ -38,6 +38,17 @@ listOf("adaptive", "fileserver", "shared", "shizuku").forEach { name ->
 }
 include(":shared:components", ":shared:datastore", ":shared:network", ":shared:utils")
 
+for ((group, modules) in mapOf(
+    "infrastructure" to listOf("environment", "auth", "storage"),
+    "debug-kit" to listOf("core", "environment", "okhttp", "ui"),
+)) {
+    for (module in modules) {
+        val name = ":$group-$module"
+        include(name)
+        project(name).projectDir = file("modules/$group/$module")
+    }
+}
+
 for (feature in listOf("file-browser", "qrcode", "gallery", "media-editor")) {
     for (part in listOf("core", "ui")) {
         val name = if (part == "core" && feature == "qrcode") feature else "$feature-$part"
