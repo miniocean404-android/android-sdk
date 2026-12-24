@@ -35,8 +35,14 @@ import javax.net.ssl.X509TrustManager
 class ManagedNetworkFactoryTest {
     @Test
     fun routesWholeEncodedSegmentsBeforeApplicationInterceptorsAndPreservesTheQuery() {
-        withServer({ exchange -> exchange.respond(200, exchange.requestURI.toASCIIString()) }) { port ->
+        withServer({ exchange ->
+            exchange.respond(
+                200,
+                exchange.requestURI.toASCIIString() + "|" + exchange.requestHeaders.getFirst("X-Common"),
+            )
+        }) { port ->
             val observed = mutableListOf<ManagedRoute?>()
+            val recorded = mutableListOf<String?>()
             val source = ServiceAddress.parse("https://business.invalid/original")
             val target = ServiceAddress.parse("http://127.0.0.1:$port/moved?preset=%2B%26&q=1")
             val snapshot = EnvironmentSnapshot("test", mapOf("api" to ServiceBinding(source, target, allowCleartext = true)), "device")
@@ -47,14 +53,21 @@ class ManagedNetworkFactoryTest {
                     listOf(
                         Interceptor { chain ->
                             observed += chain.request().tag(ManagedRoute::class.java)
-                            chain.proceed(chain.request())
+                            chain.proceed(
+                                chain
+                                    .request()
+                                    .newBuilder()
+                                    .header("X-Common", "active")
+                                    .build(),
+                            )
                         },
                     ),
+                onNetworkRequest = { recorded += it.header("X-Common") },
             ).use { factory ->
                 val client = factory.create()
                 val request = Request.Builder().url("https://business.invalid/original/x%2Fy//?q=x%26y&q=2").build()
                 client.newCall(request).execute().use {
-                    assertEquals("/moved/x%2Fy//?preset=%2B%26&q=1&q=x%26y&q=2", it.body.string())
+                    assertEquals("/moved/x%2Fy//?preset=%2B%26&q=1&q=x%26y&q=2|active", it.body.string())
                 }
                 val media =
                     factory.create(
@@ -62,8 +75,57 @@ class ManagedNetworkFactoryTest {
                         recordable = false,
                     )
                 assertEquals(15_000, media.callTimeoutMillis)
-                media.newCall(request).execute().use { assertEquals(200, it.code) }
-                assertEquals(ManagedRoute("api", "/x%2Fy//"), observed.single())
+                media
+                    .newCall(
+                        request,
+                    ).execute()
+                    .use { assertEquals("/moved/x%2Fy//?preset=%2B%26&q=1&q=x%26y&q=2|active", it.body.string()) }
+                assertEquals(List(2) { ManagedRoute("api", "/x%2Fy//") }, observed)
+                assertEquals(listOf("active"), recorded)
+            }
+        }
+    }
+
+    @Test
+    fun derivedApplicationInterceptorsCannotChangeTheAuthorizedHop() {
+        val handled = AtomicInteger()
+        val handler: (HttpExchange) -> Unit = { exchange ->
+            handled.incrementAndGet()
+            exchange.respond(200, "received")
+        }
+        withServer(handler) { other ->
+            withServer(handler) { port ->
+                val target = ServiceAddress.parse("http://127.0.0.1:$port/api")
+                val binding = ServiceBinding(target, target, "test", allowCleartext = true)
+                val snapshot = EnvironmentSnapshot("test", mapOf("api" to binding), "test")
+                ManagedNetworkFactory(snapshot, permitsCleartext = { true }, signatureHeaderNames = setOf("X-Stamp")).use { factory ->
+                    val request = Request.Builder().url(target.url).build()
+                    val client = factory.create(recordable = false)
+                    val changes =
+                        listOf<(Request.Builder) -> Request.Builder>(
+                            { it.url("http://127.0.0.1:$other/api") },
+                            { it.url("http://127.0.0.1:$port/api/different") },
+                            { it.header("X-Stamp", "different") },
+                        )
+                    for (change in changes) {
+                        val derived =
+                            client
+                                .newBuilder()
+                                .addInterceptor { chain ->
+                                    chain.proceed(change(chain.request().newBuilder()).build())
+                                }.build()
+                        val error = assertThrows(IOException::class.java) { derived.newCall(request).execute().close() }
+                        assertEquals("Request changed after hop authorization", error.message)
+                    }
+                    assertEquals(0, handled.get())
+                    client
+                        .newBuilder()
+                        .build()
+                        .newCall(request)
+                        .execute()
+                        .use { assertEquals(200, it.code) }
+                    assertEquals(1, handled.get())
+                }
             }
         }
     }
