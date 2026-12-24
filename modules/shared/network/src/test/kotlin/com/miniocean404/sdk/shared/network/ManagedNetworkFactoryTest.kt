@@ -276,7 +276,7 @@ class ManagedNetworkFactoryTest {
 
     private fun HttpExchange.headersSummary(): String =
         listOf("Authorization", "Cookie", "X-Device-SN", "X-Sign", "X-Private")
-            .joinToString("|") { requestHeaders.getFirst(it).toString() } + "|" + requestURI
+            .joinToString("|") { requestHeaders.getFirst(it) ?: "null" } + "|" + requestURI
 
     private class MemoryStore : SessionStore {
         private val records = mutableMapOf<SessionKey, StoredSession>()
