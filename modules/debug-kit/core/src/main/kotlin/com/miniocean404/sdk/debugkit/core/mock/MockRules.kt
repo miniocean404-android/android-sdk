@@ -38,6 +38,11 @@ public class MockRules(private val preferences: DebugPreferenceStore) {
 
     public fun count(environmentId: String): Int = state.value.count { it.environmentId == environmentId }
 
+    /** UTF-8 bytes of this environment's rule records, excluding shared MMKV and array overhead. */
+    public fun bytes(environmentId: String): Long = state.value.asSequence()
+        .filter { it.environmentId == environmentId }
+        .sumOf { json.encodeToString(it).toByteArray().size.toLong() }
+
     public fun activeCount(environmentId: String, enabled: Boolean): Int =
         if (enabled) state.value.count { it.enabled && (it.environmentId == environmentId || it.serviceId != null) } else 0
 

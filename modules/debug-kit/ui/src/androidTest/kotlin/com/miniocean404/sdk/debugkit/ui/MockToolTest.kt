@@ -11,6 +11,7 @@ import com.miniocean404.sdk.debugkit.core.mock.MockRules
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
@@ -34,6 +35,7 @@ class MockToolTest {
             compose.onNodeWithTag("mock.save").performScrollTo().performClick()
             compose.waitUntil { rules.count(env) == 1 }
             val id = restored().single().id
+            assertTrue(rules.bytes(env) > 0L)
             compose.onNodeWithTag("mock.edit.$id").performClick()
             compose.onNodeWithTag("mock.body").performScrollTo().performTextReplacement("edited")
             compose.onNodeWithTag("mock.save").performScrollTo().performClick()
@@ -46,6 +48,7 @@ class MockToolTest {
             compose.onNodeWithTag("mock.delete.$id").performClick()
             compose.onNodeWithTag("mock.delete.confirm").performClick()
             compose.waitUntil { rules.count(env) == 0 }
+            assertEquals(0L, rules.bytes(env))
             assertEquals(emptyList<Any>(), restored())
         } finally {
             runBlocking { rules.clear(env) }
