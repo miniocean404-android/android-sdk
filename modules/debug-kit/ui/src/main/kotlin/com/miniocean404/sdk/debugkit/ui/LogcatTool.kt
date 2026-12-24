@@ -27,7 +27,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.IOException
 
 @Serializable
 private data class LogOptions(
@@ -61,15 +60,11 @@ internal fun LogcatTool(serials: Set<String>) {
     var page by remember { mutableIntStateOf(0) }
     var sharing by remember(serials) { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        try {
-            val options = DebugUiPreferences.read("logcat")?.let { Json.decodeFromString<LogOptions>(it) } ?: LogOptions()
-            require(options.valid)
+        DebugUiPreferences.load("logcat", "{}", { raw ->
+            Json.decodeFromString<LogOptions>(raw).also { require(it.valid) }
+        }) { options ->
             draft = options
             applied = options
-        } catch (failure: IllegalArgumentException) {
-            error = "日志参数无效，请重新设置"
-        } catch (failure: IOException) {
-            error = "日志参数读取失败（${failure.javaClass.simpleName}）"
         }
     }
     LaunchedEffect(applied, revision, serials, lifecycle) {
@@ -102,13 +97,11 @@ internal fun LogcatTool(serials: Set<String>) {
                     saving = true
                     scope.launch {
                         try {
-                            DebugUiPreferences.write("logcat", Json.encodeToString(LogOptions.serializer(), next))
+                            if (!DebugUiPreferences.write("logcat", Json.encodeToString(LogOptions.serializer(), next))) return@launch
                             error = ""
                             page = 0
                             applied = next
                             revision++
-                        } catch (failure: IOException) {
-                            error = "保存日志参数失败（${failure.javaClass.simpleName}）"
                         } finally {
                             saving = false
                         }

@@ -50,7 +50,7 @@ internal object SystemWindowMode {
         ops.startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app.packageName) { _, _ ->
             main.post { granted = Settings.canDrawOverlays(app) }
         }
-        scope.launch { selected = DebugUiPreferences.read("systemWindow") == "true" }
+        scope.launch { DebugUiPreferences.load("systemWindow", "false", String::toBooleanStrict) { selected = it } }
     }
 
     fun resumed(activity: Activity) {

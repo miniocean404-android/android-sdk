@@ -98,10 +98,11 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
         sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         app.registerActivityLifecycleCallbacks(this)
         scope.launch {
-            val loaded = DebugUiPreferences.read(KEY)?.let { json.decodeFromString<EntryOptions>(it) } ?: EntryOptions()
-            options = loaded
-            refreshSensor()
-            notification(loaded.notification)
+            DebugUiPreferences.load(KEY, "{}", { json.decodeFromString<EntryOptions>(it) }) { loaded ->
+                options = loaded
+                refreshSensor()
+                notification(loaded.notification)
+            }
             ready.complete(Unit)
         }
     }
@@ -159,7 +160,7 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
         notice = if (granted) "" else "通知未获允许"
         scope.launch {
             ready.await()
-            save(requireNotNull(options).copy(notification = granted))
+            options?.let { save(it.copy(notification = granted)) }
         }
     }
 
