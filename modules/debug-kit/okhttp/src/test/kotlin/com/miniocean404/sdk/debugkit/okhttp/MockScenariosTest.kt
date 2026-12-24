@@ -30,7 +30,10 @@ class MockScenariosTest {
         val visits = AtomicInteger()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
-            exchange.use { visits.incrementAndGet(); it.sendResponseHeaders(204, -1) }
+            exchange.use {
+                visits.incrementAndGet()
+                it.sendResponseHeaders(204, -1)
+            }
         }
         server.start()
         val worker = Executors.newSingleThreadExecutor()
@@ -40,11 +43,16 @@ class MockScenariosTest {
             val rules = MutableStateFlow(listOf(local, shared))
             val records = DebugNetworkRecordStore(InMemoryNetworkRecordPersistence())
             var environment = "qa"
-            val client = OkHttpClient.Builder().addInterceptor(NetworkRecordingInterceptor(records))
-                .addInterceptor(MockInterceptor(rules, { environment }, { true })).build()
+            val client =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor(NetworkRecordingInterceptor(records))
+                    .addInterceptor(MockInterceptor(rules, { environment }, { true }))
+                    .build()
             val url = "http://127.0.0.1:${server.address.port}/v2/items"
             val raw = Request.Builder().url(url).build()
             val managed = raw.newBuilder().tag(ManagedRoute::class.java, ManagedRoute("catalog", "/items")).build()
+
             fun status(request: Request) = client.newCall(request).execute().use { it.code }
 
             assertEquals(201, status(managed))
@@ -56,28 +64,55 @@ class MockScenariosTest {
 
             rules.value = listOf(shared.copy(delayMillis = 40))
             assertEquals(202, status(managed))
-            assertTrue(records.records.value.first().durationMillis >= 40)
+            assertTrue(
+                records.records.value
+                    .first()
+                    .durationMillis >= 40,
+            )
             rules.value = listOf(shared.copy(failure = MockFailure.TIMEOUT))
             assertThrows(SocketTimeoutException::class.java) { status(managed) }
-            assertEquals(NetworkFailureStage.AwaitResponse, records.records.value.first().failureStage)
+            assertEquals(
+                NetworkFailureStage.AwaitResponse,
+                records.records.value
+                    .first()
+                    .failureStage,
+            )
             rules.value = listOf(shared.copy(failure = MockFailure.OFFLINE))
             assertThrows(ConnectException::class.java) { status(managed) }
-            assertEquals(NetworkFailureStage.Connect, records.records.value.first().failureStage)
+            assertEquals(
+                NetworkFailureStage.Connect,
+                records.records.value
+                    .first()
+                    .failureStage,
+            )
 
             rules.value = listOf(shared.copy(delayMillis = 60_000))
             val entered = CountDownLatch(1)
-            val delayed = client.newBuilder().apply {
-                interceptors().add(1) { chain ->
-                    entered.countDown()
-                    chain.proceed(chain.request())
-                }
-            }.build().newCall(managed)
+            val delayed =
+                client
+                    .newBuilder()
+                    .apply {
+                        interceptors().add(1) { chain ->
+                            entered.countDown()
+                            chain.proceed(chain.request())
+                        }
+                    }.build()
+                    .newCall(managed)
             val done = worker.submit { assertThrows(IOException::class.java) { delayed.execute().close() } }
             assertTrue(entered.await(5, TimeUnit.SECONDS))
             delayed.cancel()
             done.get(5, TimeUnit.SECONDS)
-            assertEquals(NetworkFailureStage.Cancelled, records.records.value.first().failureStage)
-            assertTrue(records.records.value.take(3).all { it.mockRuleName == "shared" && it.attemptCount == 0 })
+            assertEquals(
+                NetworkFailureStage.Cancelled,
+                records.records.value
+                    .first()
+                    .failureStage,
+            )
+            assertTrue(
+                records.records.value
+                    .take(3)
+                    .all { it.mockRuleName == "shared" && it.attemptCount == 0 },
+            )
             assertEquals(1, visits.get())
         } finally {
             worker.shutdownNow()

@@ -8,15 +8,22 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 public enum class MockMatch { EXACT, PREFIX, REGEX }
 
 @Serializable
-public data class MockPattern(public val value: String, public val mode: MockMatch = MockMatch.EXACT) {
+public data class MockPattern(
+    public val value: String,
+    public val mode: MockMatch = MockMatch.EXACT,
+) {
     private val expression by lazy { Regex(value) }
     private val foldedExpression by lazy { Regex(value, RegexOption.IGNORE_CASE) }
 
-    public fun matches(candidate: String, ignoreCase: Boolean = false): Boolean = when (mode) {
-        MockMatch.EXACT -> candidate.equals(value, ignoreCase)
-        MockMatch.PREFIX -> candidate.startsWith(value, ignoreCase)
-        MockMatch.REGEX -> (if (ignoreCase) foldedExpression else expression).matches(candidate)
-    }
+    public fun matches(
+        candidate: String,
+        ignoreCase: Boolean = false,
+    ): Boolean =
+        when (mode) {
+            MockMatch.EXACT -> candidate.equals(value, ignoreCase)
+            MockMatch.PREFIX -> candidate.startsWith(value, ignoreCase)
+            MockMatch.REGEX -> (if (ignoreCase) foldedExpression else expression).matches(candidate)
+        }
 
     internal fun validate(label: String) {
         require(value.isNotBlank()) { "请填写${label}匹配条件" }
@@ -34,7 +41,10 @@ public data class MockPattern(public val value: String, public val mode: MockMat
 public enum class MockFailure { NONE, TIMEOUT, OFFLINE }
 
 @Serializable
-public data class MockHeader(public val name: String, public val value: String)
+public data class MockHeader(
+    public val name: String,
+    public val value: String,
+)
 
 private val token = Regex("""[!#$%&'*+.^_`|~0-9A-Za-z-]+""")
 

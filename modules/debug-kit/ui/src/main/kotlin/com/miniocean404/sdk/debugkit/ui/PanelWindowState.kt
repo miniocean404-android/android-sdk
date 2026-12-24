@@ -74,8 +74,11 @@ internal object PanelWindowState {
 
     fun fraction(landscape: Boolean): Float = dragFraction ?: preference?.fraction(landscape) ?: 0.5f
 
-    fun halfHeight(availablePx: Int, minimumPx: Int, landscape: Boolean): Int =
-        (availablePx * fraction(landscape)).roundToInt().coerceIn(minimumPx.coerceAtMost(availablePx), availablePx)
+    fun halfHeight(
+        availablePx: Int,
+        minimumPx: Int,
+        landscape: Boolean,
+    ): Int = (availablePx * fraction(landscape)).roundToInt().coerceIn(minimumPx.coerceAtMost(availablePx), availablePx)
 
     fun drag(fraction: Float) {
         dragFraction = fraction.coerceIn(0.1f, 1f)

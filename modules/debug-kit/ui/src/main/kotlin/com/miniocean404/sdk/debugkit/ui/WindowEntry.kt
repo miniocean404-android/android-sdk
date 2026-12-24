@@ -62,11 +62,12 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
             }
             resumed[activity] = null
         } else {
-            val entry = existing ?: EntryCallback(
-                window.callback,
-                ViewConfiguration.get(activity).scaledTouchSlop,
-                DebugKitPanel::open,
-            ).also { window.callback = it }
+            val entry =
+                existing ?: EntryCallback(
+                    window.callback,
+                    ViewConfiguration.get(activity).scaledTouchSlop,
+                    DebugKitPanel::open,
+                ).also { window.callback = it }
             entry.keys = value and KEYS != 0
             entry.fingers = value and FINGERS != 0
             resumed[activity] = entry
@@ -83,10 +84,20 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityDestroyed(activity: Activity) = onActivityPaused(activity)
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+    override fun onActivityCreated(
+        activity: Activity,
+        savedInstanceState: Bundle?,
+    ) = Unit
+
     override fun onActivityStarted(activity: Activity) = Unit
+
     override fun onActivityStopped(activity: Activity) = Unit
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+    override fun onActivitySaveInstanceState(
+        activity: Activity,
+        outState: Bundle,
+    ) = Unit
 
     @Composable
     fun Settings() {
@@ -95,10 +106,16 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
     }
 
     @Composable
-    private fun Option(flag: Int, label: String, tag: String) {
+    private fun Option(
+        flag: Int,
+        label: String,
+        tag: String,
+    ) {
         val enabled = ((mode ?: 0) and flag) != 0
         Row(
-            Modifier.fillMaxWidth().testTag("debugkit.window.$tag")
+            Modifier
+                .fillMaxWidth()
+                .testTag("debugkit.window.$tag")
                 .toggleable(enabled, enabled = mode != null, role = Role.Switch) { checked ->
                     val current = checkNotNull(mode)
                     val value = if (checked) current or flag else current and flag.inv()

@@ -49,7 +49,10 @@ import com.miniocean404.sdk.adaptive.classifyWindowSize
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable () -> Unit) {
+internal fun ResizablePanel(
+    onNavigateBack: () -> Boolean,
+    content: @Composable () -> Unit,
+) {
     val state = PanelWindowState
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val systemHostHeight = LocalPanelHostHeightPx.current
@@ -109,7 +112,10 @@ internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable 
                     Column(Modifier.fillMaxSize()) {
                         if (half) {
                             Box(
-                                Modifier.fillMaxWidth().height(40.dp).testTag("debugkit.panel.handle")
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(40.dp)
+                                    .testTag("debugkit.panel.handle")
                                     .semantics { contentDescription = "拖动调整面板高度" }
                                     .pointerInput(availablePx, minimumPx, landscape) {
                                         if (availablePx <= 0) return@pointerInput
@@ -120,7 +126,11 @@ internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable 
                                             onDragCancel = state::clearDrag,
                                         ) { change, delta ->
                                             change.consume()
-                                            draggedPx = (draggedPx - delta).coerceIn(minimumPx.coerceAtMost(availablePx).toFloat(), availablePx.toFloat())
+                                            draggedPx =
+                                                (draggedPx - delta).coerceIn(
+                                                    minimumPx.coerceAtMost(availablePx).toFloat(),
+                                                    availablePx.toFloat(),
+                                                )
                                             state.drag(draggedPx / availablePx)
                                         }
                                     },
@@ -137,16 +147,17 @@ internal fun ResizablePanel(onNavigateBack: () -> Boolean, content: @Composable 
                             }, Modifier.testTag("debugkit.close")) { Text("收起") }
                         }
                         InterceptPlatformTextInput(
-                            interceptor = remember {
-                                androidx.compose.ui.platform.PlatformTextInputInterceptor { request, next ->
-                                    state.editing = true
-                                    try {
-                                        next.startInputMethod(request)
-                                    } finally {
-                                        state.editing = false
+                            interceptor =
+                                remember {
+                                    androidx.compose.ui.platform.PlatformTextInputInterceptor { request, next ->
+                                        state.editing = true
+                                        try {
+                                            next.startInputMethod(request)
+                                        } finally {
+                                            state.editing = false
+                                        }
                                     }
-                                }
-                            },
+                                },
                         ) {
                             if (state.preference != null) content()
                         }

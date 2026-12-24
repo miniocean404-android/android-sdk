@@ -17,12 +17,16 @@ import org.junit.Test
 import java.util.UUID
 
 @Entity
-internal data class Entry(@PrimaryKey val value: String)
+internal data class Entry(
+    @PrimaryKey val value: String,
+)
 
 @Dao
 internal interface Entries {
     @Insert suspend fun add(entry: Entry)
-    @Query("SELECT value FROM Entry ORDER BY value") suspend fun all(): List<String>
+
+    @Query("SELECT value FROM Entry ORDER BY value")
+    suspend fun all(): List<String>
 }
 
 @Database(entities = [Entry::class], version = 1, exportSchema = false)
@@ -32,33 +36,38 @@ internal abstract class Records : RoomDatabase() {
 
 internal class PartitionStorageTest {
     @Test
-    fun sameLogicalDatabaseReopensWithOnlyItsOwnRows() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val storage = PartitionStorage(context)
-        val device = UUID.randomUUID().toString()
-        val snapshots = listOf("production", "staging").map { EnvironmentSnapshot(it, emptyMap(), device) }
-        val names = snapshots.map { storage.databaseName(it, "records") }
-        fun open(name: String) = Room.databaseBuilder(context, Records::class.java, name)
-            .setDriver(BundledSQLiteDriver()).build()
-        try {
-            names.forEachIndexed { index, name ->
-                val db = open(name)
-                try {
-                    db.entries().add(Entry("item-$index"))
-                } finally {
-                    db.close()
+    fun sameLogicalDatabaseReopensWithOnlyItsOwnRows() =
+        runBlocking {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val storage = PartitionStorage(context)
+            val device = UUID.randomUUID().toString()
+            val snapshots = listOf("production", "staging").map { EnvironmentSnapshot(it, emptyMap(), device) }
+            val names = snapshots.map { storage.databaseName(it, "records") }
+
+            fun open(name: String) =
+                Room
+                    .databaseBuilder(context, Records::class.java, name)
+                    .setDriver(BundledSQLiteDriver())
+                    .build()
+            try {
+                names.forEachIndexed { index, name ->
+                    val db = open(name)
+                    try {
+                        db.entries().add(Entry("item-$index"))
+                    } finally {
+                        db.close()
+                    }
                 }
-            }
-            names.forEachIndexed { index, name ->
-                val db = open(name)
-                try {
-                    assertEquals(listOf("item-$index"), db.entries().all())
-                } finally {
-                    db.close()
+                names.forEachIndexed { index, name ->
+                    val db = open(name)
+                    try {
+                        assertEquals(listOf("item-$index"), db.entries().all())
+                    } finally {
+                        db.close()
+                    }
                 }
+            } finally {
+                names.forEach(context::deleteDatabase)
             }
-        } finally {
-            names.forEach(context::deleteDatabase)
         }
-    }
 }

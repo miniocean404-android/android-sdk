@@ -14,12 +14,13 @@ import com.miniocean404.sdk.infrastructure.environment.EnvironmentOwner
 public class DebugKitProvider : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = requireNotNull(context).applicationContext as Application
-        val process = if (Build.VERSION.SDK_INT >= 28) {
-            Application.getProcessName()
-        } else {
-            val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            manager.runningAppProcesses?.firstOrNull { it.pid == Process.myPid() }?.processName
-        }
+        val process =
+            if (Build.VERSION.SDK_INT >= 28) {
+                Application.getProcessName()
+            } else {
+                val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                manager.runningAppProcesses?.firstOrNull { it.pid == Process.myPid() }?.processName
+            }
         if (process == app.applicationInfo.processName) {
             (app as? EnvironmentOwner)?.environmentStartup?.start()
             DebugKitWindows.install(app)
@@ -44,13 +45,29 @@ public class DebugKitProvider : ContentProvider() {
 
     override fun getType(uri: Uri): String? = null
 
-    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? =
-        throw UnsupportedOperationException("Startup provider")
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? = throw UnsupportedOperationException("Startup provider")
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException("Startup provider")
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = throw UnsupportedOperationException("Startup provider")
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException("Startup provider")
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("Startup provider")
 
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException("Startup provider")
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("Startup provider")
 }

@@ -28,7 +28,9 @@ public object NetworkModule {
     @Provides
     @Singleton
     @RecordedOkHttp
-    public fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient =
+    public fun provideOkHttpClient(
+        @ApplicationContext context: Context,
+    ): OkHttpClient =
         recordedClient(context.applicationContext as? EnvironmentOwner) { Looper.getMainLooper().thread === Thread.currentThread() }
 }
 
@@ -47,8 +49,9 @@ internal fun recordedClient(
             } catch (error: Exception) {
                 throw IOException("Cannot send the request because environment startup failed", error)
             }
-        val factory = (owner as? ManagedNetworkOwner)?.managedNetworkFactory
-            ?: ManagedNetworkFactory(snapshot, permitsCleartext = permitsCleartext)
+        val factory =
+            (owner as? ManagedNetworkOwner)?.managedNetworkFactory
+                ?: ManagedNetworkFactory(snapshot, permitsCleartext = permitsCleartext)
         factory.register(snapshot, client)
         snapshot to factory
     }
@@ -61,7 +64,12 @@ internal fun recordedClient(
         .addInterceptor { chain ->
             if (onMainThread()) throw IOException("Run environment-bound network requests on a worker thread")
             val (snapshot, factory) = environment
-            val request = factory.resolveRequest(chain.request()).newBuilder().tag(EnvironmentSnapshot::class.java, snapshot).build()
+            val request =
+                factory
+                    .resolveRequest(chain.request())
+                    .newBuilder()
+                    .tag(EnvironmentSnapshot::class.java, snapshot)
+                    .build()
             chain.proceed(request)
         }.addInterceptor { chain -> environment.second.interceptRecorded(chain) }
         .addNetworkInterceptor { chain -> environment.second.verifyNetworkRequest(chain, recordable = true) }

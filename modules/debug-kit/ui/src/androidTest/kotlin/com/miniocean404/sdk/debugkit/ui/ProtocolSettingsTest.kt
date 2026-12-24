@@ -36,7 +36,10 @@ class ProtocolSettingsTest {
             }
         }
 
-        fun select(tag: String, choice: ProtocolChoice) {
+        fun select(
+            tag: String,
+            choice: ProtocolChoice,
+        ) {
             compose.onNodeWithTag(tag).performClick()
             compose.onNodeWithTag(tag + "." + choice.name).performClick()
         }

@@ -132,30 +132,33 @@ internal fun FloatingBadge(system: Boolean = false) {
             val docked = Offset(if (value.right) maxX + overhang else -overhang, value.heightFraction * maxY)
             var dragged by remember(maxX, maxY) { mutableStateOf<Offset?>(null) }
             val position = dragged ?: docked
-            val placement = Modifier.align(AbsoluteAlignment.TopLeft)
-                .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
+            val placement =
+                Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
             val button: @Composable () -> Unit = {
                 Button(
                     onClick = DebugKitPanel::open,
-                    modifier = Modifier
-                        .onSizeChanged { size = it }
-                        .alpha(value.opacity)
-                        .pointerInput(value, maxX, maxY) {
-                            detectDragGestures(
-                                onDragCancel = { dragged = null },
-                                onDragEnd = {
-                                    dragged?.let { point ->
-                                        val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
-                                        BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
-                                    }
-                                    dragged = null
-                                },
-                            ) { change, delta ->
-                                change.consume()
-                                val point = (dragged ?: docked) + delta
-                                dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
-                            }
-                        }.testTag("debugkit.open"),
+                    modifier =
+                        Modifier
+                            .onSizeChanged { size = it }
+                            .alpha(value.opacity)
+                            .pointerInput(value, maxX, maxY) {
+                                detectDragGestures(
+                                    onDragCancel = { dragged = null },
+                                    onDragEnd = {
+                                        dragged?.let { point ->
+                                            val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
+                                            BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
+                                        }
+                                        dragged = null
+                                    },
+                                ) { change, delta ->
+                                    change.consume()
+                                    val point = (dragged ?: docked) + delta
+                                    dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
+                                }
+                            }.testTag("debugkit.open"),
                 ) { Text(DebugKitPanel.badgeText) }
             }
             if (system) {

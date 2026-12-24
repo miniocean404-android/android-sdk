@@ -30,10 +30,20 @@ public class StoredSession(
 public interface SessionStore {
     public fun read(key: SessionKey): StoredSession?
 
-    public fun save(key: SessionKey, session: StoredSession)
+    public fun save(
+        key: SessionKey,
+        session: StoredSession,
+    )
 
     /** Replace only an existing record with this exact revision, returning whether it was replaced. */
-    public fun replace(key: SessionKey, revision: String, session: StoredSession): Boolean
+    public fun replace(
+        key: SessionKey,
+        revision: String,
+        session: StoredSession,
+    ): Boolean
 
-    public fun removeAccount(partitionKey: String, accountId: String)
+    public fun removeAccount(
+        partitionKey: String,
+        accountId: String,
+    )
 }

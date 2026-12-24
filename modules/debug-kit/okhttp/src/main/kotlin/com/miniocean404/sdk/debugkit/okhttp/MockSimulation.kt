@@ -9,7 +9,10 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 
-internal fun simulateMock(rule: MockRule, call: Call) {
+internal fun simulateMock(
+    rule: MockRule,
+    call: Call,
+) {
     val start = System.nanoTime()
     while (true) {
         if (call.isCanceled()) throw IOException("Mock 请求已取消")

@@ -43,7 +43,13 @@ public object NetworkRedaction {
 
     internal fun url(value: HttpUrl): String {
         if (text(value.host) != value.host) return "[omitted: sensitive host]"
-        val builder = value.newBuilder().username("").password("").fragment(null).query(null)
+        val builder =
+            value
+                .newBuilder()
+                .username("")
+                .password("")
+                .fragment(null)
+                .query(null)
         for ((index, segment) in value.pathSegments.withIndex()) {
             val followsSecret = index > 0 && sensitiveName(value.pathSegments[index - 1])
             val safe = if (followsSecret || segment.any { it in "%=:;?&#/" } || looksLikeCredential(segment)) MASK else text(segment)
@@ -82,10 +88,15 @@ public object NetworkRedaction {
                     val fields = ("https://local.invalid/?$value").toHttpUrlOrNull() ?: return UNSAFE_BODY
                     url(fields).toHttpUrlOrNull()?.encodedQuery ?: UNSAFE_BODY
                 }
+
                 type == "application/json" || type?.endsWith("+json") == true ||
-                    (type == null || type == "text/plain") && value.trimStart().firstOrNull() in listOf('{', '[') ->
+                    ((type == null || type == "text/plain") && value.trimStart().firstOrNull() in listOf('{', '[')) -> {
                     redactJson(value)
-                else -> UNSAFE_BODY
+                }
+
+                else -> {
+                    UNSAFE_BODY
+                }
             }
         return if (safe.toByteArray().size <= limitBytes) safe else "[omitted: body exceeds limit]"
     }
@@ -114,10 +125,18 @@ public object NetworkRedaction {
 
     private fun safeJson(element: JsonElement): JsonElement =
         when (element) {
-            is JsonObject -> JsonObject(element.entries.associate { (key, child) ->
-                safeName(key) to if (sensitiveName(key)) JsonPrimitive(MASK) else safeJson(child)
-            })
-            is JsonArray -> JsonArray(element.map(::safeJson))
+            is JsonObject -> {
+                JsonObject(
+                    element.entries.associate { (key, child) ->
+                        safeName(key) to if (sensitiveName(key)) JsonPrimitive(MASK) else safeJson(child)
+                    },
+                )
+            }
+
+            is JsonArray -> {
+                JsonArray(element.map(::safeJson))
+            }
+
             is JsonPrimitive -> {
                 val raw = element.content
                 when {
@@ -142,11 +161,31 @@ public object NetworkRedaction {
 
     private val credentialNames = setOf("sid", "pin", "pincode", "totp", "hotp", "mfa", "2fa", "验证码", "校验码", "短信码", "序列号")
     private val numericLiteral = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
-    private val sensitiveParts = listOf("auth", "cookie", "token", "secret", "pass", "credential", "sign", "key", "serial", "session", "ticket",
-        "otp", "verificationcode", "verifycode", "smscode", "securitycode", "recoverycode", "backupcode", "mfacode", "2facode",
-    )
+    private val sensitiveParts =
+        listOf(
+            "auth",
+            "cookie",
+            "token",
+            "secret",
+            "pass",
+            "credential",
+            "sign",
+            "key",
+            "serial",
+            "session",
+            "ticket",
+            "otp",
+            "verificationcode",
+            "verifycode",
+            "smscode",
+            "securitycode",
+            "recoverycode",
+            "backupcode",
+            "mfacode",
+            "2facode",
+        )
 
     private fun looksLikeCredential(value: String): Boolean =
         value.startsWith("bearer ", ignoreCase = true) || value.startsWith("basic ", ignoreCase = true) ||
-            value.startsWith("eyJ") && value.count { it == '.' } == 2
+            (value.startsWith("eyJ") && value.count { it == '.' } == 2)
 }

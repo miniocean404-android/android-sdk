@@ -6,7 +6,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class CaptureApplication : Application() {
-    fun fetch(factory: String, url: String): Int {
+    fun fetch(
+        factory: String,
+        url: String,
+    ): Int {
         val client =
             when (factory) {
                 "independent" -> ClientFactories.independent()

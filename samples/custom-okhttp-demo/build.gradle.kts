@@ -6,12 +6,21 @@ plugins {
 
 android {
     namespace = "com.miniocean404.sdkdemo.customokhttp"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.compileSdk
+            .get()
+            .toInt()
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "com.miniocean404.sdkdemo.customokhttp"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        minSdk =
+            libs.versions.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.targetSdk
+                .get()
+                .toInt()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -33,29 +42,38 @@ android {
     listOf("debug", "qa").forEach { name ->
         sourceSets.getByName(name).res.srcDir("src/diagnostic/res")
         sourceSets.getByName(name).manifest.srcFile("src/diagnostic/AndroidManifest.xml")
-        sourceSets.getByName(name).kotlin.directories.add("src/diagnostic/kotlin")
+        sourceSets
+            .getByName(name)
+            .kotlin.directories
+            .add("src/diagnostic/kotlin")
     }
     testBuildType = providers.gradleProperty("debugKitTestBuildType").getOrElse("debug")
     listOf("testDebug", "testQa").forEach { name ->
-        sourceSets.maybeCreate(name).kotlin.directories.add("src/testDiagnostic/kotlin")
+        sourceSets
+            .maybeCreate(name)
+            .kotlin.directories
+            .add("src/testDiagnostic/kotlin")
     }
 }
 
 kotlin {
-    jvmToolchain(libs.versions.java.get().toInt())
+    jvmToolchain(
+        libs.versions.java
+            .get()
+            .toInt(),
+    )
     compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 }
 
-val sdkVersion = if (providers.gradleProperty("sdkMode").orNull == "binary") {
-    providers.gradleProperty("sdkVersion").get()
-} else {
-    providers.gradleProperty("sdkVersion").getOrElse("0.1.0-SNAPSHOT")
-}
+val sdkVersion =
+    if (providers.gradleProperty("sdkMode").orNull == "binary") {
+        providers.gradleProperty("sdkVersion").get()
+    } else {
+        providers.gradleProperty("sdkVersion").getOrElse("0.1.0-SNAPSHOT")
+    }
 
 dependencies {
     implementation("com.miniocean404.sdk:infrastructure-environment:$sdkVersion")
-    debugImplementation("androidx.concurrent:concurrent-futures:1.2.0")
-    add("qaImplementation", "androidx.concurrent:concurrent-futures:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.0")
     debugImplementation("com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")
     add("qaImplementation", "com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")

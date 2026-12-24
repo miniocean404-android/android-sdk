@@ -55,7 +55,8 @@ internal class EntryCallback(
             }
             candidate = candidate && event.eventTime - event.downTime <= ViewConfiguration.getTapTimeout() &&
                 action != MotionEvent.ACTION_POINTER_UP && action != MotionEvent.ACTION_UP &&
-                action != MotionEvent.ACTION_CANCEL && (0 until event.pointerCount).all { i ->
+                action != MotionEvent.ACTION_CANCEL &&
+                (0 until event.pointerCount).all { i ->
                     val start = starts[event.getPointerId(i)] ?: return@all false
                     abs(event.getX(i) - start.first) <= slop && abs(event.getY(i) - start.second) <= slop
                 }

@@ -63,15 +63,16 @@ internal class RestartRelayActivity : ComponentActivity() {
             report("重启交接已中断，请手动打开应用")
             return
         }
-        job = CoroutineScope(Dispatchers.Main.immediate).launch {
-            try {
-                handoff()
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (failure: Exception) {
-                report("重启交接失败：${failure.message ?: failure.javaClass.simpleName}。请手动打开应用")
+        job =
+            CoroutineScope(Dispatchers.Main.immediate).launch {
+                try {
+                    handoff()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (failure: Exception) {
+                    report("重启交接失败：${failure.message ?: failure.javaClass.simpleName}。请手动打开应用")
+                }
             }
-        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -97,38 +98,48 @@ internal class RestartRelayActivity : ComponentActivity() {
     private suspend fun handoff() {
         val token = checkNotNull(intent.extras?.getBinder(RestartRelay.TOKEN)) { "缺少旧进程 Binder" }
         val context = applicationContext
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getStringExtra(RestartRelay.ID) == operationId) changes.trySend(Unit)
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    if (intent.getStringExtra(RestartRelay.ID) == operationId) changes.trySend(Unit)
+                }
             }
-        }
         val filter = IntentFilter(RestartRelay.action(context))
-        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else context.registerReceiver(receiver, filter)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter)
+        }
         val death = IBinder.DeathRecipient { changes.trySend(Unit) }
         var linked = false
         try {
-            check(withTimeoutOrNull(RestartRelay.TIMEOUT) {
-                while (!hasWindowFocus() && !backgrounded) changes.receive()
-                val prepared = phase() == RestartPhase.PREPARED
-                prepared && !backgrounded && hasWindowFocus()
-            } == true) { "中转页未在前台就绪或准备记录已失效" }
+            check(
+                withTimeoutOrNull(RestartRelay.TIMEOUT) {
+                    while (!hasWindowFocus() && !backgrounded) changes.receive()
+                    val prepared = phase() == RestartPhase.PREPARED
+                    prepared && !backgrounded && hasWindowFocus()
+                } == true,
+            ) { "中转页未在前台就绪或准备记录已失效" }
             token.linkToDeath(death, 0)
             linked = true
             check(token.isBinderAlive) { "握手前旧进程已退出" }
             ready = true
             respond(RESULT_OK)
-            val canLaunch = withTimeoutOrNull(RestartRelay.TIMEOUT) {
-                while (!backgrounded && token.isBinderAlive) {
-                    val current = phase()
-                    when (current) {
-                        RestartPhase.PREPARED, RestartPhase.QUIESCING, RestartPhase.PENDING -> Unit
-                        else -> return@withTimeoutOrNull false
+            val canLaunch =
+                withTimeoutOrNull(RestartRelay.TIMEOUT) {
+                    while (!backgrounded && token.isBinderAlive) {
+                        val current = phase()
+                        when (current) {
+                            RestartPhase.PREPARED, RestartPhase.QUIESCING, RestartPhase.PENDING -> Unit
+                            else -> return@withTimeoutOrNull false
+                        }
+                        if (token.isBinderAlive && !backgrounded) changes.receive()
                     }
-                    if (token.isBinderAlive && !backgrounded) changes.receive()
+                    !token.isBinderAlive && !backgrounded
                 }
-                !token.isBinderAlive && !backgrounded
-            }
             if (canLaunch != true || phase() != RestartPhase.PENDING) {
                 showCurrentState("未能从前台接续重启，请手动打开应用")
                 return
@@ -140,14 +151,15 @@ internal class RestartRelayActivity : ComponentActivity() {
             }
             startActivity(entry)
             launched = true
-            val terminal = withTimeoutOrNull(RestartRelay.TIMEOUT) {
-                var current = phase()
-                while (current == RestartPhase.PENDING || current == RestartPhase.APPLYING) {
-                    changes.receive()
-                    current = phase()
+            val terminal =
+                withTimeoutOrNull(RestartRelay.TIMEOUT) {
+                    var current = phase()
+                    while (current == RestartPhase.PENDING || current == RestartPhase.APPLYING) {
+                        changes.receive()
+                        current = phase()
+                    }
+                    true
                 }
-                true
-            }
             showCurrentState(if (terminal == true) "交接状态已变更，请手动打开应用" else "未收到新进程确认，请手动打开应用")
         } finally {
             if (linked) token.unlinkToDeath(death, 0)
@@ -155,9 +167,10 @@ internal class RestartRelayActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun phase(): RestartPhase? = withContext(Dispatchers.IO) {
-        journal.read()?.takeIf { it.operationId == operationId }?.phase
-    }
+    private suspend fun phase(): RestartPhase? =
+        withContext(Dispatchers.IO) {
+            journal.read()?.takeIf { it.operationId == operationId }?.phase
+        }
 
     private suspend fun showCurrentState(message: String) {
         val current = phase()
@@ -178,11 +191,17 @@ internal class RestartRelayActivity : ComponentActivity() {
         }
     }
 
-    private fun respond(result: Int, error: String? = null) {
-        reply?.send(result, Bundle().apply {
-            putString(RestartRelay.ID, operationId)
-            putString(RestartRelay.ERROR, error)
-        })
+    private fun respond(
+        result: Int,
+        error: String? = null,
+    ) {
+        reply?.send(
+            result,
+            Bundle().apply {
+                putString(RestartRelay.ID, operationId)
+                putString(RestartRelay.ERROR, error)
+            },
+        )
         reply = null
     }
 }

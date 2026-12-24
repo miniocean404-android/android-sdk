@@ -66,7 +66,14 @@ internal data class EntryOptions(
 internal class ShakeGate {
     private var last: Long? = null
 
-    fun accept(x: Float, y: Float, z: Float, millis: Long, threshold: Int, cooldown: Int): Boolean {
+    fun accept(
+        x: Float,
+        y: Float,
+        z: Float,
+        millis: Long,
+        threshold: Int,
+        cooldown: Int,
+    ): Boolean {
         val acceleration = threshold * SensorManager.GRAVITY_EARTH
         if (x * x + y * y + z * z < acceleration * acceleration) return false
         if (last?.let { millis - it < cooldown * 1000 } == true) return false
@@ -124,9 +131,13 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
             val manager = requireNotNull(app.getSystemService(ShortcutManager::class.java))
             if (value.shortcut) {
                 manager.enableShortcuts(listOf(CHANNEL))
-                val shortcut = ShortcutInfo.Builder(app, CHANNEL).setShortLabel("调试面板")
-                    .setIcon(Icon.createWithResource(app, android.R.drawable.ic_menu_manage))
-                    .setIntent(entryIntent(SHORTCUT_ACTION)).build()
+                val shortcut =
+                    ShortcutInfo
+                        .Builder(app, CHANNEL)
+                        .setShortLabel("调试面板")
+                        .setIcon(Icon.createWithResource(app, android.R.drawable.ic_menu_manage))
+                        .setIntent(entryIntent(SHORTCUT_ACTION))
+                        .build()
                 if (!manager.requestPinShortcut(shortcut, null)) notice = "桌面不支持固定快捷方式"
             } else {
                 manager.disableShortcuts(listOf(CHANNEL))
@@ -145,15 +156,24 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
             if (enabled) notice = "通知未获允许"
             return
         }
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "调试入口", NotificationManager.IMPORTANCE_LOW))
-            Notification.Builder(app, CHANNEL)
-        } else {
-            Notification.Builder(app)
-        }
+        val builder =
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(NotificationChannel(CHANNEL, "调试入口", NotificationManager.IMPORTANCE_LOW))
+                Notification.Builder(app, CHANNEL)
+            } else {
+                Notification.Builder(app)
+            }
         val intent = PendingIntent.getActivity(app, ID, entryIntent(NOTIFICATION_ACTION), PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(CHANNEL, ID, builder.setContentTitle("打开调试面板")
-            .setSmallIcon(android.R.drawable.ic_menu_manage).setOngoing(true).setContentIntent(intent).build())
+        manager.notify(
+            CHANNEL,
+            ID,
+            builder
+                .setContentTitle("打开调试面板")
+                .setSmallIcon(android.R.drawable.ic_menu_manage)
+                .setOngoing(true)
+                .setContentIntent(intent)
+                .build(),
+        )
     }
 
     fun permissionResult(granted: Boolean) {
@@ -191,16 +211,32 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
         foreground.add(activity)
         refreshSensor()
     }
+
     override fun onActivityPaused(activity: Activity) {
         foreground.remove(activity)
         refreshSensor()
     }
+
     override fun onActivityDestroyed(activity: Activity) = onActivityPaused(activity)
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+    override fun onActivityCreated(
+        activity: Activity,
+        savedInstanceState: Bundle?,
+    ) = Unit
+
     override fun onActivityStarted(activity: Activity) = Unit
+
     override fun onActivityStopped(activity: Activity) = Unit
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    override fun onActivitySaveInstanceState(
+        activity: Activity,
+        outState: Bundle,
+    ) = Unit
+
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ) = Unit
 
     @Composable
     fun Settings() {
@@ -215,7 +251,8 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
                 Action("cooldown", "冷却 ${value.cooldown} 秒") { save(value.copy(cooldown = value.cooldown % 5 + 1)) }
                 Action("feedback", "振动" + state(value.feedback)) { save(value.copy(feedback = !value.feedback)) }
             }
-            val pin = Build.VERSION.SDK_INT >= 26 && app.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
+            val pin =
+                Build.VERSION.SDK_INT >= 26 && app.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
             Action("shortcut", if (pin) "桌面快捷方式" + state(value.shortcut) else "桌面不支持固定快捷方式", pin) {
                 save(value.copy(shortcut = !value.shortcut))
             }
@@ -223,7 +260,9 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
                 if (!value.notification && Build.VERSION.SDK_INT >= 33 &&
                     app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
-                    context.startActivity(Intent(context, NotificationPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    context.startActivity(
+                        Intent(context, NotificationPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
                 } else {
                     save(value.copy(notification = !value.notification))
                 }
@@ -235,7 +274,12 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
     private fun state(enabled: Boolean) = if (enabled) " · 开" else " · 关"
 
     @Composable
-    private fun Action(tag: String, text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    private fun Action(
+        tag: String,
+        text: String,
+        enabled: Boolean = true,
+        onClick: () -> Unit,
+    ) {
         Button(onClick, Modifier.testTag("debugkit.entry.$tag"), enabled = enabled) { Text(text) }
     }
 }

@@ -9,8 +9,13 @@ class LogWindowTest {
     fun filtersPidLevelTagAndKeywordBeforeRetainingMaskedLines() {
         val window = LogWindow(setOf("DEVICE123"), 101)
         val matching = "12-23 08:10:00.101 101 202 W Player: DEVICE123 paused"
-        listOf(matching, matching.replace(" 101 ", " 100 "), matching.replace(" W ", " I "),
-            matching.replace("Player", "Audio"), matching.replace("paused", "ready")).forEach {
+        listOf(
+            matching,
+            matching.replace(" 101 ", " 100 "),
+            matching.replace(" W ", " I "),
+            matching.replace("Player", "Audio"),
+            matching.replace("paused", "ready"),
+        ).forEach {
             window.add(it, "W", "player", "PAUSED")
         }
         assertEquals(listOf(matching.replace("DEVICE123", "●")), window.snapshot("").lines)

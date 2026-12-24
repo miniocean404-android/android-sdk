@@ -19,11 +19,20 @@ import java.io.IOException
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-internal class NetworkHistoryException(message: String) : IOException(message)
+internal class NetworkHistoryException(
+    message: String,
+) : IOException(message)
 
-internal class NetworkHistoryFile(private val directory: File, private val legacy: File) {
+internal class NetworkHistoryFile(
+    private val directory: File,
+    private val legacy: File,
+) {
     private val file = AtomicFile(File(directory, "network-history.v1"))
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
     private var migrated: String? = null
     var importingLegacy = false
         private set
@@ -40,29 +49,31 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
             return retained
         }
         val hasher = MessageDigest.getInstance("SHA-256")
-        val imported = DigestInputStream(legacy.inputStream(), hasher).bufferedReader().use { input ->
-            val reader = JsonReader(input)
-            reader.beginObject()
-            var records: List<NetworkRecord>? = null
-            while (reader.hasNext()) {
-                if (reader.nextName() != "records") {
-                    reader.skipValue()
-                    continue
-                }
-                require(records == null)
-                reader.beginArray()
-                records = buildList {
-                    while (reader.hasNext()) {
-                        val record = legacyRecord(reader.element(0).jsonObject, options.bodyBytes)
-                        if (options.enabled) add(record)
+        val imported =
+            DigestInputStream(legacy.inputStream(), hasher).bufferedReader().use { input ->
+                val reader = JsonReader(input)
+                reader.beginObject()
+                var records: List<NetworkRecord>? = null
+                while (reader.hasNext()) {
+                    if (reader.nextName() != "records") {
+                        reader.skipValue()
+                        continue
                     }
+                    require(records == null)
+                    reader.beginArray()
+                    records =
+                        buildList {
+                            while (reader.hasNext()) {
+                                val record = legacyRecord(reader.element(0).jsonObject, options.bodyBytes)
+                                if (options.enabled) add(record)
+                            }
+                        }
+                    reader.endArray()
                 }
-                reader.endArray()
+                reader.endObject()
+                require(reader.peek() == JsonToken.END_DOCUMENT)
+                requireNotNull(records)
             }
-            reader.endObject()
-            require(reader.peek() == JsonToken.END_DOCUMENT)
-            requireNotNull(records)
-        }
         if (hasher.digest().hex() != digest) throw NetworkHistoryException("旧记录在迁移期间改变，请重试")
         val combined = (existing + imported).distinct()
         val records = write(combined, options, digest)
@@ -91,23 +102,49 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
 
     private fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
 
-    private fun legacyRecord(raw: JsonObject, limit: Int): NetworkRecord {
+    private fun legacyRecord(
+        raw: JsonObject,
+        limit: Int,
+    ): NetworkRecord {
         val fields = (legacyDefaults + raw).toMutableMap()
         val stage = fields["failureStage"]
-        if (stage != null && stage != JsonNull && com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage.entries.none { it.name == stage.jsonPrimitive.content }) {
+        if (stage != null && stage != JsonNull &&
+            com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage.entries
+                .none { it.name == stage.jsonPrimitive.content }
+        ) {
             fields["failureStage"] = JsonPrimitive("Unknown")
         }
         val old = json.decodeFromJsonElement(NetworkRecord.serializer(), JsonObject(fields))
-        fun body(value: String?, truncated: Boolean, contentType: String?): String? =
-            if (value != null && truncated) "[旧正文已截断，无法安全脱敏]" else NetworkRedaction.body(value, contentType, limit)
+
+        fun body(
+            value: String?,
+            truncated: Boolean,
+            contentType: String?,
+        ): String? = if (value != null && truncated) "[旧正文已截断，无法安全脱敏]" else NetworkRedaction.body(value, contentType, limit)
         return old.copy(
             logicalRequestId = "legacy-${old.startedAtMillis}-${old.id}",
             method = old.method.takeIf { it in standardMethods } ?: "OTHER",
             url = NetworkRedaction.url(old.url),
             requestHeaders = NetworkRedaction.headers(old.requestHeaders),
             responseHeaders = NetworkRedaction.headers(old.responseHeaders),
-            requestBody = body(old.requestBody, old.requestBodyTruncated, old.requestHeaders.firstOrNull { it.name.equals("Content-Type", true) }?.value),
-            responseBody = body(old.responseBody, old.responseBodyTruncated, old.responseHeaders.firstOrNull { it.name.equals("Content-Type", true) }?.value),
+            requestBody =
+                body(
+                    old.requestBody,
+                    old.requestBodyTruncated,
+                    old.requestHeaders
+                        .firstOrNull {
+                            it.name.equals("Content-Type", true)
+                        }?.value,
+                ),
+            responseBody =
+                body(
+                    old.responseBody,
+                    old.responseBodyTruncated,
+                    old.responseHeaders
+                        .firstOrNull {
+                            it.name.equals("Content-Type", true)
+                        }?.value,
+                ),
             redirectChain = old.redirectChain.map(NetworkRedaction::url),
             errorMessage = old.errorMessage?.let { "旧记录未保留原始异常消息" },
             environmentId = null,
@@ -119,36 +156,60 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
     private fun JsonReader.element(depth: Int): JsonElement {
         require(depth < 16)
         return when (peek()) {
-            JsonToken.BEGIN_OBJECT -> buildJsonObject {
-                beginObject()
-                while (hasNext()) {
-                    val key = nextName()
-                    if (depth == 0 && key !in legacyFields || depth > 0 && key != "name" && key != "value") {
-                        skipValue()
-                    } else put(key, element(depth + 1))
+            JsonToken.BEGIN_OBJECT -> {
+                buildJsonObject {
+                    beginObject()
+                    while (hasNext()) {
+                        val key = nextName()
+                        if ((depth == 0 && key !in legacyFields) || (depth > 0 && key != "name" && key != "value")) {
+                            skipValue()
+                        } else {
+                            put(key, element(depth + 1))
+                        }
+                    }
+                    endObject()
                 }
-                endObject()
             }
-            JsonToken.BEGIN_ARRAY -> buildJsonArray {
-                beginArray()
-                while (this@element.hasNext()) add(element(depth + 1))
-                endArray()
+
+            JsonToken.BEGIN_ARRAY -> {
+                buildJsonArray {
+                    beginArray()
+                    while (this@element.hasNext()) add(element(depth + 1))
+                    endArray()
+                }
             }
-            JsonToken.NULL -> { nextNull(); JsonNull }
-            JsonToken.BOOLEAN -> JsonPrimitive(nextBoolean())
-            JsonToken.NUMBER -> JsonPrimitive(nextLong())
-            JsonToken.STRING -> JsonPrimitive(nextString())
-            else -> throw NetworkHistoryException("旧记录格式无效")
+
+            JsonToken.NULL -> {
+                nextNull()
+                JsonNull
+            }
+
+            JsonToken.BOOLEAN -> {
+                JsonPrimitive(nextBoolean())
+            }
+
+            JsonToken.NUMBER -> {
+                JsonPrimitive(nextLong())
+            }
+
+            JsonToken.STRING -> {
+                JsonPrimitive(nextString())
+            }
+
+            else -> {
+                throw NetworkHistoryException("旧记录格式无效")
+            }
         }
     }
 
     private fun read(): List<NetworkRecord> {
-        val input = try {
-            file.openRead()
-        } catch (failure: FileNotFoundException) {
-            if (file.baseFile.exists()) throw failure
-            return emptyList()
-        }
+        val input =
+            try {
+                file.openRead()
+            } catch (failure: FileNotFoundException) {
+                if (file.baseFile.exists()) throw failure
+                return emptyList()
+            }
         return input.bufferedReader().use { reader ->
             val header = requireNotNull(reader.readLine())
             require(header.startsWith(PREFIX))
@@ -157,17 +218,32 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
         }
     }
 
-    private fun saveIfNeeded(records: List<NetworkRecord>, options: CaptureOptions): List<NetworkRecord> {
+    private fun saveIfNeeded(
+        records: List<NetworkRecord>,
+        options: CaptureOptions,
+    ): List<NetworkRecord> {
         if (records.isEmpty()) return records
         if (options.enabled && records.size <= options.count && file.baseFile.length() <= options.diskBytes) return records
         return write(records, options)
     }
 
-    fun bytes(records: List<NetworkRecord>, key: String): Long = records.filter { it.partitionKey == key }.sumOf {
-        json.encodeToString(NetworkRecord.serializer(), it).toByteArray().size.toLong() + 1
-    }
+    fun bytes(
+        records: List<NetworkRecord>,
+        key: String,
+    ): Long =
+        records.filter { it.partitionKey == key }.sumOf {
+            json
+                .encodeToString(NetworkRecord.serializer(), it)
+                .toByteArray()
+                .size
+                .toLong() + 1
+        }
 
-    fun write(records: List<NetworkRecord>, options: CaptureOptions, source: String? = migrated): List<NetworkRecord> {
+    fun write(
+        records: List<NetworkRecord>,
+        options: CaptureOptions,
+        source: String? = migrated,
+    ): List<NetworkRecord> {
         if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) throw NetworkHistoryException("无法创建历史记录目录")
         val stream = file.startWrite()
         val retained = mutableListOf<NetworkRecord>()
@@ -177,16 +253,18 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
             val header = (PREFIX + (source ?: "-") + "\n").toByteArray()
             output.write(header)
             var used = header.size.toLong()
-            if (options.enabled) for (record in records.sortedByDescending { it.startedAtMillis }) {
-                val line = json.encodeToString(NetworkRecord.serializer(), record).toByteArray()
-                val bytes = line.size + 1L
-                if (bytes > options.diskBytes - header.size) continue
-                if (bytes > options.diskBytes - used) break
-                used += bytes
-                output.write(line)
-                output.write(10)
-                retained += record
-                if (retained.size == options.count) break
+            if (options.enabled) {
+                for (record in records.sortedByDescending { it.startedAtMillis }) {
+                    val line = json.encodeToString(NetworkRecord.serializer(), record).toByteArray()
+                    val bytes = line.size + 1L
+                    if (bytes > options.diskBytes - header.size) continue
+                    if (bytes > options.diskBytes - used) break
+                    used += bytes
+                    output.write(line)
+                    output.write(10)
+                    retained += record
+                    if (retained.size == options.count) break
+                }
             }
             output.flush()
             stream.fd.sync()
@@ -207,9 +285,14 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
     private companion object {
         const val PREFIX = "debugkit-network-v1:"
         val standardMethods = setOf("GET", "HEAD", "PUT", "POST", "DELETE", "PATCH", "OPTIONS", "TRACE", "CONNECT")
-        val legacyDefaults = Json.parseToJsonElement(
-            """{"requestBody":null,"responseBody":null,"requestBodyTruncated":false,"responseBodyTruncated":false,"statusCode":null,"redirectChain":[],"retryCount":0,"attemptCount":1,"failureStage":null,"errorMessage":null}""",
-        ).jsonObject
-        val legacyFields = legacyDefaults.keys + setOf("id", "logicalRequestId", "method", "url", "requestHeaders", "responseHeaders", "durationMillis", "startedAtMillis")
+        val legacyDefaults =
+            Json
+                .parseToJsonElement(
+                    """{"requestBody":null,"responseBody":null,"requestBodyTruncated":false,"responseBodyTruncated":false,
+                        "statusCode":null,"redirectChain":[],"retryCount":0,"attemptCount":1,"failureStage":null,"errorMessage":null}""",
+                ).jsonObject
+        val legacyFields =
+            legacyDefaults.keys +
+                setOf("id", "logicalRequestId", "method", "url", "requestHeaders", "responseHeaders", "durationMillis", "startedAtMillis")
     }
 }

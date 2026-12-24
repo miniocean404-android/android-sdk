@@ -13,8 +13,8 @@ import okhttp3.Headers.Companion.headersOf
 import okhttp3.Interceptor
 import okhttp3.Request
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -33,13 +33,15 @@ class NetworkModuleTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val target = ServiceAddress.parse("http://127.0.0.1:${server.address.port}/testing/")
         val snapshot = EnvironmentSnapshot("ready", mapOf("api" to ServiceBinding(source, target, allowCleartext = true)), "device")
-        val owner = object : EnvironmentOwner {
-            override val environmentStartup = EnvironmentStartup {
-                waiting.countDown()
-                ready.await()
-                snapshot
+        val owner =
+            object : EnvironmentOwner {
+                override val environmentStartup =
+                    EnvironmentStartup {
+                        waiting.countDown()
+                        ready.await()
+                        snapshot
+                    }
             }
-        }
         val requests = AtomicInteger()
         server.createContext("/testing/probe") { exchange ->
             exchange.use {
@@ -49,10 +51,11 @@ class NetworkModuleTest {
         }
         server.start()
         val matchedRoute = AtomicReference<ManagedRoute>()
-        DebugNetwork.mockInterceptor = Interceptor { chain ->
-            matchedRoute.set(chain.request().tag(ManagedRoute::class.java))
-            chain.proceed(chain.request())
-        }
+        DebugNetwork.mockInterceptor =
+            Interceptor { chain ->
+                matchedRoute.set(chain.request().tag(ManagedRoute::class.java))
+                chain.proceed(chain.request())
+            }
         val worker = Executors.newSingleThreadExecutor()
         try {
             val request = Request.Builder().url("https://business.example/api/probe").build()
@@ -65,7 +68,12 @@ class NetworkModuleTest {
             ready.complete(Unit)
             assertEquals(204, pending.get(5, TimeUnit.SECONDS).toInt())
             assertEquals(ManagedRoute("api", "/probe"), matchedRoute.get())
-            assertEquals(snapshot.partitionKey, DebugNetwork.records.value.first().partitionKey)
+            assertEquals(
+                snapshot.partitionKey,
+                DebugNetwork.records.value
+                    .first()
+                    .partitionKey,
+            )
             assertEquals(1, requests.get())
         } finally {
             ready.complete(Unit)
@@ -117,16 +125,26 @@ class NetworkModuleTest {
                 assertEquals(2, requests.get())
                 assertEquals(2, signatures.get())
 
-                DebugNetwork.mockInterceptor = Interceptor { chain ->
-                    DebugNetwork.markMock(chain.request(), "offline")
-                    throw IOException("simulated")
-                }
+                DebugNetwork.mockInterceptor =
+                    Interceptor { chain ->
+                        DebugNetwork.markMock(chain.request(), "offline")
+                        throw IOException("simulated")
+                    }
                 assertThrows(IOException::class.java) { client.newCall(request).execute().close() }
-                assertEquals("offline", store.records.value.first().mockRuleName)
+                assertEquals(
+                    "offline",
+                    store.records.value
+                        .first()
+                        .mockRuleName,
+                )
                 assertEquals(2, requests.get())
                 assertEquals(2, signatures.get())
 
-                factory.create(recordable = false).newCall(request).execute().close()
+                factory
+                    .create(recordable = false)
+                    .newCall(request)
+                    .execute()
+                    .close()
                 assertEquals(4, requests.get())
                 assertEquals(2, store.records.value.size)
                 val unmanaged = recordedClient(null) { false }

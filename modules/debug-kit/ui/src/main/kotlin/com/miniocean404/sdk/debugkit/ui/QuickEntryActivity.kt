@@ -16,10 +16,11 @@ public class QuickEntryActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (QuickEntry.accepts(intent)) {
                 val manager = requireNotNull(getSystemService(ActivityManager::class.java))
-                val existing = manager.appTasks.firstOrNull {
-                    val base = it.taskInfo?.baseIntent?.component
-                    base?.packageName == packageName && base != componentName
-                }
+                val existing =
+                    manager.appTasks.firstOrNull {
+                        val base = it.taskInfo?.baseIntent?.component
+                        base?.packageName == packageName && base != componentName
+                    }
                 if (existing != null) {
                     DebugKitPanel.open()
                     existing.moveToFront()
@@ -48,7 +49,11 @@ public class NotificationPermissionActivity : Activity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 1) {
             QuickEntry.permissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)

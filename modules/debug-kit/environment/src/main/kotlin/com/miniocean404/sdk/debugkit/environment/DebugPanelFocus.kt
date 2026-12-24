@@ -22,11 +22,12 @@ public class DebugPanelFocus private constructor(
         if (host !== activity || activity.isFinishing || activity.isDestroyed) return false
         val decor = activity.window.decorView
         val params = panel.layoutParams as? WindowManager.LayoutParams ?: return false
-        val overlayType = if (Build.VERSION.SDK_INT >= 26) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
+        val overlayType =
+            if (Build.VERSION.SDK_INT >= 26) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                WindowManager.LayoutParams.TYPE_PHONE
+            }
         return params.type == overlayType && panel.rootView === panel && anchor.rootView === decor &&
             anchor.isAttachedToWindow && anchor.isShown && decor.windowVisibility == View.VISIBLE &&
             panel.isAttachedToWindow && panel.isShown && panel.windowVisibility == View.VISIBLE &&
@@ -37,7 +38,11 @@ public class DebugPanelFocus private constructor(
     public companion object {
         private var current: DebugPanelFocus? = null
 
-        public fun register(host: Activity, anchor: View, panel: View): DebugPanelFocus {
+        public fun register(
+            host: Activity,
+            anchor: View,
+            panel: View,
+        ): DebugPanelFocus {
             check(Looper.myLooper() == Looper.getMainLooper())
             return DebugPanelFocus(host, anchor, panel).also { current = it }
         }

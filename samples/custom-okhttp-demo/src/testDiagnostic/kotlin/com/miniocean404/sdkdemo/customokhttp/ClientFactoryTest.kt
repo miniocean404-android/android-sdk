@@ -31,17 +31,26 @@ class ClientFactoryTest {
         server.start()
         val snapshot = EnvironmentSnapshot("qa", emptyMap(), "device")
         val stages = mutableListOf<String>()
-        val first = Interceptor { chain ->
-            assertSame(snapshot, chain.request().tag(EnvironmentSnapshot::class.java))
-            stages += "first"
-            chain.proceed(chain.request().newBuilder().header("X-Order", "1").build())
-        }
-        val second = Interceptor { chain ->
-            stages += "second"
-            val request = chain.request()
-            chain.proceed(request.newBuilder().header("X-Order", request.header("X-Order") + "2").build())
-        }
+        val first =
+            Interceptor { chain ->
+                assertSame(snapshot, chain.request().tag(EnvironmentSnapshot::class.java))
+                stages += "first"
+                chain.proceed(
+                    chain
+                        .request()
+                        .newBuilder()
+                        .header("X-Order", "1")
+                        .build(),
+                )
+            }
+        val second =
+            Interceptor { chain ->
+                stages += "second"
+                val request = chain.request()
+                chain.proceed(request.newBuilder().header("X-Order", request.header("X-Order") + "2").build())
+            }
         val request = Request.Builder().url("http://127.0.0.1:${server.address.port}/").build()
+
         fun fetch(client: OkHttpClient): String = client.newCall(request).execute().use { it.body.string() }
         try {
             DebugNetwork.store.clear()
@@ -50,16 +59,26 @@ class ClientFactoryTest {
             val client = ClientFactory(snapshot, listOf(first, second)).create()
             assertEquals("12", fetch(client))
             assertEquals(1, DebugNetwork.records.value.size)
-            val derived = client.newBuilder().apply {
-                repeat(2) { DebugNetwork.install(this, snapshot.environmentId, snapshot.partitionKey, precedingInterceptors = 1) }
-            }.build()
+            val derived =
+                client
+                    .newBuilder()
+                    .apply {
+                        repeat(2) { DebugNetwork.install(this, snapshot.environmentId, snapshot.partitionKey, precedingInterceptors = 1) }
+                    }.build()
             assertEquals("12", fetch(derived))
             assertEquals(2, DebugNetwork.records.value.size)
-            DebugNetwork.mockInterceptor = Interceptor { chain ->
-                assertSame(snapshot, chain.request().tag(EnvironmentSnapshot::class.java))
-                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("OK").body("mock".toResponseBody()).build()
-            }
+            DebugNetwork.mockInterceptor =
+                Interceptor { chain ->
+                    assertSame(snapshot, chain.request().tag(EnvironmentSnapshot::class.java))
+                    Response
+                        .Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body("mock".toResponseBody())
+                        .build()
+                }
             assertEquals("mock", fetch(derived))
             assertEquals(3, arrivals.get())
             assertEquals(listOf("first", "second", "first", "second"), stages)

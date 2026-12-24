@@ -22,15 +22,25 @@ public class PartitionedSessions(
     private val store: SessionStore,
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
-    public fun signIn(accountId: String, serviceId: String, session: SessionData) {
+    public fun signIn(
+        accountId: String,
+        serviceId: String,
+        session: SessionData,
+    ) {
         val key = requireNotNull(keyFor(accountId, serviceId)) { "Service has no credential scope" }
         store.save(key, record(serviceId, session))
     }
 
-    public fun sessionFor(accountId: String, serviceId: String): SessionData? =
-        keyFor(accountId, serviceId)?.let(store::read)?.data?.takeIf { it.expiresAtMillis > nowMillis() }
+    public fun sessionFor(
+        accountId: String,
+        serviceId: String,
+    ): SessionData? = keyFor(accountId, serviceId)?.let(store::read)?.data?.takeIf { it.expiresAtMillis > nowMillis() }
 
-    public fun credentialsFor(accountId: String, serviceId: String, url: HttpUrl): RequestCredentials? {
+    public fun credentialsFor(
+        accountId: String,
+        serviceId: String,
+        url: HttpUrl,
+    ): RequestCredentials? {
         val target = snapshot.services[serviceId]?.target?.url ?: return null
         if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
         if (url.scheme != target.scheme || url.host != target.host || url.port != target.port) return null
@@ -44,13 +54,19 @@ public class PartitionedSessions(
         return RequestCredentials(session.token, cookies)
     }
 
-    public fun beginRefresh(accountId: String, serviceId: String): SessionRefresh? {
+    public fun beginRefresh(
+        accountId: String,
+        serviceId: String,
+    ): SessionRefresh? {
         val key = keyFor(accountId, serviceId) ?: return null
         val record = store.read(key) ?: return null
         return SessionRefresh(key, record.revision, record.data.refreshToken)
     }
 
-    public fun finishRefresh(refresh: SessionRefresh, session: SessionData): Boolean {
+    public fun finishRefresh(
+        refresh: SessionRefresh,
+        session: SessionData,
+    ): Boolean {
         if (refresh.key.partitionKey != snapshot.partitionKey) return false
         return store.replace(refresh.key, refresh.revision, record(refresh.key.serviceId, session))
     }
@@ -60,14 +76,24 @@ public class PartitionedSessions(
         store.removeAccount(snapshot.partitionKey, accountId)
     }
 
-    private fun keyFor(accountId: String, serviceId: String): SessionKey? {
+    private fun keyFor(
+        accountId: String,
+        serviceId: String,
+    ): SessionKey? {
         require(accountId.isNotBlank()) { "Missing account ID" }
         if (snapshot.services[serviceId]?.credentialScope == null) return null
         return SessionKey(snapshot.partitionKey, accountId, serviceId)
     }
 
-    private fun record(serviceId: String, session: SessionData): StoredSession {
-        require(snapshot.service(serviceId).target.url.isHttps || session.allowCleartextForTesting) {
+    private fun record(
+        serviceId: String,
+        session: SessionData,
+    ): StoredSession {
+        require(
+            snapshot
+                .service(serviceId)
+                .target.url.isHttps || session.allowCleartextForTesting,
+        ) {
             "HTTP services require dedicated test credentials"
         }
         return StoredSession(UUID.randomUUID().toString(), session)

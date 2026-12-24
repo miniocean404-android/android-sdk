@@ -24,7 +24,12 @@ class MockToolTest {
         val env = "mock-ui-${UUID.randomUUID()}"
         val preferences = DebugPreferenceStore(compose.activity)
         val rules = MockRules(preferences)
-        fun restored() = MockRules(preferences).also { runBlocking { it.load() } }.rules.value.filter { it.environmentId == env }
+
+        fun restored() =
+            MockRules(preferences)
+                .also { runBlocking { it.load() } }
+                .rules.value
+                .filter { it.environmentId == env }
         runBlocking { rules.load() }
         try {
             compose.setContent { MockTool(rules, env) }
@@ -39,9 +44,17 @@ class MockToolTest {
             compose.onNodeWithTag("mock.edit.$id").performClick()
             compose.onNodeWithTag("mock.body").performScrollTo().performTextReplacement("edited")
             compose.onNodeWithTag("mock.save").performScrollTo().performClick()
-            compose.waitUntil { rules.rules.value.single { it.id == id }.body == "edited" }
+            compose.waitUntil {
+                rules.rules.value
+                    .single { it.id == id }
+                    .body == "edited"
+            }
             compose.onNodeWithTag("mock.toggle.$id").performClick()
-            compose.waitUntil { !rules.rules.value.single { it.id == id }.enabled }
+            compose.waitUntil {
+                !rules.rules.value
+                    .single { it.id == id }
+                    .enabled
+            }
             val persisted = restored().single()
             assertEquals("edited", persisted.body)
             assertFalse(persisted.enabled)

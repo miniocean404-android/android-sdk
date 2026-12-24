@@ -23,15 +23,19 @@ internal data class RestartRecord(
 
     val activeVersion: Long get() = if (phase == RestartPhase.APPLIED) targetVersion else oldVersion
 
-    fun advance(id: String, next: RestartPhase): RestartRecord {
+    fun advance(
+        id: String,
+        next: RestartPhase,
+    ): RestartRecord {
         check(operationId == id) { "过期的重启操作" }
-        val expected = when (phase) {
-            RestartPhase.PREPARED -> RestartPhase.QUIESCING
-            RestartPhase.QUIESCING -> RestartPhase.PENDING
-            RestartPhase.PENDING -> RestartPhase.APPLYING
-            RestartPhase.APPLYING -> RestartPhase.APPLIED
-            else -> error("重启操作已结束")
-        }
+        val expected =
+            when (phase) {
+                RestartPhase.PREPARED -> RestartPhase.QUIESCING
+                RestartPhase.QUIESCING -> RestartPhase.PENDING
+                RestartPhase.PENDING -> RestartPhase.APPLYING
+                RestartPhase.APPLYING -> RestartPhase.APPLIED
+                else -> error("重启操作已结束")
+            }
         check(next == expected) { "重启阶段已变化，请检查交接状态" }
         return copy(phase = next)
     }
@@ -42,7 +46,9 @@ internal data class RestartRecord(
     }
 }
 
-internal class RestartJournal(private val context: Context) {
+internal class RestartJournal(
+    private val context: Context,
+) {
     private val store = DebugHandoffStore(context)
 
     suspend fun read(): RestartRecord? = store.read()?.let { Json.decodeFromString<RestartRecord>(it) }
@@ -66,14 +72,18 @@ internal class RestartJournal(private val context: Context) {
     }
 
     suspend fun commit(change: (RestartRecord?) -> RestartRecord): RestartRecord {
-        val text = store.update { previous ->
-            val current = previous?.let { Json.decodeFromString<RestartRecord>(it) }
-            Json.encodeToString(change(current))
-        }
+        val text =
+            store.update { previous ->
+                val current = previous?.let { Json.decodeFromString<RestartRecord>(it) }
+                Json.encodeToString(change(current))
+            }
         val saved = Json.decodeFromString<RestartRecord>(text)
         RestartRelay.notifyChanged(context, saved.operationId)
         return saved
     }
 
-    suspend fun advance(id: String, next: RestartPhase): RestartRecord = commit { checkNotNull(it).advance(id, next) }
+    suspend fun advance(
+        id: String,
+        next: RestartPhase,
+    ): RestartRecord = commit { checkNotNull(it).advance(id, next) }
 }

@@ -81,23 +81,32 @@ public class ManagedNetworkFactory(
     }
 
     @Synchronized
-    internal fun register(active: EnvironmentSnapshot, client: OkHttpClient) {
+    internal fun register(
+        active: EnvironmentSnapshot,
+        client: OkHttpClient,
+    ) {
         ensureAccepting()
         if (active !== snapshot) throw IOException("Network factory and startup must use the same snapshot")
         clients.add(client)
     }
 
     // The Hilt client can be injected before startup. Resolve the host's business steps only after routing.
-    internal fun interceptRecorded(chain: Interceptor.Chain, index: Int = 0): Response {
+    internal fun interceptRecorded(
+        chain: Interceptor.Chain,
+        index: Int = 0,
+    ): Response {
         val interceptor = afterRouting.getOrNull(index) ?: return executeHops(chain)
-        return interceptor.intercept(object : Interceptor.Chain by chain {
-            override fun proceed(request: Request): Response {
-                val next = object : Interceptor.Chain by chain {
-                    override fun request(): Request = request
+        return interceptor.intercept(
+            object : Interceptor.Chain by chain {
+                override fun proceed(request: Request): Response {
+                    val next =
+                        object : Interceptor.Chain by chain {
+                            override fun request(): Request = request
+                        }
+                    return interceptRecorded(next, index + 1)
                 }
-                return interceptRecorded(next, index + 1)
-            }
-        })
+            },
+        )
     }
 
     @Synchronized

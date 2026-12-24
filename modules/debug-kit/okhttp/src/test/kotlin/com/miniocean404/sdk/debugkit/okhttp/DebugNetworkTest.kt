@@ -65,7 +65,12 @@ class DebugNetworkTest {
             assertTrue(received.await(5, TimeUnit.SECONDS))
             call.cancel()
             cancelled.get(5, TimeUnit.SECONDS)
-            assertEquals(NetworkFailureStage.Cancelled, store.records.value.first().failureStage)
+            assertEquals(
+                NetworkFailureStage.Cancelled,
+                store.records.value
+                    .first()
+                    .failureStage,
+            )
             assertEquals(4, store.records.value.size)
         } finally {
             gate.countDown()

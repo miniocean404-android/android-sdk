@@ -27,9 +27,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -88,7 +88,15 @@ public fun MockTool(
                         controls()
                         Button({
                             error = null
-                            draft = MockRule(UUID.randomUUID().toString(), "", environmentId, MockPattern("GET"), MockPattern(""), MockPattern("/"))
+                            draft =
+                                MockRule(
+                                    UUID.randomUUID().toString(),
+                                    "",
+                                    environmentId,
+                                    MockPattern("GET"),
+                                    MockPattern(""),
+                                    MockPattern("/"),
+                                )
                         }, Modifier.testTag("mock.add"), enabled = !busy) { Text("新建规则") }
                     }
                     items(saved, key = { it.id }) { rule ->
@@ -96,34 +104,62 @@ public fun MockTool(
                             Text(rule.name, style = MaterialTheme.typography.titleMedium)
                             Text("${rule.serviceId?.let { "跨环境 · $it" } ?: rule.environmentId} · ${rule.method.value} ${rule.path.value}")
                             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                FilterChip(rule.enabled, { persist { rules.save(rule.copy(enabled = !rule.enabled)) } },
-                                    { Text(if (rule.enabled) "已启用" else "已禁用") }, Modifier.testTag("mock.toggle.${rule.id}"), enabled = !busy)
-                                TextButton({ error = null; draft = rule }, Modifier.testTag("mock.edit.${rule.id}"), enabled = !busy) { Text("编辑") }
-                                TextButton({ deleting = rule.id }, Modifier.testTag("mock.delete.${rule.id}"), enabled = !busy) { Text("删除") }
+                                FilterChip(
+                                    rule.enabled,
+                                    { persist { rules.save(rule.copy(enabled = !rule.enabled)) } },
+                                    { Text(if (rule.enabled) "已启用" else "已禁用") },
+                                    Modifier.testTag("mock.toggle.${rule.id}"),
+                                    enabled = !busy,
+                                )
+                                TextButton({
+                                    error = null
+                                    draft = rule
+                                }, Modifier.testTag("mock.edit.${rule.id}"), enabled = !busy) { Text("编辑") }
+                                TextButton(
+                                    { deleting = rule.id },
+                                    Modifier.testTag("mock.delete.${rule.id}"),
+                                    enabled = !busy,
+                                ) { Text("删除") }
                                 order(rule)
                             }
                         }
                     }
                 }
-            } else key(edit.id) {
-                MockEditor(edit, { draft = it }, advanced, busy, { draft = null; error = null }) { build ->
-                    persist { rules.save(build()); draft = null }
+            } else {
+                key(edit.id) {
+                    MockEditor(edit, { draft = it }, advanced, busy, {
+                        draft = null
+                        error = null
+                    }) { build ->
+                        persist {
+                            rules.save(build())
+                            draft = null
+                        }
+                    }
                 }
             }
         }
     }
     deleting?.let { id ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("删除这条 Mock 规则？") },
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("删除这条 Mock 规则？") },
             confirmButton = {
-                TextButton({ deleting = null; persist { rules.remove(id) } }, Modifier.testTag("mock.delete.confirm")) { Text("删除") }
-            }, dismissButton = { TextButton({ deleting = null }, Modifier.testTag("mock.delete.cancel")) { Text("取消") } })
+                TextButton({
+                    deleting = null
+                    persist { rules.remove(id) }
+                }, Modifier.testTag("mock.delete.confirm")) { Text("删除") }
+            },
+            dismissButton = { TextButton({ deleting = null }, Modifier.testTag("mock.delete.cancel")) { Text("取消") } },
+        )
     }
 }
 
-private val draftSaver = Saver<MockRule?, String>(
-    save = { it?.let { rule -> Json.encodeToString(rule) } },
-    restore = { Json.decodeFromString<MockRule>(it) },
-)
+private val draftSaver =
+    Saver<MockRule?, String>(
+        save = { it?.let { rule -> Json.encodeToString(rule) } },
+        restore = { Json.decodeFromString<MockRule>(it) },
+    )
 
 @Composable
 private fun MockEditor(
@@ -149,11 +185,15 @@ private fun MockEditor(
             Button({
                 save {
                     val code = requireNotNull(status.toIntOrNull()) { "状态码必须是整数" }
-                    val parsed = headers.lineSequence().filter { it.isNotBlank() }.map { line ->
-                        val separator = line.indexOf(':')
-                        require(separator > 0) { "响应头格式应为 名称: 值" }
-                        MockHeader(line.take(separator), line.substring(separator + 1).trim(' ', '\t'))
-                    }.toList()
+                    val parsed =
+                        headers
+                            .lineSequence()
+                            .filter { it.isNotBlank() }
+                            .map { line ->
+                                val separator = line.indexOf(':')
+                                require(separator > 0) { "响应头格式应为 名称: 值" }
+                                MockHeader(line.take(separator), line.substring(separator + 1).trim(' ', '\t'))
+                            }.toList()
                     draft.copy(status = code, headers = parsed)
                 }
             }, Modifier.testTag("mock.save"), enabled = !busy) { Text("保存") }
@@ -163,21 +203,33 @@ private fun MockEditor(
 }
 
 @Composable
-private fun PatternField(label: String, id: String, pattern: MockPattern, change: (MockPattern) -> Unit) {
+private fun PatternField(
+    label: String,
+    id: String,
+    pattern: MockPattern,
+    change: (MockPattern) -> Unit,
+) {
     MockField(label, pattern.value, id) { change(pattern.copy(value = it)) }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (mode in MockMatch.entries) {
-            val title = when (mode) {
-                MockMatch.EXACT -> "精确"
-                MockMatch.PREFIX -> "前缀"
-                MockMatch.REGEX -> "正则"
-            }
+            val title =
+                when (mode) {
+                    MockMatch.EXACT -> "精确"
+                    MockMatch.PREFIX -> "前缀"
+                    MockMatch.REGEX -> "正则"
+                }
             FilterChip(pattern.mode == mode, { change(pattern.copy(mode = mode)) }, { Text(title) }, Modifier.testTag("mock.$id.$mode"))
         }
     }
 }
 
 @Composable
-private fun MockField(label: String, value: String, id: String, singleLine: Boolean = true, change: (String) -> Unit) {
+private fun MockField(
+    label: String,
+    value: String,
+    id: String,
+    singleLine: Boolean = true,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(value, change, Modifier.fillMaxWidth().testTag("mock.$id"), label = { Text(label) }, singleLine = singleLine)
 }

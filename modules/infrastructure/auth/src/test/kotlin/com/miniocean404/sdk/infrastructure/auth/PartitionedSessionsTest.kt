@@ -28,11 +28,29 @@ class PartitionedSessionsTest {
     @Test
     fun eachHopUsesOnlyTheSignedInAccountAndMatchingTarget() {
         val sessions = sessions()
-        val cookie = Cookie.Builder().domain("example.test").name("sid").value("a").path("/users").build()
-        val expired = Cookie.Builder().domain("example.test").name("old").value("a").expiresAt(900).build()
+        val cookie =
+            Cookie
+                .Builder()
+                .domain("example.test")
+                .name("sid")
+                .value("a")
+                .path("/users")
+                .build()
+        val expired =
+            Cookie
+                .Builder()
+                .domain("example.test")
+                .name("old")
+                .value("a")
+                .expiresAt(900)
+                .build()
         sessions.signIn("alice", "api", SessionData("alice-token", 2000, cookies = listOf(cookie, expired), userInfo = "Alice"))
         sessions.signIn("bob", "api", SessionData("bob-token", 2000))
-        val url = address.url.newBuilder().addPathSegment("profile").build()
+        val url =
+            address.url
+                .newBuilder()
+                .addPathSegment("profile")
+                .build()
         val credentials = sessions.credentialsFor("alice", "api", url)!!
         assertEquals("alice-token", credentials.token)
         assertEquals(listOf(cookie), credentials.cookies)
@@ -89,17 +107,27 @@ class PartitionedSessionsTest {
 
         override fun read(key: SessionKey): StoredSession? = entries[key]
 
-        override fun save(key: SessionKey, session: StoredSession) {
+        override fun save(
+            key: SessionKey,
+            session: StoredSession,
+        ) {
             entries[key] = session
         }
 
-        override fun replace(key: SessionKey, revision: String, session: StoredSession): Boolean {
+        override fun replace(
+            key: SessionKey,
+            revision: String,
+            session: StoredSession,
+        ): Boolean {
             if (entries[key]?.revision != revision) return false
             save(key, session)
             return true
         }
 
-        override fun removeAccount(partitionKey: String, accountId: String) {
+        override fun removeAccount(
+            partitionKey: String,
+            accountId: String,
+        ) {
             entries.keys.removeAll { it.partitionKey == partitionKey && it.accountId == accountId }
         }
     }

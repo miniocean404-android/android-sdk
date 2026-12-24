@@ -22,10 +22,12 @@ internal data class CapturedBody(
 internal object SafeNetworkCapture {
     fun url(value: HttpUrl): String = NetworkRedaction.url(value)
 
-    fun headers(value: Headers): List<NetworkHeader> =
-        NetworkRedaction.headers(value.map { (name, field) -> NetworkHeader(name, field) })
+    fun headers(value: Headers): List<NetworkHeader> = NetworkRedaction.headers(value.map { (name, field) -> NetworkHeader(name, field) })
 
-    fun requestBody(request: Request, limitBytes: Int): CapturedBody {
+    fun requestBody(
+        request: Request,
+        limitBytes: Int,
+    ): CapturedBody {
         val body = request.body ?: return CapturedBody(null)
         return try {
             if (body.isOneShot() || body.isDuplex()) return CapturedBody("[omitted: streaming upload]")
@@ -40,7 +42,10 @@ internal object SafeNetworkCapture {
             val bytes = Buffer()
             val bounded =
                 object : ForwardingSink(bytes) {
-                    override fun write(source: Buffer, byteCount: Long) {
+                    override fun write(
+                        source: Buffer,
+                        byteCount: Long,
+                    ) {
                         if (byteCount > limitBytes - bytes.size) throw CaptureLimitExceeded()
                         super.write(source, byteCount)
                     }
@@ -57,15 +62,26 @@ internal object SafeNetworkCapture {
         }
     }
 
-    fun responseBody(response: Response, limitBytes: Int): CapturedBody {
-        if (response.request.method == "HEAD" || response.code in 100..199 || response.code in listOf(204, 205, 304)) return CapturedBody(null)
+    fun responseBody(
+        response: Response,
+        limitBytes: Int,
+    ): CapturedBody {
+        if (response.request.method == "HEAD" || response.code in 100..199 ||
+            response.code in listOf(204, 205, 304)
+        ) {
+            return CapturedBody(null)
+        }
         if (response.request.method == "CONNECT" && response.isSuccessful) return CapturedBody(null)
         return try {
             val type = response.body.contentType()
             if (response.body.contentLength() == 0L) return CapturedBody(null)
             if (!identity(response.headers)) return CapturedBody("[omitted: encoded body]", pendingRead = true)
             if (!supported(type)) return CapturedBody("[omitted: unsupported media type]", pendingRead = true)
-            if (limitBytes <= 0 || response.body.contentLength() > limitBytes && type?.subtype != "x-www-form-urlencoded") return tooLarge().copy(pendingRead = true)
+            if (limitBytes <= 0 ||
+                (response.body.contentLength() > limitBytes && type?.subtype != "x-www-form-urlencoded")
+            ) {
+                return tooLarge().copy(pendingRead = true)
+            }
             val bytes = response.peekBody(limitBytes.toLong() + 1).use { it.bytes() }
             if (bytes.size > limitBytes) {
                 // Only complete form fields can be sanitized independently from a truncated document.
@@ -81,13 +97,21 @@ internal object SafeNetworkCapture {
         }
     }
 
-    private fun decode(bytes: ByteArray, type: MediaType?, limitBytes: Int): CapturedBody {
+    private fun decode(
+        bytes: ByteArray,
+        type: MediaType?,
+        limitBytes: Int,
+    ): CapturedBody {
         if (bytes.isEmpty()) return CapturedBody(null)
-        val value = try {
-            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (_: CharacterCodingException) {
-            return CapturedBody("[omitted: invalid UTF-8]")
-        }
+        val value =
+            try {
+                Charsets.UTF_8
+                    .newDecoder()
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString()
+            } catch (_: CharacterCodingException) {
+                return CapturedBody("[omitted: invalid UTF-8]")
+            }
         return CapturedBody(NetworkRedaction.body(value, type?.toString(), limitBytes))
     }
 
@@ -96,8 +120,8 @@ internal object SafeNetworkCapture {
     private fun supported(type: MediaType?): Boolean {
         if (type == null || !type.parameter("charset").let { it == null || it.equals("utf-8", ignoreCase = true) }) return false
         return type.subtype == "json" || type.subtype.endsWith("+json") ||
-            type.type == "text" && type.subtype == "plain" ||
-            type.type == "application" && type.subtype == "x-www-form-urlencoded"
+            (type.type == "text" && type.subtype == "plain") ||
+            (type.type == "application" && type.subtype == "x-www-form-urlencoded")
     }
 
     private fun tooLarge(): CapturedBody = CapturedBody("[omitted: body exceeds limit]", truncated = true)

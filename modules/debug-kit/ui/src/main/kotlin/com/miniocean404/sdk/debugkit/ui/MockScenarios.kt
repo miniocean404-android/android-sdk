@@ -32,7 +32,10 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 @Composable
-internal fun MockScenarios(session: DebugSession, rules: MockRules) {
+internal fun MockScenarios(
+    session: DebugSession,
+    rules: MockRules,
+) {
     val config by session.config.collectAsState()
     val current = config ?: return
     val snapshot by produceState<EnvironmentSnapshot?>(null, session) { value = session.environmentStartup.await() }
@@ -45,7 +48,8 @@ internal fun MockScenarios(session: DebugSession, rules: MockRules) {
     var moveError by remember { mutableStateOf<String?>(null) }
     val enabled = current.mockEnabled[environment] == true
     MockTool(
-        rules, environment,
+        rules,
+        environment,
         controls = {
             Text("当前环境 · $environment")
             FilterChip(enabled, {
@@ -53,8 +57,11 @@ internal fun MockScenarios(session: DebugSession, rules: MockRules) {
                 session.apply(activity, current, draft)
             }, { Text(if (enabled) "Mock 已开启" else "Mock 已关闭") }, Modifier.testTag("mock.master"))
             if (enabled && environment == session.presets.defaultEnvironmentId) {
-                Text("正式环境已启用 Mock，命中规则的请求将返回模拟结果",
-                    Modifier.testTag("mock.productionWarning"), color = MaterialTheme.colorScheme.error)
+                Text(
+                    "正式环境已启用 Mock，命中规则的请求将返回模拟结果",
+                    Modifier.testTag("mock.productionWarning"),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             FilterChip(current.disableMockOnColdStart, {
                 session.apply(activity, current, current.copy(disableMockOnColdStart = !current.disableMockOnColdStart))
@@ -87,14 +94,26 @@ internal fun MockScenarios(session: DebugSession, rules: MockRules) {
 }
 
 @Composable
-private fun ScenarioFields(rule: MockRule, change: (MockRule) -> Unit, services: Set<String>) {
+private fun ScenarioFields(
+    rule: MockRule,
+    change: (MockRule) -> Unit,
+    services: Set<String>,
+) {
     Text("规则作用域")
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        FilterChip(rule.serviceId == null, { change(rule.copy(serviceId = null)) },
-            { Text("仅 ${rule.environmentId}") }, Modifier.testTag("mock.scope.local"))
+        FilterChip(
+            rule.serviceId == null,
+            { change(rule.copy(serviceId = null)) },
+            { Text("仅 ${rule.environmentId}") },
+            Modifier.testTag("mock.scope.local"),
+        )
         for (id in services) {
-            FilterChip(rule.serviceId == id, { change(rule.copy(serviceId = id)) },
-                { Text("跨环境 · $id") }, Modifier.testTag("mock.scope.service.$id"))
+            FilterChip(
+                rule.serviceId == id,
+                { change(rule.copy(serviceId = id)) },
+                { Text("跨环境 · $id") },
+                Modifier.testTag("mock.scope.service.$id"),
+            )
         }
     }
     var delay by rememberSaveable(rule.id) { mutableStateOf(rule.delayMillis.toString()) }
@@ -112,13 +131,18 @@ private fun ScenarioFields(rule: MockRule, change: (MockRule) -> Unit, services:
     )
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         for (failure in MockFailure.entries) {
-            val label = when (failure) {
-                MockFailure.NONE -> "返回响应"
-                MockFailure.TIMEOUT -> "模拟超时"
-                MockFailure.OFFLINE -> "模拟断网"
-            }
-            FilterChip(rule.failure == failure, { change(rule.copy(failure = failure)) },
-                { Text(label) }, Modifier.testTag("mock.failure.$failure"))
+            val label =
+                when (failure) {
+                    MockFailure.NONE -> "返回响应"
+                    MockFailure.TIMEOUT -> "模拟超时"
+                    MockFailure.OFFLINE -> "模拟断网"
+                }
+            FilterChip(
+                rule.failure == failure,
+                { change(rule.copy(failure = failure)) },
+                { Text(label) },
+                Modifier.testTag("mock.failure.$failure"),
+            )
         }
     }
 }

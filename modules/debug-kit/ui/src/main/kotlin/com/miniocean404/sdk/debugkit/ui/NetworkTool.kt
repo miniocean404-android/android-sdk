@@ -28,8 +28,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -61,55 +61,89 @@ internal fun NetworkTool() {
     var failedOnly by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    val filtered = remember(records, query, failedOnly) {
-        val term = query.trim()
-        records.filter { row ->
-            if (failedOnly && !row.failed) return@filter false
-            term.isEmpty() || listOfNotNull(row.url, row.method, row.environmentId, row.partitionKey, row.mockRuleName,
-                row.statusCode?.toString(), row.failureStage?.name, row.logicalRequestId).any { it.contains(term, true) }
+    val filtered =
+        remember(records, query, failedOnly) {
+            val term = query.trim()
+            records.filter { row ->
+                if (failedOnly && !row.failed) return@filter false
+                term.isEmpty() ||
+                    listOfNotNull(
+                        row.url,
+                        row.method,
+                        row.environmentId,
+                        row.partitionKey,
+                        row.mockRuleName,
+                        row.statusCode?.toString(),
+                        row.failureStage?.name,
+                        row.logicalRequestId,
+                    ).any { it.contains(term, true) }
+            }
         }
-    }
     val record = filtered.firstOrNull { it.selectionKey == selected }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = classifyWindowSize(maxWidth, maxHeight).widthClass != WindowWidthClass.Compact
         Row(Modifier.fillMaxSize()) {
-            if (wide || record == null) LazyColumn(Modifier.weight(1f).padding(8.dp).testTag("network.list")) {
-                item {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("network.search"),
-                        label = { Text("搜索请求、状态或来源") }, singleLine = true)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(enabled, { store.setPersistenceEnabled(!enabled) }, { Text("抓包") }, Modifier.testTag("network.enabled"))
-                        FilterChip(failedOnly, { failedOnly = !failedOnly }, { Text("仅失败") }, Modifier.testTag("network.failedOnly"))
-                        TextButton(store::clear, Modifier.testTag("network.clear"), enabled = records.isNotEmpty()) { Text("清空") }
-                        if (persistent != null) TextButton({ settings = !settings }, Modifier.testTag("network.settings")) { Text("限额") }
-                    }
-                    if (persistent != null) {
-                        val problem by persistent.diagnostic.collectAsState()
-                        problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        if (persistent.hasIsolatedHistory.collectAsState().value) {
-                            Text("旧记录未导入，原件已保存在不参与备份的私有目录中。")
-                            TextButton(persistent::retryLegacyImport, Modifier.testTag("network.retryImport")) { Text("重新导入") }
+            if (wide || record == null) {
+                LazyColumn(Modifier.weight(1f).padding(8.dp).testTag("network.list")) {
+                    item {
+                        OutlinedTextField(
+                            query,
+                            { query = it },
+                            Modifier.fillMaxWidth().testTag("network.search"),
+                            label = { Text("搜索请求、状态或来源") },
+                            singleLine = true,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                enabled,
+                                { store.setPersistenceEnabled(!enabled) },
+                                { Text("抓包") },
+                                Modifier.testTag("network.enabled"),
+                            )
+                            FilterChip(failedOnly, { failedOnly = !failedOnly }, { Text("仅失败") }, Modifier.testTag("network.failedOnly"))
+                            TextButton(store::clear, Modifier.testTag("network.clear"), enabled = records.isNotEmpty()) { Text("清空") }
+                            if (persistent !=
+                                null
+                            ) {
+                                TextButton({ settings = !settings }, Modifier.testTag("network.settings")) { Text("限额") }
+                            }
                         }
-                        if (settings) NetworkLimits(persistent)
-                    }
-                }
-                if (filtered.isEmpty()) item { Text(if (records.isEmpty()) "暂无网络记录" else "没有匹配的记录") }
-                for ((unknown, rows) in filtered.groupBy { it.partitionKey == null }.toSortedMap()) {
-                    item { Text(if (unknown) "来源分区未知" else "已知分区", style = MaterialTheme.typography.titleSmall) }
-                    items(rows) { row ->
-                        Column(Modifier.fillMaxWidth().clickable { selected = row.selectionKey }
-                            .testTag("network.row.${row.selectionKey}").padding(vertical = 8.dp)) {
-                            Text("${row.method}  ${row.statusCode ?: row.failureStage?.name ?: "失败"}  ${row.durationMillis} ms")
-                            Text(row.url)
-                            listOfNotNull(row.environmentId, row.partitionKey, row.mockRuleName?.let { "Mock · $it" })
-                                .takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · ")) }
+                        if (persistent != null) {
+                            val problem by persistent.diagnostic.collectAsState()
+                            problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            if (persistent.hasIsolatedHistory.collectAsState().value) {
+                                Text("旧记录未导入，原件已保存在不参与备份的私有目录中。")
+                                TextButton(persistent::retryLegacyImport, Modifier.testTag("network.retryImport")) { Text("重新导入") }
+                            }
+                            if (settings) NetworkLimits(persistent)
                         }
-                        HorizontalDivider()
+                    }
+                    if (filtered.isEmpty()) item { Text(if (records.isEmpty()) "暂无网络记录" else "没有匹配的记录") }
+                    for ((unknown, rows) in filtered.groupBy { it.partitionKey == null }.toSortedMap()) {
+                        item { Text(if (unknown) "来源分区未知" else "已知分区", style = MaterialTheme.typography.titleSmall) }
+                        items(rows) { row ->
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selected = row.selectionKey }
+                                    .testTag("network.row.${row.selectionKey}")
+                                    .padding(vertical = 8.dp),
+                            ) {
+                                Text("${row.method}  ${row.statusCode ?: row.failureStage?.name ?: "失败"}  ${row.durationMillis} ms")
+                                Text(row.url)
+                                listOfNotNull(row.environmentId, row.partitionKey, row.mockRuleName?.let { "Mock · $it" })
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.let { Text(it.joinToString(" · ")) }
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }
-            if (record != null) key(record.selectionKey) {
-                NetworkDetails(record, Modifier.weight(1f)) { selected = null }
+            if (record != null) {
+                key(record.selectionKey) {
+                    NetworkDetails(record, Modifier.weight(1f)) { selected = null }
+                }
             }
         }
     }
@@ -129,18 +163,30 @@ private fun NetworkLimits(store: PersistentNetworkStore) {
     LimitField("记录条数", "count", rows) { rows = it }
     LimitField("单段正文字节数（$MIN_BODY_LIMIT_BYTES–$MAX_BODY_LIMIT_BYTES）", "body", segment) { segment = it }
     LimitField("磁盘字节数（至少 128）", "disk", space) { space = it }
-    val valid = (rows.toIntOrNull() ?: 0) > 0 && (segment.toIntOrNull() ?: 0) in MIN_BODY_LIMIT_BYTES..MAX_BODY_LIMIT_BYTES &&
-        (space.toLongOrNull() ?: 0L) >= 128
-    TextButton({ store.setLimits(rows.toInt(), segment.toInt(), space.toLong()) }, Modifier.testTag("network.apply"), enabled = valid) { Text("保存限额") }
+    val valid =
+        (rows.toIntOrNull() ?: 0) > 0 && (segment.toIntOrNull() ?: 0) in MIN_BODY_LIMIT_BYTES..MAX_BODY_LIMIT_BYTES &&
+            (space.toLongOrNull() ?: 0L) >= 128
+    TextButton({
+        store.setLimits(rows.toInt(), segment.toInt(), space.toLong())
+    }, Modifier.testTag("network.apply"), enabled = valid) { Text("保存限额") }
 }
 
 @Composable
-private fun LimitField(label: String, id: String, value: String, change: (String) -> Unit) {
+private fun LimitField(
+    label: String,
+    id: String,
+    value: String,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(value, change, Modifier.fillMaxWidth().testTag("network.limit.$id"), label = { Text(label) }, singleLine = true)
 }
 
 @Composable
-private fun NetworkDetails(record: NetworkRecord, modifier: Modifier, close: () -> Unit) {
+private fun NetworkDetails(
+    record: NetworkRecord,
+    modifier: Modifier,
+    close: () -> Unit,
+) {
     val context = LocalContext.current
     val open = remember { mutableStateMapOf<String, Boolean>() }
     val request = parsedBody(record.requestBody, open["request"] == true)
@@ -156,7 +202,10 @@ private fun NetworkDetails(record: NetworkRecord, modifier: Modifier, close: () 
             record.failureStage?.let { Text("失败阶段 · ${it.name}") }
             record.errorMessage?.let { Text(it) }
             TextButton({
-                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("cURL", buildRedactedCurl(record)))
+                context
+                    .getSystemService(
+                        ClipboardManager::class.java,
+                    )?.setPrimaryClip(ClipData.newPlainText("cURL", buildRedactedCurl(record)))
             }, Modifier.testTag("network.curl")) { Text("复制脱敏 cURL") }
         }
         for ((label, headers) in listOf("请求头" to record.requestHeaders, "响应头" to record.responseHeaders)) {
@@ -174,12 +223,27 @@ private fun NetworkDetails(record: NetworkRecord, modifier: Modifier, close: () 
 }
 
 @Composable
-private fun parsedBody(raw: String?, expanded: Boolean): JsonElement? {
+private fun parsedBody(
+    raw: String?,
+    expanded: Boolean,
+): JsonElement? {
     val parsed by produceState<JsonElement?>(null, raw, expanded) {
-        value = if (raw == null || !expanded) null else withContext(Dispatchers.Default) {
-            if (raw.trimStart().firstOrNull() !in listOf('{', '[')) JsonPrimitive(raw)
-            else try { Json.parseToJsonElement(raw) } catch (_: SerializationException) { JsonPrimitive(raw) }
-        }
+        value =
+            if (raw == null || !expanded) {
+                null
+            } else {
+                withContext(Dispatchers.Default) {
+                    if (raw.trimStart().firstOrNull() !in listOf('{', '[')) {
+                        JsonPrimitive(raw)
+                    } else {
+                        try {
+                            Json.parseToJsonElement(raw)
+                        } catch (_: SerializationException) {
+                            JsonPrimitive(raw)
+                        }
+                    }
+                }
+            }
     }
     return parsed
 }
@@ -194,7 +258,15 @@ private fun LazyListScope.body(
 ) {
     item {
         TextButton({ open[id] = open[id] != true }, Modifier.testTag("network.$id"), enabled = raw != null) {
-            Text(label + when { raw == null -> " · 无"; truncated -> " · 已截断"; open[id] == true -> " · 收起"; else -> " · 展开" })
+            Text(
+                label +
+                    when {
+                        raw == null -> " · 无"
+                        truncated -> " · 已截断"
+                        open[id] == true -> " · 收起"
+                        else -> " · 展开"
+                    },
+            )
         }
     }
     if (raw == null || open[id] != true) return
@@ -205,12 +277,18 @@ private fun LazyListScope.body(
     }
 }
 
-private fun LazyListScope.nodes(node: JsonElement, path: String, depth: Int, open: MutableMap<String, Boolean>) {
-    val children = when (node) {
-        is JsonObject -> node.entries.map { it.key to it.value }
-        is JsonArray -> node.mapIndexed { index, value -> "[$index]" to value }
-        else -> return
-    }
+private fun LazyListScope.nodes(
+    node: JsonElement,
+    path: String,
+    depth: Int,
+    open: MutableMap<String, Boolean>,
+) {
+    val children =
+        when (node) {
+            is JsonObject -> node.entries.map { it.key to it.value }
+            is JsonArray -> node.mapIndexed { index, value -> "[$index]" to value }
+            else -> return
+        }
     if (children.isEmpty()) item { Text(node.toString()) }
     children.forEachIndexed { index, (label, value) ->
         val id = "$path/$index"
@@ -220,7 +298,9 @@ private fun LazyListScope.nodes(node: JsonElement, path: String, depth: Int, ope
             if (container) {
                 val size = if (value is JsonObject) value.size else (value as JsonArray).size
                 TextButton({ open[id] = open[id] != true }, indent.testTag("network.node.$id")) { Text("$label ($size)") }
-            } else Text("$label: $value", indent)
+            } else {
+                Text("$label: $value", indent)
+            }
         }
         if (container && open[id] == true) nodes(value, id, depth + 1, open)
     }

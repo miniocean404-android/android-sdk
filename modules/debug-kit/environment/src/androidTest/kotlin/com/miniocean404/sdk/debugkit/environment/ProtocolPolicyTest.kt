@@ -46,8 +46,25 @@ class ProtocolPolicyTest {
                 restored.resolve(presets, "test-device") { _, target ->
                     ServiceBinding(target, target, allowCleartext = !target.url.isHttps)
                 }
-            assertEquals("http://loopback.example/v1/%2F?q=%2B", snapshot.service("api").target.url.toString())
-            assertEquals(80, snapshot.service("api").target.url.port)
-            assertEquals("https://files.example:80/v2/", snapshot.service("files").target.url.toString())
+            assertEquals(
+                "http://loopback.example/v1/%2F?q=%2B",
+                snapshot
+                    .service("api")
+                    .target.url
+                    .toString(),
+            )
+            assertEquals(
+                80,
+                snapshot
+                    .service("api")
+                    .target.url.port,
+            )
+            assertEquals(
+                "https://files.example:80/v2/",
+                snapshot
+                    .service("files")
+                    .target.url
+                    .toString(),
+            )
         }
 }

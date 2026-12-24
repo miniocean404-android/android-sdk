@@ -54,9 +54,10 @@ private data class LogOptions(
     val tag: String = "",
     val keyword: String = "",
 ) {
-    val valid: Boolean get() = (limit.isEmpty() || (limit.toIntOrNull() ?: 0) > 0) &&
-        (seconds.toIntOrNull() ?: 0) > 0 && (interval.toIntOrNull() ?: 0) > 0 &&
-        level in listOf("", "V", "D", "I", "W", "E", "F", "A")
+    val valid: Boolean get() =
+        (limit.isEmpty() || (limit.toIntOrNull() ?: 0) > 0) &&
+            (seconds.toIntOrNull() ?: 0) > 0 && (interval.toIntOrNull() ?: 0) > 0 &&
+            level in listOf("", "V", "D", "I", "W", "E", "F", "A")
 }
 
 private val sensitive = Regex("""(?i)authorization|bearer\s|cookie|token|password|secret|api[-_]?key""")
@@ -87,9 +88,17 @@ internal fun LogcatTool(serials: Set<String>) {
         val options = applied ?: return@LaunchedEffect
         lifecycle?.repeatOnLifecycle(Lifecycle.State.STARTED) {
             do {
-                result = lock.withLock {
-                    readProcessLogs(options.limit.toIntOrNull(), options.seconds.toInt(), options.level, options.tag, options.keyword, serials)
-                }
+                result =
+                    lock.withLock {
+                        readProcessLogs(
+                            options.limit.toIntOrNull(),
+                            options.seconds.toInt(),
+                            options.level,
+                            options.tag,
+                            options.keyword,
+                            serials,
+                        )
+                    }
                 if (options.auto) delay(options.interval.toLong() * 1000)
             } while (options.auto)
         }
@@ -131,13 +140,18 @@ internal fun LogcatTool(serials: Set<String>) {
                 }
                 Row {
                     TextButton({
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Logcat", rows.joinToString("\n")))
+                        context
+                            .getSystemService(
+                                ClipboardManager::class.java,
+                            )?.setPrimaryClip(ClipData.newPlainText("Logcat", rows.joinToString("\n")))
                     }, Modifier.testTag("logcat.copy"), enabled = rows.isNotEmpty()) { Text("复制本页") }
                     TextButton({
                         val body = rows.joinToString("\n")
                         if (sensitive.containsMatchIn(body) || serials.any { it.isNotEmpty() && it in body }) {
                             error = "本页含疑似敏感信息，无法分享"
-                        } else sharing = body
+                        } else {
+                            sharing = body
+                        }
                     }, Modifier.testTag("logcat.share"), enabled = rows.isNotEmpty()) { Text("分享本页") }
                 }
             }
@@ -145,7 +159,9 @@ internal fun LogcatTool(serials: Set<String>) {
         }
     }
     sharing?.let { body ->
-        AlertDialog(onDismissRequest = { sharing = null }, title = { Text("确认分享本页日志？") },
+        AlertDialog(
+            onDismissRequest = { sharing = null },
+            title = { Text("确认分享本页日志？") },
             text = { Text("请确认本页没有个人信息或凭证。") },
             confirmButton = {
                 TextButton({
@@ -153,11 +169,18 @@ internal fun LogcatTool(serials: Set<String>) {
                     context.startActivity(Intent.createChooser(intent, "分享日志").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     sharing = null
                 }, Modifier.testTag("logcat.confirm")) { Text("分享") }
-            }, dismissButton = { TextButton({ sharing = null }, Modifier.testTag("logcat.cancel")) { Text("取消") } })
+            },
+            dismissButton = { TextButton({ sharing = null }, Modifier.testTag("logcat.cancel")) { Text("取消") } },
+        )
     }
 }
 
 @Composable
-private fun Field(label: String, value: String, id: String, change: (String) -> Unit) {
+private fun Field(
+    label: String,
+    value: String,
+    id: String,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(value, change, Modifier.fillMaxWidth().testTag("logcat.$id"), label = { Text(label) }, singleLine = true)
 }

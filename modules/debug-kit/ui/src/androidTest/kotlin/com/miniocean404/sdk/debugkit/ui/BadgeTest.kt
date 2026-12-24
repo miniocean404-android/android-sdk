@@ -51,7 +51,12 @@ class BadgeTest {
         val point = requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5_000)).visibleCenter
         lateinit var dialog: AlertDialog
         compose.activityRule.scenario.onActivity { activity ->
-            dialog = AlertDialog.Builder(activity).setMessage("业务弹窗").setCancelable(false).show()
+            dialog =
+                AlertDialog
+                    .Builder(activity)
+                    .setMessage("业务弹窗")
+                    .setCancelable(false)
+                    .show()
         }
         device.waitForIdle()
         device.click(point.x, point.y)

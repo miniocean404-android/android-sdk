@@ -25,20 +25,24 @@ internal object RestartRelay {
 
     fun action(context: Context): String = "${context.packageName}.debugkit.RESTART_CHANGED"
 
-    fun notifyChanged(context: Context, operationId: String) {
+    fun notifyChanged(
+        context: Context,
+        operationId: String,
+    ) {
         context.sendBroadcast(Intent(action(context)).setPackage(context.packageName).putExtra(ID, operationId))
     }
 
-    suspend fun launcher(context: Context): Intent = withContext(Dispatchers.IO) {
-        val manager = context.packageManager
-        val launch = checkNotNull(manager.getLaunchIntentForPackage(context.packageName)) { "找不到应用启动入口" }
-        val entry = checkNotNull(launch.component) { "应用启动入口必须是显式组件" }
-        val info = manager.getActivityInfo(entry, 0)
-        check(entry.packageName == context.packageName && info.processName == context.applicationInfo.processName) {
-            "应用启动入口必须位于宿主主进程"
+    suspend fun launcher(context: Context): Intent =
+        withContext(Dispatchers.IO) {
+            val manager = context.packageManager
+            val launch = checkNotNull(manager.getLaunchIntentForPackage(context.packageName)) { "找不到应用启动入口" }
+            val entry = checkNotNull(launch.component) { "应用启动入口必须是显式组件" }
+            val info = manager.getActivityInfo(entry, 0)
+            check(entry.packageName == context.packageName && info.processName == context.applicationInfo.processName) {
+                "应用启动入口必须位于宿主主进程"
+            }
+            launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
-        launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-    }
 
     suspend fun validate(activity: Activity) {
         launcher(activity)
@@ -54,24 +58,35 @@ internal object RestartRelay {
         withContext(Dispatchers.Main.immediate) { requireForeground(activity) }
     }
 
-    suspend fun awaitReady(activity: Activity, operationId: String) {
+    suspend fun awaitReady(
+        activity: Activity,
+        operationId: String,
+    ) {
         validate(activity)
         withContext(Dispatchers.Main.immediate) {
             requireForeground(activity)
             val ready = CompletableDeferred<Unit>()
-            val reply = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-                override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
-                    if (resultData?.getString(ID) != operationId) return
-                    if (resultCode == Activity.RESULT_OK) ready.complete(Unit)
-                    else ready.completeExceptionally(IllegalStateException(resultData.getString(ERROR) ?: "重启交接取消"))
+            val reply =
+                object : ResultReceiver(Handler(Looper.getMainLooper())) {
+                    override fun onReceiveResult(
+                        resultCode: Int,
+                        resultData: Bundle?,
+                    ) {
+                        if (resultData?.getString(ID) != operationId) return
+                        if (resultCode == Activity.RESULT_OK) {
+                            ready.complete(Unit)
+                        } else {
+                            ready.completeExceptionally(IllegalStateException(resultData.getString(ERROR) ?: "重启交接取消"))
+                        }
+                    }
                 }
-            }
-            val extras = Bundle().apply {
-                putString(ID, operationId)
-                putInt(TASK, activity.taskId)
-                putBinder(TOKEN, processToken)
-                putParcelable(REPLY, reply)
-            }
+            val extras =
+                Bundle().apply {
+                    putString(ID, operationId)
+                    putInt(TASK, activity.taskId)
+                    putBinder(TOKEN, processToken)
+                    putParcelable(REPLY, reply)
+                }
             activity.startActivity(Intent(activity, RestartRelayActivity::class.java).putExtras(extras))
             check(withTimeoutOrNull(TIMEOUT) { ready.await() } != null) { "中转握手超时，请重试" }
         }

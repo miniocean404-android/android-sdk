@@ -13,11 +13,20 @@ debugKitCapture {
 
 android {
     namespace = "com.miniocean404.sdkdemo.asmokhttp"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.compileSdk
+            .get()
+            .toInt()
     defaultConfig {
         applicationId = "com.miniocean404.sdkdemo.asmokhttp"
-        minSdk = libs.versions.minSdk.get().toInt()
-        targetSdk = libs.versions.targetSdk.get().toInt()
+        minSdk =
+            libs.versions.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.targetSdk
+                .get()
+                .toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -35,7 +44,10 @@ android {
         }
     }
     listOf("debug", "qa").forEach { name ->
-        sourceSets.getByName(name).kotlin.directories.add("src/diagnostic/kotlin")
+        sourceSets
+            .getByName(name)
+            .kotlin.directories
+            .add("src/diagnostic/kotlin")
         sourceSets.getByName(name).manifest.srcFile("src/diagnostic/AndroidManifest.xml")
         sourceSets.getByName(name).res.srcDir("src/diagnostic/res")
     }
@@ -43,7 +55,11 @@ android {
 }
 
 kotlin {
-    jvmToolchain(libs.versions.java.get().toInt())
+    jvmToolchain(
+        libs.versions.java
+            .get()
+            .toInt(),
+    )
     compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 }
 
@@ -51,8 +67,6 @@ val sdkVersion = providers.gradleProperty("sdkVersion").getOrElse("0.1.0-SNAPSHO
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.0")
-    debugImplementation("androidx.concurrent:concurrent-futures:1.2.0")
-    add("qaImplementation", "androidx.concurrent:concurrent-futures:1.2.0")
     debugImplementation("com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")
     add("qaImplementation", "com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")
     coreLibraryDesugaring(libs.desugar.jdk.libs)

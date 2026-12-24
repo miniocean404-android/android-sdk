@@ -62,23 +62,39 @@ public class DebugSession(
             unreadableJournal = true
             val previous = journal.read()
             unreadableJournal = false
-            val record = when (previous?.phase) {
-                null -> initializeDefaults()
-                RestartPhase.PREPARED -> journal.commit { checkNotNull(it).cancel(previous.operationId) }
-                RestartPhase.PENDING -> journal.advance(previous.operationId, RestartPhase.APPLYING)
-                RestartPhase.APPLIED -> previous
-                else -> {
-                    stage = previous.phase.name + if (previous.cleanup) "，清理结果未确认，请核对报告" else ""
-                    error("上次操作未完成")
+            val record =
+                when (previous?.phase) {
+                    null -> {
+                        initializeDefaults()
+                    }
+
+                    RestartPhase.PREPARED -> {
+                        journal.commit { checkNotNull(it).cancel(previous.operationId) }
+                    }
+
+                    RestartPhase.PENDING -> {
+                        journal.advance(previous.operationId, RestartPhase.APPLYING)
+                    }
+
+                    RestartPhase.APPLIED -> {
+                        previous
+                    }
+
+                    else -> {
+                        stage = previous.phase.name + if (previous.cleanup) "，清理结果未确认，请核对报告" else ""
+                        error("上次操作未完成")
+                    }
                 }
-            }
             stage = "校验配置"
             val original = store.read(record.targetVersion)
             val migrated = original.migrate(presets)
             val selected = if (migrated.enabled) migrated.environmentId else presets.defaultEnvironmentId
-            val candidate = if (migrated.disableMockOnColdStart && migrated.mockEnabled[selected] == true) {
-                migrated.copy(mockEnabled = migrated.mockEnabled + (selected to false))
-            } else migrated
+            val candidate =
+                if (migrated.disableMockOnColdStart && migrated.mockEnabled[selected] == true) {
+                    migrated.copy(mockEnabled = migrated.mockEnabled + (selected to false))
+                } else {
+                    migrated
+                }
             val snapshot = preview(candidate)
             val target = if (candidate == original) record.targetVersion else save(candidate)
             stage = "打开目标分区"
@@ -87,9 +103,12 @@ public class DebugSession(
             if (record.phase == RestartPhase.APPLYING || target != record.targetVersion || record.diagnostic != null) {
                 journal.commit {
                     check(it == record)
-                    val applied = if (record.phase == RestartPhase.APPLYING) {
-                        record.advance(record.operationId, RestartPhase.APPLIED)
-                    } else record
+                    val applied =
+                        if (record.phase == RestartPhase.APPLYING) {
+                            record.advance(record.operationId, RestartPhase.APPLIED)
+                        } else {
+                            record
+                        }
                     applied.copy(targetVersion = target, diagnostic = null)
                 }
             }
@@ -111,14 +130,20 @@ public class DebugSession(
         val initial = presets.defaults()
         preview(initial)
         val first = save(initial)
-        return journal.commit {
-            check(it == null)
-            RestartRecord(newId(), first, first, RestartPhase.APPLIED)
-        }.also { initialSavePending = false }
+        return journal
+            .commit {
+                check(it == null)
+                RestartRecord(newId(), first, first, RestartPhase.APPLIED)
+            }.also { initialSavePending = false }
     }
 
     private suspend fun save(candidate: DebugEnvironmentConfig): Long {
-        val next = UUID.randomUUID().mostSignificantBits.and(Long.MAX_VALUE).coerceAtLeast(1)
+        val next =
+            UUID
+                .randomUUID()
+                .mostSignificantBits
+                .and(Long.MAX_VALUE)
+                .coerceAtLeast(1)
         store.save(next, candidate)
         return next
     }
@@ -152,17 +177,23 @@ public class DebugSession(
         }
     }
 
-    public fun recover(activity: Activity, usePrevious: Boolean) {
+    public fun recover(
+        activity: Activity,
+        usePrevious: Boolean,
+    ) {
         submit {
             check(problem.value != null)
             val restore = unreadableJournal && usePrevious
-            val state = if (restore) {
-                journal.restoreVerified { preview(store.read(it)) }.also { unreadableJournal = false }
-            } else {
-                journal.read() ?: if (initialSavePending && !usePrevious) {
-                    initializeDefaults()
-                } else error("交接记录不可用，请检查存储")
-            }
+            val state =
+                if (restore) {
+                    journal.restoreVerified { preview(store.read(it)) }.also { unreadableJournal = false }
+                } else {
+                    journal.read() ?: if (initialSavePending && !usePrevious) {
+                        initializeDefaults()
+                    } else {
+                        error("交接记录不可用，请检查存储")
+                    }
+                }
             val target = if (usePrevious && !restore) state.oldVersion else state.targetVersion
             preview(store.read(target))
             restart(activity, state.activeVersion, target, null, state)
@@ -195,10 +226,11 @@ public class DebugSession(
                 action()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                notice.value = when (e) {
-                    is IllegalStateException -> e.message
-                    else -> "提交失败（${e.javaClass.simpleName}），请检查配置和存储"
-                }
+                notice.value =
+                    when (e) {
+                        is IllegalStateException -> e.message
+                        else -> "提交失败（${e.javaClass.simpleName}），请检查配置和存储"
+                    }
             } finally {
                 lock.unlock()
             }

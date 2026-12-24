@@ -28,7 +28,10 @@ public object DebugNetwork {
     @Volatile
     public var mockInterceptor: Interceptor? = null
 
-    public fun markMock(request: Request, ruleName: String) {
+    public fun markMock(
+        request: Request,
+        ruleName: String,
+    ) {
         request.tag(ExchangeTrace::class.java)?.mockRuleName = ruleName
     }
 
@@ -61,7 +64,8 @@ public object DebugNetwork {
         return builder
     }
 
-    private val mockStage = Interceptor { chain ->
-        mockInterceptor?.intercept(chain) ?: chain.proceed(chain.request())
-    }
+    private val mockStage =
+        Interceptor { chain ->
+            mockInterceptor?.intercept(chain) ?: chain.proceed(chain.request())
+        }
 }

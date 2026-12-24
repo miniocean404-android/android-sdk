@@ -25,7 +25,11 @@ internal fun ProtocolSettings(
 ) {
     Text("协议设置", style = MaterialTheme.typography.titleMedium)
     ProtocolPicker("统一协议", "protocol.global", draft.protocol) { change(draft.copy(protocol = it)) }
-    val retained = draft.serviceProtocols.filterValues { it != ProtocolChoice.FOLLOW }.keys.sorted()
+    val retained =
+        draft.serviceProtocols
+            .filterValues { it != ProtocolChoice.FOLLOW }
+            .keys
+            .sorted()
     if (retained.isNotEmpty()) {
         Text("统一切换时保留独立协议：" + retained.joinToString("、"), Modifier.testTag("protocol.retained"))
     }

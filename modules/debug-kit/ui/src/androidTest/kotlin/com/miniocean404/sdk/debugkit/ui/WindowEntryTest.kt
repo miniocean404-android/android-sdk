@@ -1,8 +1,8 @@
 package com.miniocean404.sdk.debugkit.ui
 
 import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -18,17 +18,23 @@ class WindowEntryTest {
     fun shortcutOpensOnceAndOrdinaryKeysReachHost() {
         compose.runOnIdle {
             val received = mutableListOf<Int>()
-            val callback = object : Window.Callback by compose.activity.window.callback {
-                override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                    received += event.keyCode
-                    return true
+            val callback =
+                object : Window.Callback by compose.activity.window.callback {
+                    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                        received += event.keyCode
+                        return true
+                    }
                 }
-            }
             var opens = 0
             val entry = EntryCallback(callback, 10) { opens++ }
             entry.keys = true
-            fun key(action: Int, code: Int, repeat: Int = 0, meta: Int = 0) =
-                KeyEvent(1L, 2L, action, code, repeat, meta)
+
+            fun key(
+                action: Int,
+                code: Int,
+                repeat: Int = 0,
+                meta: Int = 0,
+            ) = KeyEvent(1L, 2L, action, code, repeat, meta)
 
             val modifiers = KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
             assertTrue(entry.dispatchKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D, meta = modifiers)))
@@ -44,27 +50,44 @@ class WindowEntryTest {
     fun threeFingerChordCancelsHostStreamOnceAndScrollPassesThrough() {
         compose.runOnIdle {
             val actions = mutableListOf<Int>()
-            val host = object : Window.Callback by compose.activity.window.callback {
-                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-                    actions += event.actionMasked
-                    return true
+            val host =
+                object : Window.Callback by compose.activity.window.callback {
+                    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                        actions += event.actionMasked
+                        return true
+                    }
                 }
-            }
             var opens = 0
             val entry = EntryCallback(host, 10) { opens++ }
             entry.fingers = true
-            fun touch(action: Int, count: Int, x: Float = 0f) {
-                val event = MotionEvent.obtain(
-                    1, 2, action, count,
-                    Array(count) { id ->
-                        MotionEvent.PointerProperties().apply {
-                            this.id = id
-                            toolType = MotionEvent.TOOL_TYPE_FINGER
-                        }
-                    },
-                    Array(count) { MotionEvent.PointerCoords().apply { this.x = x } },
-                    0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
-                )
+
+            fun touch(
+                action: Int,
+                count: Int,
+                x: Float = 0f,
+            ) {
+                val event =
+                    MotionEvent.obtain(
+                        1,
+                        2,
+                        action,
+                        count,
+                        Array(count) { id ->
+                            MotionEvent.PointerProperties().apply {
+                                this.id = id
+                                toolType = MotionEvent.TOOL_TYPE_FINGER
+                            }
+                        },
+                        Array(count) { MotionEvent.PointerCoords().apply { this.x = x } },
+                        0,
+                        0,
+                        1f,
+                        1f,
+                        0,
+                        0,
+                        InputDevice.SOURCE_TOUCHSCREEN,
+                        0,
+                    )
                 try {
                     assertTrue(entry.dispatchTouchEvent(event))
                 } finally {
@@ -85,7 +108,10 @@ class WindowEntryTest {
             touch(MotionEvent.ACTION_MOVE, 1, 40f)
             touch(second, 2, 40f)
             touch(third, 3, 40f)
-            assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_DOWN), actions)
+            assertEquals(
+                listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_DOWN),
+                actions,
+            )
             assertEquals(1, opens)
         }
     }

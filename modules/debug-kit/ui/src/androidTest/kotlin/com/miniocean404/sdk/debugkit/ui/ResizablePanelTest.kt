@@ -71,12 +71,17 @@ class ResizablePanelTest {
                 button = Button(activity)
                 button.id = View.generateViewId()
                 button.setOnClickListener { clicks++ }
-                activity.setContentView(FrameLayout(activity).apply {
-                    val size = (48 * resources.displayMetrics.density).toInt()
-                    addView(button, FrameLayout.LayoutParams(size * 2, size, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                        topMargin = size
-                    })
-                })
+                activity.setContentView(
+                    FrameLayout(activity).apply {
+                        val size = (48 * resources.displayMetrics.density).toInt()
+                        addView(
+                            button,
+                            FrameLayout.LayoutParams(size * 2, size, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                                topMargin = size
+                            },
+                        )
+                    },
+                )
                 PanelWindowState.save(PanelPreference())
                 DebugKitPanel.container = { ResizablePanel({ false }) { PanelSettings() } }
                 DebugKitPanel.open()

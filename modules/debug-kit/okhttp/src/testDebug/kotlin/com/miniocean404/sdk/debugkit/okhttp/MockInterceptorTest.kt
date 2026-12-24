@@ -15,8 +15,8 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -42,18 +42,29 @@ class MockInterceptorTest {
             val source = ServiceAddress.parse("https://service.invalid/api")
             val target = ServiceAddress.parse("$base/v2")
             val env = EnvironmentSnapshot("dev", mapOf("api" to ServiceBinding(source, target, allowCleartext = true)), "device")
-            val rule = MockRule("one", "local reply", "dev", MockPattern("GET"), MockPattern("127.0.", MockMatch.PREFIX),
-                MockPattern("/v2/items/[0-9]+", MockMatch.REGEX), status = 201, headers = listOf(MockHeader("X-Source", "phone")), body = "offline")
+            val rule =
+                MockRule(
+                    "one",
+                    "local reply",
+                    "dev",
+                    MockPattern("GET"),
+                    MockPattern("127.0.", MockMatch.PREFIX),
+                    MockPattern("/v2/items/[0-9]+", MockMatch.REGEX),
+                    status = 201,
+                    headers = listOf(MockHeader("X-Source", "phone")),
+                    body = "offline",
+                )
             val rules = MutableStateFlow(listOf(rule))
             val interceptor = MockInterceptor(rules, { "dev" }, { true })
             val refreshClient = OkHttpClient()
             var tokenExpiresAt: Long? = null
-            val auth = Interceptor { chain ->
-                if ((tokenExpiresAt ?: 0L) <= System.currentTimeMillis()) {
-                    refreshClient.newCall(Request.Builder().url("$base/refresh").build()).execute().close()
+            val auth =
+                Interceptor { chain ->
+                    if ((tokenExpiresAt ?: 0L) <= System.currentTimeMillis()) {
+                        refreshClient.newCall(Request.Builder().url("$base/refresh").build()).execute().close()
+                    }
+                    chain.proceed(chain.request())
                 }
-                chain.proceed(chain.request())
-            }
             DebugNetwork.mockInterceptor = interceptor
             ManagedNetworkFactory(env, permitsCleartext = { true }, afterRouting = listOf(auth)).use { factory ->
                 val client = factory.create()
@@ -66,12 +77,31 @@ class MockInterceptorTest {
                         assertEquals("phone", it.header("X-Source"))
                         assertEquals("offline", it.body.string())
                     }
-                    assertEquals("local reply", store.records.value.first().mockRuleName)
-                    assertEquals(201, store.records.value.first().statusCode)
+                    assertEquals(
+                        "local reply",
+                        store.records.value
+                            .first()
+                            .mockRuleName,
+                    )
+                    assertEquals(
+                        201,
+                        store.records.value
+                            .first()
+                            .statusCode,
+                    )
                     rules.value = listOf(rule.copy(failure = MockFailure.OFFLINE))
                     assertThrows(IOException::class.java) { client.newCall(request).execute().close() }
-                    assertEquals("local reply", store.records.value.first().mockRuleName)
-                    assertNotNull(store.records.value.first().failureStage)
+                    assertEquals(
+                        "local reply",
+                        store.records.value
+                            .first()
+                            .mockRuleName,
+                    )
+                    assertNotNull(
+                        store.records.value
+                            .first()
+                            .failureStage,
+                    )
                 }
                 assertEquals(0, refresh.get())
                 assertEquals(0, business.get())

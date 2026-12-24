@@ -51,7 +51,10 @@ import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
 import com.miniocean404.sdk.debugkit.environment.DebugPanelFocus
 
 @Composable
-internal fun SystemBadgeWindow(modifier: Modifier, button: @Composable () -> Unit) {
+internal fun SystemBadgeWindow(
+    modifier: Modifier,
+    button: @Composable () -> Unit,
+) {
     var origin by remember { mutableStateOf<IntOffset?>(null) }
     Spacer(modifier.onGloballyPositioned { origin = it.positionOnScreen().round() })
     origin?.let { SystemWindow(it, WRAP_CONTENT, WRAP_CONTENT, focusable = false, content = button) }
@@ -80,21 +83,30 @@ internal fun SystemPanelWindow() {
                 val overlay = LocalView.current
                 val density = LocalDensity.current.density
                 var offset by remember { mutableStateOf<IntOffset?>(null) }
-                BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned {
-                    offset = if (host.isAttachedToWindow && host.display?.displayId == overlay.display?.displayId) {
-                        val screen = IntArray(2)
-                        host.getLocationOnScreen(screen)
-                        IntOffset(screen[0], screen[1]) - it.positionOnScreen().round()
-                    } else null
-                }) {
-                    val hinges = offset?.let { delta ->
-                        hostWindow.hinges.map { hinge ->
-                            val b = hinge.bounds
-                            fun x(v: Float) = ((v * hostDensity.density + delta.x) / density).dp
-                            fun y(v: Float) = ((v * hostDensity.density + delta.y) / density).dp
-                            hinge.copy(bounds = DpRect(x(b.left.value), y(b.top.value), x(b.right.value), y(b.bottom.value)))
-                        }
-                    }.orEmpty()
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().onGloballyPositioned {
+                        offset =
+                            if (host.isAttachedToWindow && host.display?.displayId == overlay.display?.displayId) {
+                                val screen = IntArray(2)
+                                host.getLocationOnScreen(screen)
+                                IntOffset(screen[0], screen[1]) - it.positionOnScreen().round()
+                            } else {
+                                null
+                            }
+                    },
+                ) {
+                    val hinges =
+                        offset
+                            ?.let { delta ->
+                                hostWindow.hinges.map { hinge ->
+                                    val b = hinge.bounds
+
+                                    fun x(v: Float) = ((v * hostDensity.density + delta.x) / density).dp
+
+                                    fun y(v: Float) = ((v * hostDensity.density + delta.y) / density).dp
+                                    hinge.copy(bounds = DpRect(x(b.left.value), y(b.top.value), x(b.right.value), y(b.bottom.value)))
+                                }
+                            }.orEmpty()
                     CompositionLocalProvider(
                         LocalPanelHostHeightPx provides available,
                         LocalAdaptiveWindow provides hostWindow.copy(size = classifyWindowSize(maxWidth, maxHeight), hinges = hinges),
@@ -106,47 +118,58 @@ internal fun SystemPanelWindow() {
 }
 
 @Suppress("DEPRECATION")
-internal fun systemWindowType(api: Int): Int =
-    if (api >= 26) LayoutParams.TYPE_APPLICATION_OVERLAY else LayoutParams.TYPE_PHONE
+internal fun systemWindowType(api: Int): Int = if (api >= 26) LayoutParams.TYPE_APPLICATION_OVERLAY else LayoutParams.TYPE_PHONE
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun SystemWindow(origin: IntOffset, width: Int, height: Int, focusable: Boolean, content: @Composable () -> Unit) {
+private fun SystemWindow(
+    origin: IntOffset,
+    width: Int,
+    height: Int,
+    focusable: Boolean,
+    content: @Composable () -> Unit,
+) {
     val activity = LocalDebugActivity.current
     val anchor = LocalView.current
     val composition = rememberCompositionContext()
     val currentContent by rememberUpdatedState(content)
     val type = systemWindowType(Build.VERSION.SDK_INT)
-    val context = remember(activity) {
-        if (Build.VERSION.SDK_INT >= 30) activity.createWindowContext(type, null) else activity
-    }
+    val context =
+        remember(activity) {
+            if (Build.VERSION.SDK_INT >= 30) activity.createWindowContext(type, null) else activity
+        }
     val wm = remember(context) { requireNotNull(context.getSystemService(WindowManager::class.java)) }
-    val window = remember(context, anchor, composition) {
-        OverlayRoot(context).apply {
-            setViewTreeLifecycleOwner(anchor.findViewTreeLifecycleOwner())
-            setViewTreeSavedStateRegistryOwner(anchor.findViewTreeSavedStateRegistryOwner())
-            addView(ComposeView(context).apply {
-                setParentCompositionContext(composition)
-                setContent {
-                    CompositionLocalProvider(LocalDebugActivity provides activity) {
-                        Box(Modifier.semantics { testTagsAsResourceId = true }) { currentContent() }
-                    }
-                }
-            })
+    val window =
+        remember(context, anchor, composition) {
+            OverlayRoot(context).apply {
+                setViewTreeLifecycleOwner(anchor.findViewTreeLifecycleOwner())
+                setViewTreeSavedStateRegistryOwner(anchor.findViewTreeSavedStateRegistryOwner())
+                addView(
+                    ComposeView(context).apply {
+                        setParentCompositionContext(composition)
+                        setContent {
+                            CompositionLocalProvider(LocalDebugActivity provides activity) {
+                                Box(Modifier.semantics { testTagsAsResourceId = true }) { currentContent() }
+                            }
+                        }
+                    },
+                )
+            }
         }
-    }
-    val params = remember(origin, width, height, focusable) {
-        val flags = LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            (if (focusable) 0 else LayoutParams.FLAG_NOT_FOCUSABLE) or
-            (if (width == WRAP_CONTENT) LayoutParams.FLAG_LAYOUT_NO_LIMITS else 0)
-        LayoutParams(width, height, type, flags, PixelFormat.TRANSLUCENT).apply {
-            gravity = Gravity.TOP or Gravity.LEFT
-            x = origin.x
-            y = origin.y
-            softInputMode = LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
+    val params =
+        remember(origin, width, height, focusable) {
+            val flags =
+                LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                    (if (focusable) 0 else LayoutParams.FLAG_NOT_FOCUSABLE) or
+                    (if (width == WRAP_CONTENT) LayoutParams.FLAG_LAYOUT_NO_LIMITS else 0)
+            LayoutParams(width, height, type, flags, PixelFormat.TRANSLUCENT).apply {
+                gravity = Gravity.TOP or Gravity.LEFT
+                x = origin.x
+                y = origin.y
+                softInputMode = LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                if (Build.VERSION.SDK_INT >= 30) setFitInsetsTypes(0)
+            }
         }
-    }
     DisposableEffect(window, wm) {
         var added = false
         if (Settings.canDrawOverlays(activity)) {
@@ -158,7 +181,9 @@ private fun SystemWindow(origin: IntOffset, width: Int, height: Int, focusable: 
             } catch (denied: SecurityException) {
                 SystemWindowMode.unavailable()
             }
-        } else SystemWindowMode.unavailable()
+        } else {
+            SystemWindowMode.unavailable()
+        }
         onDispose {
             if (added) wm.removeViewImmediate(window)
             (window.getChildAt(0) as ComposeView).disposeComposition()
@@ -177,15 +202,17 @@ private fun SystemWindow(origin: IntOffset, width: Int, height: Int, focusable: 
         DisposableEffect(activity, anchor, window) {
             val lifecycle = requireNotNull(anchor.findViewTreeLifecycleOwner()).lifecycle
             var registration: DebugPanelFocus? = null
-            val observer = object : DefaultLifecycleObserver {
-                override fun onResume(owner: LifecycleOwner) {
-                    registration = DebugPanelFocus.register(activity, anchor, window)
+            val observer =
+                object : DefaultLifecycleObserver {
+                    override fun onResume(owner: LifecycleOwner) {
+                        registration = DebugPanelFocus.register(activity, anchor, window)
+                    }
+
+                    override fun onPause(owner: LifecycleOwner) {
+                        registration?.close()
+                        registration = null
+                    }
                 }
-                override fun onPause(owner: LifecycleOwner) {
-                    registration?.close()
-                    registration = null
-                }
-            }
             lifecycle.addObserver(observer)
             onDispose {
                 lifecycle.removeObserver(observer)
@@ -203,7 +230,9 @@ private fun SystemWindow(origin: IntOffset, width: Int, height: Int, focusable: 
     }
 }
 
-private class OverlayRoot(context: Context) : FrameLayout(context) {
+private class OverlayRoot(
+    context: Context,
+) : FrameLayout(context) {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK && PanelWindowState.onBack != null) {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) PanelWindowState.back()

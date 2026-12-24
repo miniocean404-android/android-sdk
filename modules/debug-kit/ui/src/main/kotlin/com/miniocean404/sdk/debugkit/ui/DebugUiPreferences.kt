@@ -30,6 +30,7 @@ internal object DebugUiPreferences : UiPreferenceAccess()
 
 internal open class UiPreferenceAccess {
     private lateinit var store: DebugPreferenceStore
+
     private data class Failure(
         val message: String,
         val cause: Throwable,
@@ -61,32 +62,43 @@ internal open class UiPreferenceAccess {
             Result.failure(error)
         }
 
-    suspend fun <T> load(key: String, default: String, decode: (String) -> T, apply: (T) -> Unit) {
+    suspend fun <T> load(
+        key: String,
+        default: String,
+        decode: (String) -> T,
+        apply: (T) -> Unit,
+    ) {
         val retry: suspend () -> Unit = { load(key, default, decode, apply) }
-        val raw = access { store.read("ui.$key") }.getOrElse { error ->
-            failures[key] = Failure("无法读取调试偏好 $key，请检查存储后重试", error, retry)
-            return
-        }
-        val value = try {
-            decode(raw ?: default)
-        } catch (error: IllegalArgumentException) {
-            failures[key] = Failure("调试偏好 $key 格式无效", error, retry) reset@{
-                access {
-                    // A different writer may already have repaired this preference.
-                    store.update("ui.$key") { latest -> if (latest == raw || latest == null) default else latest }
-                }.onFailure { writeError ->
-                    failures[key] = Failure("无法恢复调试偏好 $key，请检查存储后重试", writeError, retry)
-                    return@reset
-                }
-                retry()
+        val raw =
+            access { store.read("ui.$key") }.getOrElse { error ->
+                failures[key] = Failure("无法读取调试偏好 $key，请检查存储后重试", error, retry)
+                return
             }
-            return
-        }
+        val value =
+            try {
+                decode(raw ?: default)
+            } catch (error: IllegalArgumentException) {
+                failures[key] =
+                    Failure("调试偏好 $key 格式无效", error, retry) reset@{
+                        access {
+                            // A different writer may already have repaired this preference.
+                            store.update("ui.$key") { latest -> if (latest == raw || latest == null) default else latest }
+                        }.onFailure { writeError ->
+                            failures[key] = Failure("无法恢复调试偏好 $key，请检查存储后重试", writeError, retry)
+                            return@reset
+                        }
+                        retry()
+                    }
+                return
+            }
         failures.remove(key)
         apply(value)
     }
 
-    suspend fun write(key: String, value: String): Boolean {
+    suspend fun write(
+        key: String,
+        value: String,
+    ): Boolean {
         access { store.write("ui.$key", value) }.onFailure { error ->
             failures[key] = Failure("无法保存调试偏好 $key，请检查存储后重试", error, { write(key, value) })
             return false

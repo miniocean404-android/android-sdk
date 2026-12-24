@@ -27,7 +27,9 @@ class NetworkCaptureTest {
         val serial = "DEBUG-DEVICE-413"
         val secret = "credential-915"
         val otp = "507472"
-        val json = """{"otp":$otp,"Verification_Code":"$otp","activationPin":"$otp","name":"O'Reilly","device":"$serial","nested":[{"access_token":"$secret"}]}"""
+        val json =
+            """{"otp":$otp,"Verification_Code":"$otp","activationPin":"$otp","name":"O'Reilly","device":"$serial",""" +
+                """"nested":[{"access_token":"$secret"}]}"""
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             exchange.use {
@@ -57,7 +59,8 @@ class NetworkCaptureTest {
             }
             val client = builder.build()
             val request =
-                Request.Builder()
+                Request
+                    .Builder()
                     .url("http://127.0.0.1:${server.address.port}/first/$serial?token=$secret")
                     .header("Authorization", "Bearer $secret")
                     .header("X-Business", serial)
@@ -79,7 +82,12 @@ class NetworkCaptureTest {
             assertTrue(curl.contains("O'\\''Reilly"))
             val failing = client.newBuilder().addInterceptor { throw IOException(serial) }.build()
             org.junit.Assert.assertThrows(IOException::class.java) { failing.newCall(request).execute().close() }
-            assertFalse(store.records.value.first().toString().contains(serial))
+            assertFalse(
+                store.records.value
+                    .first()
+                    .toString()
+                    .contains(serial),
+            )
             assertFalse(NetworkRedaction.url("https://user:$secret@example.test/#$secret").contains(secret))
         } finally {
             store.clear()
@@ -110,7 +118,12 @@ class NetworkCaptureTest {
                 assertEquals("abc", source.readUtf8(3))
                 org.junit.Assert.assertThrows(IOException::class.java) { source.readByte() }
             }
-            assertEquals(NetworkFailureStage.ReadBody, DebugNetwork.records.value.first().failureStage)
+            assertEquals(
+                NetworkFailureStage.ReadBody,
+                DebugNetwork.records.value
+                    .first()
+                    .failureStage,
+            )
         } finally {
             DebugNetwork.store.clear()
             server.stop(0)
@@ -143,7 +156,12 @@ class NetworkCaptureTest {
                 assertEquals("first", source.readUtf8(5))
                 org.junit.Assert.assertThrows(IOException::class.java) { source.readByte() }
             }
-            assertEquals(NetworkFailureStage.ReadBody, store.records.value.single().failureStage)
+            assertEquals(
+                NetworkFailureStage.ReadBody,
+                store.records.value
+                    .single()
+                    .failureStage,
+            )
         } finally {
             releaseBody.countDown()
             store.clear()
@@ -170,7 +188,12 @@ class NetworkCaptureTest {
                     if (cancel) call.cancel()
                     response.close()
                     response.close()
-                    assertEquals(if (cancel) NetworkFailureStage.Cancelled else null, store.records.value.single().failureStage)
+                    assertEquals(
+                        if (cancel) NetworkFailureStage.Cancelled else null,
+                        store.records.value
+                            .single()
+                            .failureStage,
+                    )
                 }
             } finally {
                 store.clear()
@@ -195,9 +218,22 @@ class NetworkCaptureTest {
                     val body =
                         object : RequestBody() {
                             override fun isOneShot() = kind == "one-shot"
+
                             override fun isDuplex() = kind == "duplex"
+
                             override fun contentLength() = if (kind == "unknown") -1L else payload.length.toLong()
-                            override fun contentType() = (if (kind == "binary") "application/octet-stream" else "application/json").toMediaType()
+
+                            override fun contentType() =
+                                (
+                                    if (kind ==
+                                        "binary"
+                                    ) {
+                                        "application/octet-stream"
+                                    } else {
+                                        "application/json"
+                                    }
+                                ).toMediaType()
+
                             override fun writeTo(sink: BufferedSink) {
                                 writes++
                                 sink.writeUtf8(payload)
@@ -205,11 +241,22 @@ class NetworkCaptureTest {
                             }
                         }
                     server.enqueue(MockResponse(body = "sent"))
-                    val request = Request.Builder().url(server.url("/$kind")).post(body).build()
+                    val request =
+                        Request
+                            .Builder()
+                            .url(server.url("/$kind"))
+                            .post(body)
+                            .build()
                     client.newCall(request).execute().use { assertEquals("sent", it.body.string()) }
                     assertEquals(payload, server.takeRequest(2, TimeUnit.SECONDS)?.body?.utf8())
                     assertEquals(kind, 1, writes)
-                    assertFalse(store.records.value.first().requestBody.orEmpty().contains(payload))
+                    assertFalse(
+                        store.records.value
+                            .first()
+                            .requestBody
+                            .orEmpty()
+                            .contains(payload),
+                    )
                 }
             } finally {
                 store.clear()
@@ -227,11 +274,12 @@ class NetworkCaptureTest {
             exchange.use {
                 val mode = it.requestURI.path.removePrefix("/")
                 if (mode == "encoded") it.responseHeaders.add("Content-Encoding", "br")
-                val mime = when (mode) {
-                    "sse" -> "text/event-stream"
-                    "media" -> "video/mp4"
-                    else -> "application/json"
-                }
+                val mime =
+                    when (mode) {
+                        "sse" -> "text/event-stream"
+                        "media" -> "video/mp4"
+                        else -> "application/json"
+                    }
                 it.responseHeaders.add("Content-Type", mime)
                 it.sendResponseHeaders(if (mode == "none") 204 else 200, if (mode == "none") -1L else 0L)
                 if (mode != "none") it.responseBody.write(payload.toByteArray())

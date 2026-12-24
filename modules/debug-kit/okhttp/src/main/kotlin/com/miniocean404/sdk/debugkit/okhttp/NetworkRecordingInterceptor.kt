@@ -63,7 +63,11 @@ public class NetworkRecordingInterceptor(
         val id = UUID.randomUUID()
         val body = SafeNetworkCapture.requestBody(request, limit)
 
-        fun finish(response: Response?, failure: NetworkFailureStage?, received: CapturedBody? = null) {
+        fun finish(
+            response: Response?,
+            failure: NetworkFailureStage?,
+            received: CapturedBody? = null,
+        ) {
             target.append(
                 NetworkRecord(
                     id = id.leastSignificantBits,
@@ -101,12 +105,13 @@ public class NetworkRecordingInterceptor(
                 finish(null, if (error is CancellationException) NetworkFailureStage.Cancelled else NetworkFailureStage.Unknown)
                 throw error
             }
-        val preview = try {
-            SafeNetworkCapture.responseBody(response, limit)
-        } catch (error: IOException) {
-            finish(response, if (chain.call().isCanceled()) NetworkFailureStage.Cancelled else NetworkFailureStage.ReadBody)
-            return response.withReadFailure(error)
-        }
+        val preview =
+            try {
+                SafeNetworkCapture.responseBody(response, limit)
+            } catch (error: IOException) {
+                finish(response, if (chain.call().isCanceled()) NetworkFailureStage.Cancelled else NetworkFailureStage.ReadBody)
+                return response.withReadFailure(error)
+            }
         if (preview.pendingRead) {
             val call = chain.call()
             return response.onBodyCompletion { failed ->
@@ -147,7 +152,10 @@ private fun Response.onBodyCompletion(record: (failed: Boolean) -> Unit): Respon
                     throw error
                 }
 
-            override fun read(sink: Buffer, byteCount: Long): Long {
+            override fun read(
+                sink: Buffer,
+                byteCount: Long,
+            ): Long {
                 val count = observe { super.read(sink, byteCount) }
                 if (count == -1L) {
                     complete(length >= 0 && received != length)
@@ -171,7 +179,10 @@ private fun Response.withReadFailure(error: IOException): Response {
     val upstream = body.source()
     val source =
         object : ForwardingSource(upstream) {
-            override fun read(sink: Buffer, byteCount: Long): Long {
+            override fun read(
+                sink: Buffer,
+                byteCount: Long,
+            ): Long {
                 if (byteCount == 0L) return 0
                 if (upstream.buffer.exhausted()) throw error
                 return upstream.buffer.read(sink, byteCount)
@@ -180,7 +191,11 @@ private fun Response.withReadFailure(error: IOException): Response {
     return newBuilder().body(source.buffer().asResponseBody(body.contentType(), body.contentLength())).build()
 }
 
-private fun failureStage(error: IOException, cancelled: Boolean, redirect: Boolean): NetworkFailureStage =
+private fun failureStage(
+    error: IOException,
+    cancelled: Boolean,
+    redirect: Boolean,
+): NetworkFailureStage =
     when {
         cancelled -> NetworkFailureStage.Cancelled
         redirect -> NetworkFailureStage.Redirect

@@ -80,7 +80,10 @@ public class DebugHandoffStore(
             check(readBackup(directory) == record) { "写入交接备份后校验失败" }
         }
 
-    private fun writeRecord(directory: File, text: String) {
+    private fun writeRecord(
+        directory: File,
+        text: String,
+    ) {
         val kv = MMKV.nameSpace(directory.path).mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
         check(kv.encode("operation", text)) { "无法保存交接记录，请检查存储空间" }
         kv.sync()

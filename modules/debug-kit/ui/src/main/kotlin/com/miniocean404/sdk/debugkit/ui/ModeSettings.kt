@@ -35,6 +35,7 @@ internal fun ModeSettings(
     val id = if (draft.enabled) draft.environmentId else presets.defaultEnvironmentId
     Text("模式 · $label · $id", Modifier.testTag("env.mode.status"), style = MaterialTheme.typography.titleMedium)
     var error by remember(draft, modes) { mutableStateOf<String?>(null) }
+
     fun choose(mode: EnvironmentMode) {
         val candidate =
             try {

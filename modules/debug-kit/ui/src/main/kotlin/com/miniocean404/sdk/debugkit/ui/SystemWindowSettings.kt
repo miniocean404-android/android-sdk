@@ -28,9 +28,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-public val LocalDebugActivity: ProvidableCompositionLocal<Activity> = staticCompositionLocalOf {
-    error("DebugKit needs a resumed host Activity")
-}
+public val LocalDebugActivity: ProvidableCompositionLocal<Activity> =
+    staticCompositionLocalOf {
+        error("DebugKit needs a resumed host Activity")
+    }
 
 internal object SystemWindowMode {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

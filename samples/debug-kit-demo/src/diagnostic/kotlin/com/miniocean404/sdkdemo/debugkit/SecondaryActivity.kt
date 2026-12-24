@@ -7,9 +7,11 @@ import androidx.activity.ComponentActivity
 class SecondaryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(TextView(this).apply {
-            id = android.R.id.text1
-            text = "Secondary process"
-        })
+        setContentView(
+            TextView(this).apply {
+                id = android.R.id.text1
+                text = "Secondary process"
+            },
+        )
     }
 }

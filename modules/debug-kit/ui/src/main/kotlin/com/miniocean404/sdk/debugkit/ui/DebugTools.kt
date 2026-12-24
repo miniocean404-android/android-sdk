@@ -36,11 +36,12 @@ internal fun DebugKit.installTools() {
             val id = session.environmentStartup.await().environmentId
             if (first && session.showCleanupReport) ToolCatalog.openCleanupReport()
             first = false
-            val mode = when (modes.actual(session.presets, config)) {
-                EnvironmentMode.TEST -> "测试"
-                EnvironmentMode.PRODUCTION -> "正式"
-                EnvironmentMode.CUSTOM -> "自定义"
-            }
+            val mode =
+                when (modes.actual(session.presets, config)) {
+                    EnvironmentMode.TEST -> "测试"
+                    EnvironmentMode.PRODUCTION -> "正式"
+                    EnvironmentMode.CUSTOM -> "自定义"
+                }
             val count = rules.activeCount(id, config.mockEnabled[id] == true)
             DebugKitPanel.badgeText = NetworkRedaction.text("$mode · $id · Mock $count")
         }
@@ -53,7 +54,11 @@ internal fun DebugKit.installTools() {
             mode = { draft, change -> ModeSettings(session, modes, draft, change) },
             serial = { draft, change -> SerialSettings(serial, draft, change) },
             protocol = { draft, change ->
-                if (session.presets.environments.getValue(session.presets.defaultEnvironmentId).services.isEmpty()) {
+                if (session.presets.environments
+                        .getValue(session.presets.defaultEnvironmentId)
+                        .services
+                        .isEmpty()
+                ) {
                     Text("宿主没有登记受管服务，无法切换协议或签名")
                 } else {
                     ProtocolSettings(session, draft, change)
@@ -65,7 +70,10 @@ internal fun DebugKit.installTools() {
 }
 
 @Composable
-internal fun Recovery(session: DebugSession, reason: String) {
+internal fun Recovery(
+    session: DebugSession,
+    reason: String,
+) {
     val activity = LocalDebugActivity.current
     val history = (activity.application as? DebugKitOwner)?.debugKit?.history
     val scope = rememberCoroutineScope()
@@ -79,7 +87,10 @@ internal fun Recovery(session: DebugSession, reason: String) {
                 Text("启动恢复")
                 Text(reason)
                 if (history != null && history.legacyImportFailed) {
-                    history.diagnostic.collectAsState().value?.let { Text(it) }
+                    history.diagnostic
+                        .collectAsState()
+                        .value
+                        ?.let { Text(it) }
                     if (!history.hasIsolatedHistory.collectAsState().value) {
                         Text("旧抓包记录未能导入。可保留原件并在启动后通过抓包工具重试。")
                         Button({

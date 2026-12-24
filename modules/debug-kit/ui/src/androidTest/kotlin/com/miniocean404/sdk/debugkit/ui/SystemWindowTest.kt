@@ -8,8 +8,8 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -40,9 +40,10 @@ class SystemWindowTest {
         val previousMode = device.executeShellCommand("appops get $pkg SYSTEM_ALERT_WINDOW")
         // A UID override is separate from the package override changed below.
         val packageLine = previousMode.lineSequence().map(String::trim).firstOrNull { it.startsWith("SYSTEM_ALERT_WINDOW:") }
-        val mode = packageLine?.let {
-            requireNotNull(Regex("^SYSTEM_ALERT_WINDOW: (allow|deny|ignore|default|foreground)\\b").find(it)).groupValues[1]
-        } ?: "default"
+        val mode =
+            packageLine?.let {
+                requireNotNull(Regex("^SYSTEM_ALERT_WINDOW: (allow|deny|ignore|default|foreground)\\b").find(it)).groupValues[1]
+            } ?: "default"
         compose.waitUntil(5000) { SystemWindowMode.ready && PanelWindowState.preference != null }
         val oldPreference = requireNotNull(PanelWindowState.preference)
         val oldContainer = DebugKitPanel.container
@@ -58,16 +59,22 @@ class SystemWindowTest {
                 DebugKitPanel.container = { ResizablePanel({ false }) { SystemWindowSettings() } }
                 PanelWindowState.save(PanelPreference(half = true))
                 SystemWindowMode.request(activity)
-                dialog = Dialog(activity).apply {
-                    setContentView(FrameLayout(activity).apply {
-                        addView(Button(activity).apply {
-                            contentDescription = "systemWindow.businessAction"
-                            setOnClickListener { clicks++ }
-                        }, FrameLayout.LayoutParams(180, 100, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-                    })
-                    show()
-                    requireNotNull(window).setLayout(MATCH_PARENT, MATCH_PARENT)
-                }
+                dialog =
+                    Dialog(activity).apply {
+                        setContentView(
+                            FrameLayout(activity).apply {
+                                addView(
+                                    Button(activity).apply {
+                                        contentDescription = "systemWindow.businessAction"
+                                        setOnClickListener { clicks++ }
+                                    },
+                                    FrameLayout.LayoutParams(180, 100, Gravity.TOP or Gravity.CENTER_HORIZONTAL),
+                                )
+                            },
+                        )
+                        show()
+                        requireNotNull(window).setLayout(MATCH_PARENT, MATCH_PARENT)
+                    }
             }
             requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5000)).click()
             assertTrue(device.wait(Until.hasObject(By.res("debugkit.panel.handle")), 5000))
