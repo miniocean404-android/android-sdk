@@ -75,8 +75,6 @@ internal object SafeNetworkCapture {
                 return tooLarge()
             }
             decode(bytes, type, limitBytes)
-        } catch (_: IOException) {
-            CapturedBody("[omitted: unreadable response]")
         } catch (_: RuntimeException) {
             CapturedBody("[omitted: unreadable response]")
         }
