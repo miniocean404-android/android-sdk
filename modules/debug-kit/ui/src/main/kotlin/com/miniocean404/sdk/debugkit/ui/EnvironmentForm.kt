@@ -14,6 +14,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.EnvironmentDefinition
 import com.miniocean404.sdk.debugkit.environment.EnvironmentPresets
@@ -26,9 +28,13 @@ internal fun EnvironmentForm(
     config: DebugEnvironmentConfig,
     definition: EnvironmentDefinition,
     presets: EnvironmentPresets,
+    redact: (String) -> String,
     onBack: () -> Unit,
     onSave: (DebugEnvironmentConfig) -> Unit,
 ) {
+    fun maskSensitiveInput(value: String): VisualTransformation =
+        if (redact(value) == value) VisualTransformation.None else PasswordVisualTransformation()
+
     val override = kind == "override"
     val adding = kind == "add"
     var id by rememberSaveable { mutableStateOf(if (adding) "" else config.environmentId) }
@@ -63,6 +69,7 @@ internal fun EnvironmentForm(
             { id = it },
             Modifier.fillMaxWidth().testTag("env.id"),
             label = { Text("稳定环境 ID") },
+            visualTransformation = maskSensitiveInput(id),
             singleLine = true,
         )
     }
@@ -72,6 +79,7 @@ internal fun EnvironmentForm(
             { name = it },
             Modifier.fillMaxWidth().testTag("env.name"),
             label = { Text("显示名称") },
+            visualTransformation = maskSensitiveInput(name),
             singleLine = true,
         )
     }
@@ -79,12 +87,13 @@ internal fun EnvironmentForm(
         OutlinedTextField(
             input.value,
             { input.value = it },
-            Modifier.fillMaxWidth().testTag("env.address." + service),
-            label = { Text(service + " 地址") },
+            Modifier.fillMaxWidth().testTag("env.address." + redact(service)),
+            label = { Text(redact(service) + " 地址") },
+            visualTransformation = maskSensitiveInput(input.value),
             singleLine = true,
         )
     }
-    error?.let { Text(it, Modifier.testTag("env.formError"), color = MaterialTheme.colorScheme.error) }
+    error?.let { Text(redact(it), Modifier.testTag("env.formError"), color = MaterialTheme.colorScheme.error) }
     Button({
         val stableId = id.trim()
         val addresses = fields.mapValues { it.value.value.trim() }
