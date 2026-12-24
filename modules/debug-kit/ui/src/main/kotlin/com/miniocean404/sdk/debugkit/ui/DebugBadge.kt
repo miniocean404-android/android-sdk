@@ -124,7 +124,7 @@ internal fun FloatingBadge(system: Boolean = false) {
     val value = BadgeState.preference ?: return
     if (!value.enabled || BadgeState.temporarilyHidden) return
     HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().testTag("debugkit.badge.area")) {
             var size by remember { mutableStateOf(IntSize.Zero) }
             val maxX = (constraints.maxWidth - size.width).coerceAtLeast(0).toFloat()
             val maxY = (constraints.maxHeight - size.height).coerceAtLeast(0).toFloat()
@@ -132,10 +132,15 @@ internal fun FloatingBadge(system: Boolean = false) {
             val docked = Offset(if (value.right) maxX + overhang else -overhang, value.heightFraction * maxY)
             var dragged by remember(maxX, maxY) { mutableStateOf<Offset?>(null) }
             val position = dragged ?: docked
+            // Decor can align the measured child on its first frame; the system window uses an absolute origin.
+            val alignRight = !system && value.right
             val placement =
                 Modifier
-                    .align(AbsoluteAlignment.TopLeft)
-                    .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
+                    .align(if (alignRight) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft)
+                    .absoluteOffset {
+                        val x = if (alignRight) position.x - maxX else position.x
+                        IntOffset(x.roundToInt(), position.y.roundToInt())
+                    }
             val button: @Composable () -> Unit = {
                 Button(
                     onClick = DebugKitPanel::open,

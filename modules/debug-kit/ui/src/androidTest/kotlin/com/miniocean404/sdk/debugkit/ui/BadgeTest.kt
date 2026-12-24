@@ -1,6 +1,12 @@
 package com.miniocean404.sdk.debugkit.ui
 
-import android.app.AlertDialog
+import android.app.Dialog
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -9,9 +15,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,11 +32,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class BadgeTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val previousContent = DebugKitPanel.content
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Before
     fun openSettingsDirectly() {
@@ -45,60 +54,122 @@ class BadgeTest {
         }
     }
 
-    @Test
-    fun separateModalDialogKeepsTouchAboveDecorBadge() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val point = requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5_000)).visibleCenter
-        lateinit var dialog: AlertDialog
-        compose.activityRule.scenario.onActivity { activity ->
-            dialog =
-                AlertDialog
-                    .Builder(activity)
-                    .setMessage("业务弹窗")
-                    .setCancelable(false)
-                    .show()
+    private fun bounds(tag: String): Rect {
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().singleOrNull()?.boundsInWindow?.isEmpty == false
         }
-        device.waitForIdle()
-        device.click(point.x, point.y)
-        device.waitForIdle()
-        compose.activityRule.scenario.onActivity {
-            check(dialog.isShowing && !DebugKitPanel.isOpen)
-            dialog.dismiss()
-        }
-        compose.onNodeWithTag("debugkit.open").assertExists()
+        return compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
     }
 
-    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun screenPoint(point: Offset): android.graphics.Point {
+        val origin = IntArray(2)
+        val window = IntArray(2)
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.window.decorView.getLocationOnScreen(origin)
+            activity.window.decorView.getLocationInWindow(window)
+        }
+        return android.graphics.Point(
+            point.x.roundToInt() + origin[0] - window[0],
+            point.y.roundToInt() + origin[1] - window[1],
+        )
+    }
+
+    @Test
+    fun separateModalDialogKeepsTouchAboveDecorBadge() {
+        val point = screenPoint(bounds("debugkit.open").center)
+        val hostActivity = compose.activity
+        check(!SystemWindowMode.enabled) { "This scenario requires the DecorView badge" }
+        lateinit var dialog: Dialog
+        var clicks = 0
+        compose.activityRule.scenario.onActivity { activity ->
+            dialog = Dialog(activity)
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            dialog.setCancelable(false)
+            dialog.setContentView(
+                android.widget.Button(activity).apply {
+                    id = android.R.id.button1
+                    text = "业务操作"
+                    setOnClickListener { clicks++ }
+                },
+            )
+            requireNotNull(dialog.window).setBackgroundDrawable(ColorDrawable(Color.WHITE))
+            dialog.show()
+            requireNotNull(dialog.window).setLayout(MATCH_PARENT, MATCH_PARENT)
+        }
+        try {
+            val button = requireNotNull(device.wait(Until.findObject(By.res("android", "button1")), 5_000))
+            compose.waitUntil(5_000) {
+                compose.runOnUiThread { dialog.window?.decorView?.hasWindowFocus() == true }
+            }
+            check(button.visibleBounds.contains(point.x, point.y)) { "Dialog did not cover badge at $point" }
+            check(device.click(point.x, point.y))
+            compose.waitUntil(5_000) { compose.runOnUiThread { clicks == 1 } }
+            compose.runOnIdle {
+                check(dialog.isShowing)
+                check(!DebugKitPanel.isOpen) { "Decor badge consumed the dialog click" }
+            }
+        } finally {
+            compose.runOnUiThread { dialog.dismiss() }
+        }
+        compose.waitUntil(5_000) { compose.runOnUiThread { hostActivity.hasWindowFocus() } }
+        check(device.click(point.x, point.y))
+        compose.waitUntil(5_000) { DebugKitPanel.isOpen }
+    }
+
     @Test
     fun draggingBadgeToOppositeEdgeLeavesBusinessButtonTouchable() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         var clicks = 0
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Button({ clicks++ }, Modifier.testTag("business.action")) { Text("业务操作") }
                 }
             }
         }
-        val badge = requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5_000))
-        val hostButton = requireNotNull(device.wait(Until.findObject(By.res("business.action")), 5_000))
-        val centerX = hostButton.visibleCenter.x
-        val from = badge.visibleCenter
-        val startedRight = from.x > centerX
-        val target = if (startedRight) centerX / 2 else centerX + centerX / 2
-        device.swipe(from.x, from.y, target, from.y, 25)
-        device.waitForIdle()
-        check((badge.visibleCenter.x > centerX) != startedRight)
-        hostButton.click()
-        compose.runOnIdle { check(clicks == 1) }
+        val area = bounds("debugkit.badge.area")
+        val badge = bounds("debugkit.open")
+        val targetRight = badge.center.x < area.center.x
+        val from = screenPoint(badge.center)
+        val endX = area.left + area.width * if (targetRight) 0.8f else 0.2f
+        val to = screenPoint(Offset(endX, badge.center.y))
+        check(device.swipe(from.x, from.y, to.x, to.y, 25))
+        awaitDocked(targetRight)
+        val host = screenPoint(bounds("business.action").center)
+        check(device.click(host.x, host.y))
+        compose.waitUntil(5_000) { compose.runOnUiThread { clicks == 1 } }
+
         compose.activityRule.scenario.recreate()
-        val restored = requireNotNull(device.wait(Until.findObject(By.res("debugkit.open")), 5_000))
-        check((restored.visibleCenter.x > centerX) != startedRight)
+        awaitDocked(targetRight)
+
+        val previous = compose.activity.requestedOrientation
+        val rotateToLandscape = compose.activity.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        val requested = if (rotateToLandscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        val expected = if (rotateToLandscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+        try {
+            compose.activityRule.scenario.onActivity { it.requestedOrientation = requested }
+            compose.waitUntil(5_000) {
+                InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.orientation == expected
+            }
+            awaitDocked(targetRight, landscape = rotateToLandscape)
+        } finally {
+            compose.activityRule.scenario.onActivity { it.requestedOrientation = previous }
+        }
+    }
+
+    private fun awaitDocked(right: Boolean, landscape: Boolean? = null) {
+        compose.waitUntil(5_000) {
+            val area = compose.onAllNodesWithTag("debugkit.badge.area").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
+            val badge = compose.onAllNodesWithTag("debugkit.open").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
+            area != null && badge != null && !badge.isEmpty &&
+                (landscape == null || landscape == (area.width > area.height)) &&
+                abs(if (right) badge.right - area.right else badge.left - area.left) <= 1f
+        }
+        check(!DebugKitPanel.isOpen) { "Dragging the badge opened the panel" }
     }
 
     @Test
     fun temporarilyHidingBadgeKeepsEntryEnabledAndExternalOpenWorks() {
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("debugkit.open").fetchSemanticsNodes().isNotEmpty() }
+        bounds("debugkit.open")
         compose.onNodeWithTag("debugkit.open").performClick()
         compose.onNodeWithTag("debugkit.badge.hide").performClick()
         compose.onAllNodesWithTag("debugkit.open").assertCountEquals(0)
@@ -107,6 +178,7 @@ class BadgeTest {
         compose.onNodeWithTag("debugkit.badge.restore").performClick()
         compose.onNodeWithTag("debugkit.close").performClick()
         compose.activityRule.scenario.recreate()
+        bounds("debugkit.open")
         compose.onAllNodesWithTag("debugkit.open").assertCountEquals(1)
     }
 }
