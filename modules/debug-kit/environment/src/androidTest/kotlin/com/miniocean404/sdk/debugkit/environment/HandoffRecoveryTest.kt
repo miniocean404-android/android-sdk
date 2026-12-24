@@ -15,7 +15,7 @@ import java.util.UUID
 
 class HandoffRecoveryTest {
     @Test
-    fun onlyExplicitRecoveryCanRestoreTheVerifiedCheckpoint() =
+    fun onlyExplicitRecoveryCanRestoreTheVerifiedCheckpoint(): Unit =
         runBlocking {
             val target = InstrumentationRegistry.getInstrumentation().targetContext
             val root = File(target.cacheDir, "handoff-test-${UUID.randomUUID()}")
