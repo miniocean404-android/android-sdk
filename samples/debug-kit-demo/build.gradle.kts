@@ -81,6 +81,8 @@ dependencies {
     debugImplementation("com.miniocean404.sdk:debug-kit-ui:$sdkVersion")
     add("qaImplementation", "com.miniocean404.sdk:debug-kit-ui:$sdkVersion")
     for (variant in listOf("debug", "qa")) {
+        // AndroidTest shares these classes with its target APK. Align with androidx.test.ext:junit.
+        add("${variant}Implementation", "androidx.concurrent:concurrent-futures:1.2.0")
         add("${variant}Implementation", "com.miniocean404.sdk:adaptive:$sdkVersion")
         add("${variant}Implementation", libs.compose.material3)
         add("${variant}Implementation", "androidx.room3:room3-runtime:3.0.3")

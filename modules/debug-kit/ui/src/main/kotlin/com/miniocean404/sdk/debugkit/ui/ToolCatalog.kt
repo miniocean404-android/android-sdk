@@ -80,6 +80,11 @@ internal object ToolCatalog {
         if (content !in settings) settings.add(content)
     }
 
+    fun openCleanupReport() {
+        selected = "cleanup"
+        DebugKitPanel.open()
+    }
+
     fun back(): Boolean {
         when {
             selected != null -> selected = null

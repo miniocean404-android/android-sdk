@@ -74,10 +74,17 @@ public class DebugHandoffStore(
             val backup = File(directory, "recovery")
             if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
             check(validMmkvFiles(directory, "handoff")) { "交接记录损坏，无法备份" }
-            if (!MMKV.nameSpace(directory.path).backupOneToDirectory("handoff", backup.path) || !validMmkvFiles(backup, "handoff")) {
-                throw IOException("Cannot back up the verified handoff")
-            }
+            val applied = MMKV.nameSpace(directory.path).mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
+            val record = checkNotNull(applied.decodeString("operation")) { "交接记录缺失，无法备份" }
+            writeRecord(backup, record)
+            check(readBackup(directory) == record) { "写入交接备份后校验失败" }
         }
+
+    private fun writeRecord(directory: File, text: String) {
+        val kv = MMKV.nameSpace(directory.path).mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
+        check(kv.encode("operation", text)) { "无法保存交接记录，请检查存储空间" }
+        kv.sync()
+    }
 
     public suspend fun recoveryRecord(): String = store.withDirectory(::readBackup)
 
@@ -103,9 +110,11 @@ public class DebugHandoffStore(
                 val previous = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation")
                 check(previous == null || !isValid(previous)) { "交接记录已恢复，请重新打开应用" }
             }
-            val backup = File(directory, "recovery")
             check(readBackup(directory) == expected) { "交接备份已变化，请重新确认" }
-            check(namespace.restoreOneMMKVFromDirectory("handoff", backup.path)) { "恢复交接记录失败，请检查存储" }
+            if (!validMmkvFiles(directory, "handoff") && File(directory, "handoff").exists()) {
+                check(namespace.removeStorage("handoff")) { "无法替换损坏的交接记录" }
+            }
+            writeRecord(directory, expected)
             check(namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation") == expected) {
                 "恢复后的交接记录与备份不符"
             }
@@ -168,6 +177,9 @@ private class DebugMmkv(
         val namespace = MMKV.nameSpace(dir.absolutePath)
         val data = File(dir, id)
         val crc = File(dir, "$id.crc")
+        if (multiProcess && !data.exists() && File(dir, "recovery/handoff").exists()) {
+            throw IOException("Missing handoff, explicit recovery is required")
+        }
         if ((data.exists() || crc.exists()) && !validMmkvFiles(dir, id)) {
             throw IOException("MMKV integrity check failed for $id; recovery is required")
         }

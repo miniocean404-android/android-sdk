@@ -62,6 +62,10 @@ internal fun NetworkTool() {
                     if (persistent != null) {
                         val problem by persistent.diagnostic.collectAsState()
                         problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (persistent.hasIsolatedHistory.collectAsState().value) {
+                            Text("旧记录未导入，原件已保存在不参与备份的私有目录中。")
+                            TextButton(persistent::retryLegacyImport, Modifier.testTag("network.retryImport")) { Text("重新导入") }
+                        }
                         if (settings) NetworkLimits(persistent)
                     }
                 }

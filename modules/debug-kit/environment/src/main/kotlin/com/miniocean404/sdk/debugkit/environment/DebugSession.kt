@@ -44,10 +44,14 @@ public class DebugSession(
     private val notice = MutableStateFlow<String?>(null)
     private var version = 0L
     private var unreadableJournal = false
+    public var initialSavePending: Boolean = false
+        private set
 
     public val config: StateFlow<DebugEnvironmentConfig?> = current
     public val recovery: StateFlow<String?> = problem
     public val message: StateFlow<String?> = notice
+    public var showCleanupReport: Boolean = false
+        private set
     public override val environmentStartup: EnvironmentStartup = EnvironmentStartup { lock.withLock { launchBusiness() } }
 
     public fun preview(candidate: DebugEnvironmentConfig): EnvironmentSnapshot = resolve(candidate.migrate(presets))
@@ -59,15 +63,7 @@ public class DebugSession(
             val previous = journal.read()
             unreadableJournal = false
             val record = when (previous?.phase) {
-                null -> {
-                    val initial = presets.defaults()
-                    preview(initial)
-                    val first = save(initial)
-                    journal.commit {
-                        check(it == null)
-                        RestartRecord(newId(), first, first, RestartPhase.APPLIED)
-                    }
-                }
+                null -> initializeDefaults()
                 RestartPhase.PREPARED -> journal.commit { checkNotNull(it).cancel(previous.operationId) }
                 RestartPhase.PENDING -> journal.advance(previous.operationId, RestartPhase.APPLYING)
                 RestartPhase.APPLIED -> previous
@@ -98,7 +94,8 @@ public class DebugSession(
                 }
             }
             journal.checkpoint()
-            notice.value = if (record.cleanup && record.phase == RestartPhase.APPLYING) "清理已结束，请查看逐项报告" else record.diagnostic
+            showCleanupReport = record.cleanup && record.phase == RestartPhase.APPLYING
+            notice.value = if (showCleanupReport) "清理已结束，请查看逐项报告" else record.diagnostic
             version = target
             current.value = candidate
             return snapshot
@@ -107,6 +104,17 @@ public class DebugSession(
             problem.value = "$stage 失败（${e.javaClass.simpleName}），业务尚未启动"
             throw e
         }
+    }
+
+    private suspend fun initializeDefaults(): RestartRecord {
+        initialSavePending = true
+        val initial = presets.defaults()
+        preview(initial)
+        val first = save(initial)
+        return journal.commit {
+            check(it == null)
+            RestartRecord(newId(), first, first, RestartPhase.APPLIED)
+        }.also { initialSavePending = false }
     }
 
     private suspend fun save(candidate: DebugEnvironmentConfig): Long {
@@ -135,6 +143,7 @@ public class DebugSession(
                     }
                     version = next
                     current.value = candidate
+                    journal.checkpoint()
                 }
                 notice.value = "配置已生效，无需重启"
             } else {
@@ -150,7 +159,9 @@ public class DebugSession(
             val state = if (restore) {
                 journal.restoreVerified { preview(store.read(it)) }.also { unreadableJournal = false }
             } else {
-                checkNotNull(journal.read()) { "交接记录不可用，请检查存储" }
+                journal.read() ?: if (initialSavePending && !usePrevious) {
+                    initializeDefaults()
+                } else error("交接记录不可用，请检查存储")
             }
             val target = if (usePrevious && !restore) state.oldVersion else state.targetVersion
             preview(store.read(target))

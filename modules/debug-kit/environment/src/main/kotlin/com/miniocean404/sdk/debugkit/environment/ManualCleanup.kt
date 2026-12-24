@@ -27,7 +27,11 @@ public class CleanupItem internal constructor(
     public val resource: PartitionResource,
     public val bytes: Long?,
     public val measurementFailure: String? = null,
-)
+) {
+    public fun affects(environmentId: String?, partitionKey: String?): Boolean =
+        resource.partitionKey == partitionKey ||
+            (resource.category == CleanupCategory.MOCK.id && resource.environmentId == environmentId)
+}
 
 public enum class CleanupStatus { NOT_STARTED, UNCONFIRMED, CLEARED, FAILED, UNMANAGED }
 
@@ -62,15 +66,15 @@ public class ManualCleanup(context: Context, private val storage: PartitionStora
         require(storage === session.storage)
         val selection = items.toList()
         require(selection.isNotEmpty())
-        val currentPartition = session.environmentStartup.requireReady().partitionKey
-        if (selection.any { it.resource.partitionKey == currentPartition }) {
+        val current = session.environmentStartup.requireReady()
+        if (selection.any { it.affects(current.environmentId, current.partitionKey) }) {
             session.apply(checkNotNull(activity) { "请从前台应用打开清理工具" }, expected, expected) {
                 execute(selection, retry)
             }
         } else {
             session.cleanInactive {
                 check(session.config.value == expected) { "配置已变化，请重新预览" }
-                check(selection.none { it.resource.partitionKey == session.environmentStartup.requireReady().partitionKey })
+                check(session.environmentStartup.requireReady() === current)
                 // Closing the panel must not interrupt an already confirmed batch.
                 withContext(NonCancellable) { execute(selection, retry) }
             }

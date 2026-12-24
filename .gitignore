@@ -1,4 +1,5 @@
 /.gradle/
+/modules/debug-kit/gradle-plugin/.gradle/
 /.kotlin/
 .idea/
 build/

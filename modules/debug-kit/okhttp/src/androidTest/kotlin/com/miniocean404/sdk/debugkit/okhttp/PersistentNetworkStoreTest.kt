@@ -41,10 +41,19 @@ internal class PersistentNetworkStoreTest {
         restarted.clearPartition("current")
         assertEquals(listOf(record), restarted.records.value)
         old.writeText("unfinished legacy-secret")
-        val error = runCatching { PersistentNetworkStore(context).initialize() }.exceptionOrNull()
+        val failed = PersistentNetworkStore(context)
+        val error = runCatching { failed.initialize() }.exceptionOrNull()
         assertTrue(error is IOException)
         assertFalse(error.toString().contains("legacy-secret"))
         assertTrue(old.exists())
+        assertTrue(failed.legacyImportFailed)
+        failed.isolateLegacyHistory()
+        val recovered = PersistentNetworkStore(context)
+        recovered.initialize()
+        assertTrue(recovered.hasIsolatedHistory.value)
+        assertEquals(listOf(record), recovered.records.value)
+        assertFalse(old.exists())
+        assertEquals("unfinished legacy-secret", File(context.noBackupFilesDir, "debug-kit/legacy-network-records.json").readText())
     }
 
     @Test

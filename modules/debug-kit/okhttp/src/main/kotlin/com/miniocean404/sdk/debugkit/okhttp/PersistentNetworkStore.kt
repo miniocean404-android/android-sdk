@@ -53,7 +53,10 @@ internal data class CaptureOptions(
 public class PersistentNetworkStore(context: Context) : NetworkRecordStore {
     private val app = context.applicationContext ?: context
     private val prefs = DebugPreferenceStore(app)
-    private val archive by lazy { NetworkHistoryFile(File(app.noBackupFilesDir, "debug-kit"), File(app.filesDir, "network-records.json")) }
+    private val directory by lazy { File(app.noBackupFilesDir, "debug-kit") }
+    private val legacy by lazy { File(app.filesDir, "network-records.json") }
+    private val isolated by lazy { File(directory, "legacy-network-records.json") }
+    private val archive by lazy { NetworkHistoryFile(directory, legacy) }
     private val lock = Mutex()
     private val writer = CoroutineScope(Dispatchers.Unconfined)
     private var options = CaptureOptions()
@@ -72,6 +75,25 @@ public class PersistentNetworkStore(context: Context) : NetworkRecordStore {
     public val recordLimit: StateFlow<Int> = count.asStateFlow()
     public val diskLimitBytes: StateFlow<Long> = disk.asStateFlow()
     public val diagnostic: StateFlow<String?> = problem.asStateFlow()
+    private val pendingImport = MutableStateFlow(false)
+    public val hasIsolatedHistory: StateFlow<Boolean> = pendingImport.asStateFlow()
+    public val legacyImportFailed: Boolean get() = archive.importingLegacy
+
+    public suspend fun isolateLegacyHistory(): Unit = serialized("隔离旧抓包记录") {
+        check(!ready && archive.importingLegacy)
+        if (isolated.exists() || !legacy.renameTo(isolated)) throw NetworkHistoryException("无法保留旧记录原件")
+        pendingImport.value = true
+    }
+
+    public fun retryLegacyImport() {
+        submit("重新导入旧抓包记录") {
+            if (pendingImport.value) {
+                current.value = NetworkHistoryFile(directory, isolated).restore(options)
+                pendingImport.value = false
+                problem.value = null
+            }
+        }
+    }
 
     public suspend fun initialize(): Unit = serialized("恢复或迁移网络记录") {
         if (ready) return@serialized
@@ -89,6 +111,7 @@ public class PersistentNetworkStore(context: Context) : NetworkRecordStore {
             else -> CaptureOptions()
         }
         val restored = archive.restore(loaded)
+        pendingImport.value = isolated.exists()
         if (old.exists() && !old.delete()) throw IOException("无法清理旧版抓包设置")
         current.value = restored
         publish(loaded)

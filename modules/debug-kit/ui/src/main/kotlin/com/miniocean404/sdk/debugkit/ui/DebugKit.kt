@@ -41,7 +41,7 @@ public class DebugKit(
     storage: PartitionStorage = PartitionStorage(context),
 ) {
     internal val rules = MockRules(DebugPreferenceStore(context))
-    private val history = PersistentNetworkStore(context)
+    internal val history = PersistentNetworkStore(context)
     internal var sensitiveSerials: Set<String> = emptySet()
         private set
 

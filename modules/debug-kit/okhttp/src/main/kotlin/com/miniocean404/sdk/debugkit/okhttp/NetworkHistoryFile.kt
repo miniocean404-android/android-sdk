@@ -17,10 +17,14 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
     private val file = AtomicFile(File(directory, "network-history.v1"))
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private var migrated: String? = null
+    var importingLegacy = false
+        private set
 
     fun restore(options: CaptureOptions): List<NetworkRecord> {
+        importingLegacy = false
         val existing = read()
         if (!legacy.exists()) return saveIfNeeded(existing, options)
+        importingLegacy = true
         val digest = digestLegacy()
         if (digest == migrated) {
             val retained = saveIfNeeded(existing, options)
@@ -61,6 +65,7 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
 
     private fun removeLegacy(expected: String) {
         if (digestLegacy() != expected || !legacy.delete()) throw NetworkHistoryException("旧记录清理失败，请重试")
+        importingLegacy = false
     }
 
     private fun digestLegacy(): String {

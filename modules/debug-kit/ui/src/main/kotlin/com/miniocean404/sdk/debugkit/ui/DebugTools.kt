@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -25,12 +26,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 internal fun DebugKit.installTools() {
     CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+        var first = true
         session.config.combine(rules.rules) { config, _ -> config }.collect { config ->
             if (config == null) return@collect
             val id = session.environmentStartup.await().environmentId
+            if (first && session.showCleanupReport) ToolCatalog.openCleanupReport()
+            first = false
             val mode = when (modes.actual(session.presets, config)) {
                 EnvironmentMode.TEST -> "测试"
                 EnvironmentMode.PRODUCTION -> "正式"
@@ -62,6 +67,8 @@ internal fun DebugKit.installTools() {
 @Composable
 internal fun Recovery(session: DebugSession, reason: String) {
     val activity = LocalDebugActivity.current
+    val history = (activity.application as? DebugKitOwner)?.debugKit?.history
+    val scope = rememberCoroutineScope()
     val message by session.message.collectAsState()
     Surface(Modifier.fillMaxSize()) {
         HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -71,10 +78,28 @@ internal fun Recovery(session: DebugSession, reason: String) {
             ) {
                 Text("启动恢复")
                 Text(reason)
+                if (history != null && history.legacyImportFailed) {
+                    history.diagnostic.collectAsState().value?.let { Text(it) }
+                    if (!history.hasIsolatedHistory.collectAsState().value) {
+                        Text("旧抓包记录未能导入。可保留原件并在启动后通过抓包工具重试。")
+                        Button({
+                            scope.launch {
+                                try {
+                                    history.isolateLegacyHistory()
+                                    session.recover(activity, false)
+                                } catch (_: IOException) {
+                                    // The store's diagnostic above describes the failed operation.
+                                }
+                            }
+                        }, Modifier.testTag("recovery.keepLegacy")) { Text("隔离旧记录并重启") }
+                    }
+                }
                 message?.let { Text(NetworkRedaction.text(it)) }
                 Text("重试会重新启动应用，不会再次执行清理。")
                 Button({ session.recover(activity, false) }, Modifier.testTag("recovery.retry")) { Text("重试启动") }
-                Button({ session.recover(activity, true) }, Modifier.testTag("recovery.previous")) { Text("恢复上个版本并重启") }
+                if (!session.initialSavePending) {
+                    Button({ session.recover(activity, true) }, Modifier.testTag("recovery.previous")) { Text("恢复上个版本并重启") }
+                }
             }
         }
     }

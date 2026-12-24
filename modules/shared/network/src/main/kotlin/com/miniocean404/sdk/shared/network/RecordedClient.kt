@@ -17,6 +17,11 @@ import okhttp3.OkHttpClient
 import java.io.IOException
 import javax.inject.Singleton
 
+/** The host publishes the factory after opening the partition for this process. */
+public interface ManagedNetworkOwner : EnvironmentOwner {
+    public val managedNetworkFactory: ManagedNetworkFactory
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 public object NetworkModule {
@@ -34,6 +39,7 @@ internal fun recordedClient(
 ): OkHttpClient {
     val builder = OkHttpClient.Builder()
     if (owner == null) return unmanagedClient(builder)
+    lateinit var client: OkHttpClient
     val environment by lazy {
         val snapshot =
             try {
@@ -41,7 +47,10 @@ internal fun recordedClient(
             } catch (error: Exception) {
                 throw IOException("Cannot send the request because environment startup failed", error)
             }
-        snapshot to ManagedNetworkFactory(snapshot, permitsCleartext = permitsCleartext)
+        val factory = (owner as? ManagedNetworkOwner)?.managedNetworkFactory
+            ?: ManagedNetworkFactory(snapshot, permitsCleartext = permitsCleartext)
+        factory.register(snapshot, client)
+        snapshot to factory
     }
     builder
         .followRedirects(false)
@@ -54,7 +63,8 @@ internal fun recordedClient(
             val (snapshot, factory) = environment
             val request = factory.resolveRequest(chain.request()).newBuilder().tag(EnvironmentSnapshot::class.java, snapshot).build()
             chain.proceed(request)
-        }.addInterceptor { chain -> environment.second.executeHops(chain) }
+        }.addInterceptor { chain -> environment.second.interceptRecorded(chain) }
         .addNetworkInterceptor { chain -> environment.second.verifyNetworkRequest(chain, recordable = true) }
-    return buildClient(builder, snapshot = null, recordable = true)
+    client = buildClient(builder, snapshot = null, recordable = true)
+    return client
 }

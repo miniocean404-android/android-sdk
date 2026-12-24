@@ -116,7 +116,8 @@ internal fun CleanupTool(session: DebugSession) {
                 for (item in pending.items) {
                     Text(item.resource.label(currentKey) + " · " + item.description())
                 }
-                if (pending.items.any { it.resource.partitionKey == currentKey }) {
+                val restart = pending.items.any { it.affects(currentId, currentKey) }
+                if (restart) {
                     Text("涉及当前分区，应用将停写、关库并重启。未保存的内容可能丢失。")
                 }
                 Text("保留地址、模式、协议、SN、偏好、共享资源和未选数据。未登记的资源不参与清理。")
@@ -136,7 +137,7 @@ internal fun CleanupTool(session: DebugSession) {
                             }
                         }
                     },
-                    enabled = canSelect && (activity != null || pending.items.none { it.resource.partitionKey == currentKey }),
+                    enabled = canSelect && (activity != null || !restart),
                     modifier = Modifier.testTag("cleanup.confirm"),
                 ) { Text("确认清理") }
                 TextButton({ confirmation = null }, Modifier.testTag("cleanup.cancel")) { Text("取消") }
@@ -202,6 +203,7 @@ internal fun CleanupTool(session: DebugSession) {
 }
 
 private fun PartitionResource.label(currentKey: String?): String {
+    if (category == CleanupCategory.MOCK.id) return "$environmentId · 环境共用的 Mock 规则"
     val partition = if (partitionKey == currentKey) "当前分区" else "其他或历史分区"
     return "$environmentId · $partition $partitionKey · ${categoryNames[category] ?: category} · $logicalId"
 }

@@ -54,6 +54,8 @@ val sdkVersion = if (providers.gradleProperty("sdkMode").orNull == "binary") {
 
 dependencies {
     implementation("com.miniocean404.sdk:infrastructure-environment:$sdkVersion")
+    debugImplementation("androidx.concurrent:concurrent-futures:1.2.0")
+    add("qaImplementation", "androidx.concurrent:concurrent-futures:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.0")
     debugImplementation("com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")
     add("qaImplementation", "com.miniocean404.sdk:debug-kit-okhttp:$sdkVersion")
