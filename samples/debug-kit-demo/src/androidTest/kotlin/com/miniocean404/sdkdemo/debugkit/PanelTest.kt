@@ -13,6 +13,7 @@ class PanelTest {
 
     @Test
     fun opensClosesAndReattachesOnceAfterRecreation() {
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("debugkit.open").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("debugkit.open").performClick()
         compose.onNodeWithTag("debugkit.close").performClick()
         compose.activityRule.scenario.recreate()
