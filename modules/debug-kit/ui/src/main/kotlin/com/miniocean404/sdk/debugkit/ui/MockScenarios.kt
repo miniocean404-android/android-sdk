@@ -26,6 +26,7 @@ import com.miniocean404.sdk.debugkit.core.mock.MockFailure
 import com.miniocean404.sdk.debugkit.core.mock.MockRule
 import com.miniocean404.sdk.debugkit.core.mock.MockRules
 import com.miniocean404.sdk.debugkit.environment.DebugSession
+import com.miniocean404.sdk.debugkit.environment.EnvironmentMode
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -48,7 +49,8 @@ internal fun MockScenarios(session: DebugSession, rules: MockRules) {
         controls = {
             Text("当前环境 · $environment")
             FilterChip(enabled, {
-                session.apply(activity, current, current.copy(mockEnabled = current.mockEnabled + (environment to !enabled)))
+                val draft = current.copy(mockEnabled = current.mockEnabled + (environment to !enabled), mode = EnvironmentMode.CUSTOM)
+                session.apply(activity, current, draft)
             }, { Text(if (enabled) "Mock 已开启" else "Mock 已关闭") }, Modifier.testTag("mock.master"))
             if (enabled && environment == session.presets.defaultEnvironmentId) {
                 Text("正式环境已启用 Mock，命中规则的请求将返回模拟结果",
