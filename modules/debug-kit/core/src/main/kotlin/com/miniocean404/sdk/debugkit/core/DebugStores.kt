@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.util.zip.CRC32
 
 public class DebugPreferenceStore(
     context: Context,
@@ -68,38 +69,47 @@ public class DebugHandoffStore(
     public suspend fun update(transform: (String?) -> String): String = store.update("operation", transform)
 
     /** The offline backup is only consulted for explicit recovery, never to select the active environment. */
-    public suspend fun checkpoint(): Unit = store.withDirectory { directory ->
-        val backup = File(directory, "recovery")
-        if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
-        if (!MMKV.nameSpace(directory.path).backupOneToDirectory("handoff", backup.path)) {
-            throw IOException("Cannot back up the verified handoff")
+    public suspend fun checkpoint(): Unit =
+        store.withDirectory { directory ->
+            val backup = File(directory, "recovery")
+            if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
+            check(validMmkvFiles(directory, "handoff")) { "交接记录损坏，无法备份" }
+            if (!MMKV.nameSpace(directory.path).backupOneToDirectory("handoff", backup.path) || !validMmkvFiles(backup, "handoff")) {
+                throw IOException("Cannot back up the verified handoff")
+            }
         }
-    }
 
-    public suspend fun recoveryRecord(): String = store.withDirectory { directory ->
+    public suspend fun recoveryRecord(): String = store.withDirectory(::readBackup)
+
+    private fun readBackup(directory: File): String {
         val backup = File(directory, "recovery")
         val namespace = MMKV.nameSpace(backup.path)
-        check(File(backup, "handoff").isFile && namespace.isFileValid("handoff")) { "没有可校验的交接备份" }
+        check(validMmkvFiles(backup, "handoff")) { "没有可校验的交接备份" }
         val saved = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
-        try {
+        return try {
             checkNotNull(saved.decodeString("operation")) { "交接备份不完整" }
         } finally {
             saved.close()
         }
     }
 
-    public suspend fun restore(expected: String, isValid: (String) -> Boolean): Unit = store.withDirectory { directory ->
-        val namespace = MMKV.nameSpace(directory.path)
-        if (namespace.isFileValid("handoff")) {
-            val previous = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation")
-            check(previous == null || !isValid(previous)) { "交接记录已恢复，请重新打开应用" }
+    public suspend fun restore(
+        expected: String,
+        isValid: (String) -> Boolean,
+    ): Unit =
+        store.withDirectory { directory ->
+            val namespace = MMKV.nameSpace(directory.path)
+            if (validMmkvFiles(directory, "handoff")) {
+                val previous = namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation")
+                check(previous == null || !isValid(previous)) { "交接记录已恢复，请重新打开应用" }
+            }
+            val backup = File(directory, "recovery")
+            check(readBackup(directory) == expected) { "交接备份已变化，请重新确认" }
+            check(namespace.restoreOneMMKVFromDirectory("handoff", backup.path)) { "恢复交接记录失败，请检查存储" }
+            check(namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation") == expected) {
+                "恢复后的交接记录与备份不符"
+            }
         }
-        val backup = File(directory, "recovery")
-        check(namespace.restoreOneMMKVFromDirectory("handoff", backup.path)) { "恢复交接记录失败，请检查存储" }
-        check(namespace.mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE).decodeString("operation") == expected) {
-            "恢复后的交接记录与备份不符"
-        }
-    }
 }
 
 private class DebugMmkv(
@@ -158,7 +168,7 @@ private class DebugMmkv(
         val namespace = MMKV.nameSpace(dir.absolutePath)
         val data = File(dir, id)
         val crc = File(dir, "$id.crc")
-        if (data.exists() != crc.exists() || (data.exists() && !namespace.isFileValid(id))) {
+        if ((data.exists() || crc.exists()) && !validMmkvFiles(dir, id)) {
             throw IOException("MMKV integrity check failed for $id; recovery is required")
         }
         val mode = if (multiProcess) MMKV.MULTI_PROCESS_MODE else MMKV.SINGLE_PROCESS_MODE
@@ -186,3 +196,36 @@ private class DebugMmkv(
         val processLock = Any()
     }
 }
+
+// MMKV 2.4.2's static isFileValid reads the legacy size in the data header even for v3+ metadata.
+private fun validMmkvFiles(
+    directory: File,
+    id: String,
+): Boolean {
+    val data = File(directory, id)
+    val crc = File(directory, "$id.crc")
+    if (!data.isFile || !crc.isFile || data.length() < 4 || crc.length() < 112) return false
+    RandomAccessFile(crc, "r").use { meta ->
+        val expected = meta.readUInt32LE()
+        val version = meta.readUInt32LE()
+        if (version > 6) return false
+        RandomAccessFile(data, "r").use { input ->
+            val legacySize = input.readUInt32LE()
+            // MMKVMetaInfo::m_actualSize follows three uint32 fields and the 16-byte IV.
+            meta.seek(28)
+            var remaining = if (version >= 3) meta.readUInt32LE() else legacySize
+            if (remaining > input.length() - 4) return false
+            val checksum = CRC32()
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (remaining > 0) {
+                val count = minOf(remaining, buffer.size.toLong()).toInt()
+                input.readFully(buffer, 0, count)
+                checksum.update(buffer, 0, count)
+                remaining -= count
+            }
+            return checksum.value == expected
+        }
+    }
+}
+
+private fun RandomAccessFile.readUInt32LE(): Long = Integer.reverseBytes(readInt()).toLong() and 0xffff_ffffL
