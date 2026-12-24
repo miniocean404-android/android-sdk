@@ -10,6 +10,7 @@ android {
 dependencies {
     testImplementation(libs.junit)
     implementation(libs.mmkv)
+    implementation(libs.okhttp)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 }
