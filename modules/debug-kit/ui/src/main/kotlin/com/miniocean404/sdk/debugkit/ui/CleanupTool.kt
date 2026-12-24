@@ -77,7 +77,7 @@ internal fun CleanupTool(session: DebugSession) {
     var working by remember { mutableStateOf(false) }
     var all by rememberSaveable { mutableStateOf(false) }
     var chosenId by rememberSaveable { mutableStateOf<String?>(null) }
-    var categories by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var categories by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var confirmation by remember { mutableStateOf<Confirmation?>(null) }
 
     LaunchedEffect(cleanup, config, refresh) {
@@ -199,7 +199,7 @@ internal fun CleanupTool(session: DebugSession) {
                     val summary = if (rows.isEmpty()) "未登记" else "${rows.sumOf { it.bytes ?: 0L }} B · ${rows.size} 项"
                     FilterChip(
                         selected = id in categories,
-                        onClick = { categories = ArrayList(if (id in categories) categories - id else categories + id) },
+                        onClick = { categories = if (id in categories) categories - id else categories + id },
                         label = { Text("$title · $summary") },
                         enabled = canSelect && rows.isNotEmpty(),
                         modifier = Modifier.testTag("cleanup.category.$id"),

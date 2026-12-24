@@ -163,6 +163,7 @@ private fun SystemWindow(
                     (if (focusable) 0 else LayoutParams.FLAG_NOT_FOCUSABLE) or
                     (if (width == WRAP_CONTENT) LayoutParams.FLAG_LAYOUT_NO_LIMITS else 0)
             LayoutParams(width, height, type, flags, PixelFormat.TRANSLUCENT).apply {
+                // origin is measured from the physical top-left corner, even in RTL.
                 gravity = Gravity.TOP or Gravity.LEFT
                 x = origin.x
                 y = origin.y
