@@ -1,6 +1,5 @@
 package com.miniocean404.sdk.debugkit.environment
 
-import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +10,16 @@ import android.os.IBinder
 import android.os.ResultReceiver
 import android.view.Gravity
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import com.miniocean404.sdk.adaptive.HingeSafePane
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,9 +29,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal class RestartRelayActivity : Activity() {
+internal class RestartRelayActivity : ComponentActivity() {
     private val changes = Channel<Unit>(Channel.CONFLATED)
-    private lateinit var status: TextView
+    private var status by mutableStateOf("正在交接，请保持此页面在前台")
     private lateinit var operationId: String
     private var reply: ResultReceiver? = null
     private var job: Job? = null
@@ -34,12 +43,20 @@ internal class RestartRelayActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        status = TextView(this).apply {
-            id = R.id.debugkit_restart_status
-            gravity = Gravity.CENTER
-            text = "正在交接，请保持此页面在前台"
+        setContent {
+            HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
+                AndroidView(
+                    factory = { context ->
+                        TextView(context).apply {
+                            id = R.id.debugkit_restart_status
+                            gravity = Gravity.CENTER
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { it.text = status },
+                )
+            }
         }
-        setContentView(status)
         operationId = intent.getStringExtra(RestartRelay.ID).orEmpty()
         reply = intent.getParcelableExtra(RestartRelay.REPLY)
         if (savedInstanceState != null || operationId.isEmpty() || intent.getIntExtra(RestartRelay.TASK, -1) != taskId) {
@@ -157,7 +174,7 @@ internal class RestartRelayActivity : Activity() {
             respond(RESULT_CANCELED, message)
             finish()
         } else if (!isDestroyed) {
-            status.text = message
+            status = message
         }
     }
 
