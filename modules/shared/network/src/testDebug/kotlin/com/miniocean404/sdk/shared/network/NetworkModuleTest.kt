@@ -4,6 +4,7 @@ import com.miniocean404.sdk.debugkit.okhttp.DebugNetwork
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentOwner
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentStartup
+import com.miniocean404.sdk.infrastructure.environment.ManagedRoute
 import com.miniocean404.sdk.infrastructure.environment.ServiceAddress
 import com.miniocean404.sdk.infrastructure.environment.ServiceBinding
 import com.sun.net.httpserver.HttpServer
@@ -21,13 +22,17 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 class NetworkModuleTest {
     @Test
     fun firstHiltRequestWaitsForStartupBeforeRecordingOrSending() {
         val waiting = CountDownLatch(1)
         val ready = CompletableDeferred<Unit>()
-        val snapshot = EnvironmentSnapshot("ready", emptyMap(), "device")
+        val source = ServiceAddress.parse("https://business.example/api/")
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val target = ServiceAddress.parse("http://127.0.0.1:${server.address.port}/testing/")
+        val snapshot = EnvironmentSnapshot("ready", mapOf("api" to ServiceBinding(source, target, allowCleartext = true)), "device")
         val owner = object : EnvironmentOwner {
             override val environmentStartup = EnvironmentStartup {
                 waiting.countDown()
@@ -36,29 +41,35 @@ class NetworkModuleTest {
             }
         }
         val requests = AtomicInteger()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/") { exchange ->
+        server.createContext("/testing/probe") { exchange ->
             exchange.use {
                 requests.incrementAndGet()
                 it.sendResponseHeaders(204, -1)
             }
         }
         server.start()
+        val matchedRoute = AtomicReference<ManagedRoute>()
+        DebugNetwork.mockInterceptor = Interceptor { chain ->
+            matchedRoute.set(chain.request().tag(ManagedRoute::class.java))
+            chain.proceed(chain.request())
+        }
         val worker = Executors.newSingleThreadExecutor()
         try {
-            val request = Request.Builder().url("http://127.0.0.1:${server.address.port}/").build()
+            val request = Request.Builder().url("https://business.example/api/probe").build()
             val main = recordedClient(owner) { true }
             assertThrows(IOException::class.java) { main.newCall(request).execute().close() }
-            val client = recordedClient(owner) { false }
+            val client = recordedClient(owner, permitsCleartext = { true }) { false }
             val pending = worker.submit<Int> { client.newCall(request).execute().use { it.code } }
             assertTrue(waiting.await(5, TimeUnit.SECONDS))
             assertEquals(0, requests.get())
             ready.complete(Unit)
             assertEquals(204, pending.get(5, TimeUnit.SECONDS).toInt())
+            assertEquals(ManagedRoute("api", "/probe"), matchedRoute.get())
             assertEquals(snapshot.partitionKey, DebugNetwork.records.value.first().partitionKey)
             assertEquals(1, requests.get())
         } finally {
             ready.complete(Unit)
+            DebugNetwork.mockInterceptor = null
             DebugNetwork.store.clear()
             worker.shutdownNow()
             server.stop(0)
