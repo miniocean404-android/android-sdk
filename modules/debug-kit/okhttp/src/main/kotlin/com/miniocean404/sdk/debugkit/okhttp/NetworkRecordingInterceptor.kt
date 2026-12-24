@@ -62,7 +62,7 @@ public class NetworkRecordingInterceptor(
                 NetworkRecord(
                     id = id.leastSignificantBits,
                     logicalRequestId = id.toString(),
-                    method = request.method,
+                    method = NetworkRedaction.text(request.method),
                     url = SafeNetworkCapture.url(request.url),
                     requestHeaders = trace.sentHeaders,
                     responseHeaders = response?.let { SafeNetworkCapture.headers(it.headers) }.orEmpty(),
@@ -78,9 +78,9 @@ public class NetworkRecordingInterceptor(
                     attemptCount = trace.attempts,
                     failureStage = failure,
                     errorMessage = failure?.name,
-                    environmentId = environmentId,
-                    partitionKey = partitionKey,
-                    mockRuleName = trace.mockRuleName,
+                    environmentId = environmentId?.let(NetworkRedaction::text),
+                    partitionKey = partitionKey?.let(NetworkRedaction::text),
+                    mockRuleName = trace.mockRuleName?.let(NetworkRedaction::text),
                 ),
             )
         }
