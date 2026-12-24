@@ -17,7 +17,7 @@ public class QuickEntryActivity : ComponentActivity() {
             if (QuickEntry.accepts(intent)) {
                 val manager = requireNotNull(getSystemService(ActivityManager::class.java))
                 val existing = manager.appTasks.firstOrNull {
-                    val base = it.taskInfo.baseIntent.component
+                    val base = it.taskInfo?.baseIntent?.component
                     base?.packageName == packageName && base != componentName
                 }
                 if (existing != null) {
@@ -39,6 +39,9 @@ public class NotificationPermissionActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < 33) {
+            finish()
+        } else if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            QuickEntry.permissionResult(true)
             finish()
         } else if (savedInstanceState == null) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
