@@ -171,13 +171,13 @@ class BadgeTest {
             val area =
                 compose
                     .onAllNodesWithTag("debugkit.badge.area")
-                    .fetchSemanticsNodes()
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false)
                     .singleOrNull()
                     ?.boundsInWindow
             val badge =
                 compose
                     .onAllNodesWithTag("debugkit.open")
-                    .fetchSemanticsNodes()
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false)
                     .singleOrNull()
                     ?.boundsInWindow
             area != null && badge != null && !badge.isEmpty &&

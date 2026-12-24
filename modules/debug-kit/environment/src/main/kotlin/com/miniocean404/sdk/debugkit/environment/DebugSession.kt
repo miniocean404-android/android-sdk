@@ -65,6 +65,7 @@ public class DebugSession(
             val record =
                 when (previous?.phase) {
                     null -> {
+                        stage = "保存初始环境配置"
                         initializeDefaults()
                     }
 

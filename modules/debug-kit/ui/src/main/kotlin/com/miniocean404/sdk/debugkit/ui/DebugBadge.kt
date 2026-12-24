@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -133,6 +135,7 @@ internal fun FloatingBadge(system: Boolean = false) {
     HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
         BoxWithConstraints(Modifier.fillMaxSize().testTag("debugkit.badge.area")) {
             var size by remember { mutableStateOf(IntSize.Zero) }
+            var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
             val maxX = (constraints.maxWidth - size.width).coerceAtLeast(0).toFloat()
             val maxY = (constraints.maxHeight - size.height).coerceAtLeast(0).toFloat()
             val overhang = if (value.halfHidden) size.width / 2f else 0f
@@ -156,22 +159,33 @@ internal fun FloatingBadge(system: Boolean = false) {
                         Modifier
                             .widthIn(max = 164.dp)
                             .systemGestureExclusion()
+                            .onGloballyPositioned { coordinates = it }
                             .onSizeChanged { size = it }
                             .alpha(value.opacity)
                             .pointerInput(value, maxX, maxY) {
+                                // The pointer's local origin moves with the badge. Include the lift event even if moves were batched.
+                                var start = Offset.Zero
+
+                                fun positionAt(local: Offset): Offset {
+                                    val screen = checkNotNull(coordinates).localToScreen(local)
+                                    val point = docked + (screen - start)
+                                    return Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
+                                }
+
                                 detectDragGestures(
+                                    orientationLock = null,
+                                    onDragStart = { down, _, _ -> start = checkNotNull(coordinates).localToScreen(down.position) },
                                     onDragCancel = { dragged = null },
-                                    onDragEnd = {
-                                        dragged?.let { point ->
-                                            val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
-                                            BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
-                                        }
+                                    onDragEnd = { up ->
+                                        val point = positionAt(up.position)
+                                        val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
+                                        BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
                                         dragged = null
                                     },
-                                ) { change, delta ->
+                                    shouldAwaitTouchSlop = { true },
+                                ) { change, _ ->
                                     change.consume()
-                                    val point = (dragged ?: docked) + delta
-                                    dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
+                                    dragged = positionAt(change.position)
                                 }
                             }.testTag("debugkit.open"),
                 ) {

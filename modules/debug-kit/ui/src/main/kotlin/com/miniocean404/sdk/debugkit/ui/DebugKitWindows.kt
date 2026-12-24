@@ -8,6 +8,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -105,18 +106,20 @@ internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
 internal fun DebugKitWindowContent() {
     CompositionLocalProvider(LocalAdaptiveWindow provides currentAdaptiveWindow()) {
         MiniTheme {
-            Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-                val session = (LocalDebugActivity.current.application as? DebugSessionOwner)?.debugSession
-                val problem = session?.recovery?.collectAsState()?.value
-                when {
-                    session != null && problem != null -> Recovery(session, problem)
-                    DebugUiPreferences.problem != null -> PreferenceRecovery()
-                    session != null && session.config.collectAsState().value == null -> Unit
-                    !SystemWindowMode.ready -> Unit
-                    SystemWindowMode.blocked -> SystemWindowRecovery()
-                    SystemWindowMode.enabled && DebugKitPanel.isOpen -> SystemPanelWindow()
-                    DebugKitPanel.isOpen -> DebugKitPanel.container(DebugKitPanel.content)
-                    else -> FloatingBadge(system = SystemWindowMode.enabled)
+            MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = MiniTheme.colors.foreground)) {
+                Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                    val session = (LocalDebugActivity.current.application as? DebugSessionOwner)?.debugSession
+                    val problem = session?.recovery?.collectAsState()?.value
+                    when {
+                        session != null && problem != null -> Recovery(session, problem)
+                        DebugUiPreferences.problem != null -> PreferenceRecovery()
+                        session != null && session.config.collectAsState().value == null -> Unit
+                        !SystemWindowMode.ready -> Unit
+                        SystemWindowMode.blocked -> SystemWindowRecovery()
+                        SystemWindowMode.enabled && DebugKitPanel.isOpen -> SystemPanelWindow()
+                        DebugKitPanel.isOpen -> DebugKitPanel.container(DebugKitPanel.content)
+                        else -> FloatingBadge(system = SystemWindowMode.enabled)
+                    }
                 }
             }
         }
