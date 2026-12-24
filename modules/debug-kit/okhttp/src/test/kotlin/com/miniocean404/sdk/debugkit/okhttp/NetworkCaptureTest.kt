@@ -155,6 +155,7 @@ class NetworkCaptureTest {
     fun closingUnreadMediaRecordsOnceAndDistinguishesCallCancellation() {
         val store = DebugNetwork.store
         MockWebServer().use { server ->
+            server.start()
             val builder = OkHttpClient.Builder()
             DebugNetwork.install(builder)
             val client = builder.build()
