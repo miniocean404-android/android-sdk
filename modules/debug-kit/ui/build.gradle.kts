@@ -12,6 +12,11 @@ android {
 }
 
 dependencies {
+    api(project(":debug-kit-environment"))
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    api(platform(libs.compose.bom))
+    api(libs.compose.runtime)
     implementation(project(":debug-kit-core"))
     implementation(libs.kotlinx.serialization.json)
     implementation(project(":adaptive"))
@@ -20,5 +25,6 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.uiautomator)
     androidTestImplementation(libs.compose.ui.test.junit4)
 }

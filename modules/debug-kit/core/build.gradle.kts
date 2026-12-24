@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -7,6 +8,9 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.mmkv)
-    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.okhttp)
+    api(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
 }

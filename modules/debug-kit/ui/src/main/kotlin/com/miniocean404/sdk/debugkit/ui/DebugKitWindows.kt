@@ -37,11 +37,13 @@ internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
         if (installed) return
         DebugUiPreferences.initialize(app)
         loadBadgePreferences()
+        SystemWindowMode.load(app)
         app.registerActivityLifecycleCallbacks(this)
         installed = true
     }
 
     override fun onActivityResumed(activity: Activity) {
+        SystemWindowMode.resumed(activity)
         resumed.add(activity)
         attachCurrent()
     }
@@ -71,7 +73,9 @@ internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
             view.setViewTreeSavedStateRegistryOwner(owner)
             view.setParentCompositionContext(view.createLifecycleAwareWindowRecomposer(lifecycle = owner.lifecycle))
         }
-        view.setContent { DebugKitWindowContent() }
+        view.setContent {
+            CompositionLocalProvider(LocalDebugActivity provides activity) { DebugKitWindowContent() }
+        }
         decor.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         attached = view
     }
@@ -89,7 +93,13 @@ internal fun DebugKitWindowContent() {
     CompositionLocalProvider(LocalAdaptiveWindow provides currentAdaptiveWindow()) {
         MiniTheme {
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
-                if (DebugKitPanel.isOpen) DebugKitPanel.container(DebugKitPanel.content) else FloatingBadge()
+                when {
+                    !SystemWindowMode.ready -> Unit
+                    SystemWindowMode.blocked -> SystemWindowRecovery()
+                    SystemWindowMode.enabled && DebugKitPanel.isOpen -> SystemPanelWindow()
+                    DebugKitPanel.isOpen -> DebugKitPanel.container(DebugKitPanel.content)
+                    else -> FloatingBadge(system = SystemWindowMode.enabled)
+                }
             }
         }
     }

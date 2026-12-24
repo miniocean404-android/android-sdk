@@ -1,13 +1,13 @@
 package com.miniocean404.sdk.debugkit.ui
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.miniocean404.sdk.adaptive.HingeSafePane
@@ -62,7 +64,7 @@ private object BadgeState {
 
     fun load() {
         scope.launch {
-            preference = DebugUiPreferences.read(KEY)?.let { json.decodeFromString<BadgePreference>(it) } ?: BadgePreference()
+            DebugUiPreferences.load(KEY, "{}", { json.decodeFromString<BadgePreference>(it) }) { preference = it }
         }
     }
 
@@ -84,17 +86,25 @@ public fun DebugBadgeSettings() {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("浮窗角标")
-            Switch(value.enabled, { BadgeState.save(value.copy(enabled = it)) }, Modifier.testTag("debugkit.badge.enabled"))
+            Switch(
+                checked = value.enabled,
+                onCheckedChange = { BadgeState.save(value.copy(enabled = it)) },
+                modifier = Modifier.testTag("debugkit.badge.enabled").semantics { contentDescription = "浮窗角标" },
+            )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("贴边半隐藏")
-            Switch(value.halfHidden, { BadgeState.save(value.copy(halfHidden = it)) }, Modifier.testTag("debugkit.badge.halfHidden"))
+            Switch(
+                checked = value.halfHidden,
+                onCheckedChange = { BadgeState.save(value.copy(halfHidden = it)) },
+                modifier = Modifier.testTag("debugkit.badge.halfHidden").semantics { contentDescription = "贴边半隐藏" },
+            )
         }
         Text("角标透明度 ${(opacity * 100).roundToInt()}%")
         Slider(
             value = opacity,
             onValueChange = { opacity = it },
-            modifier = Modifier.testTag("debugkit.badge.opacity"),
+            modifier = Modifier.testTag("debugkit.badge.opacity").semantics { contentDescription = "角标透明度" },
             valueRange = 0.25f..1f,
             onValueChangeFinished = { BadgeState.save(value.copy(opacity = opacity)) },
         )
@@ -110,7 +120,7 @@ public fun DebugBadgeSettings() {
 }
 
 @Composable
-internal fun FloatingBadge() {
+internal fun FloatingBadge(system: Boolean = false) {
     val value = BadgeState.preference ?: return
     if (!value.enabled || BadgeState.temporarilyHidden) return
     HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -122,29 +132,37 @@ internal fun FloatingBadge() {
             val docked = Offset(if (value.right) maxX + overhang else -overhang, value.heightFraction * maxY)
             var dragged by remember(maxX, maxY) { mutableStateOf<Offset?>(null) }
             val position = dragged ?: docked
-            Button(
-                onClick = DebugKitPanel::open,
-                modifier = Modifier
-                    .align(AbsoluteAlignment.TopLeft)
-                    .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
-                    .onSizeChanged { size = it }
-                    .alpha(value.opacity)
-                    .pointerInput(value, maxX, maxY) {
-                        detectDragGestures(
-                            onDragCancel = { dragged = null },
-                            onDragEnd = {
-                                dragged?.let { point ->
-                                    BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = if (maxY > 0) point.y / maxY else value.heightFraction))
-                                }
-                                dragged = null
-                            },
-                        ) { change, delta ->
-                            change.consume()
-                            val point = (dragged ?: docked) + delta
-                            dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
-                        }
-                    }.testTag("debugkit.open"),
-            ) { Text(DebugKitPanel.badgeText) }
+            val placement = Modifier.align(AbsoluteAlignment.TopLeft)
+                .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
+            val button: @Composable () -> Unit = {
+                Button(
+                    onClick = DebugKitPanel::open,
+                    modifier = Modifier
+                        .onSizeChanged { size = it }
+                        .alpha(value.opacity)
+                        .pointerInput(value, maxX, maxY) {
+                            detectDragGestures(
+                                onDragCancel = { dragged = null },
+                                onDragEnd = {
+                                    dragged?.let { point ->
+                                        val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
+                                        BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
+                                    }
+                                    dragged = null
+                                },
+                            ) { change, delta ->
+                                change.consume()
+                                val point = (dragged ?: docked) + delta
+                                dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
+                            }
+                        }.testTag("debugkit.open"),
+                ) { Text(DebugKitPanel.badgeText) }
+            }
+            if (system) {
+                SystemBadgeWindow(placement, button)
+            } else {
+                Box(placement) { button() }
+            }
         }
     }
 }

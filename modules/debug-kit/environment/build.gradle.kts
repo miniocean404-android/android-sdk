@@ -10,6 +10,7 @@ android {
 
 dependencies {
     api(project(":infrastructure-environment"))
+    api(project(":infrastructure-storage"))
     implementation(project(":debug-kit-core"))
     implementation(libs.kotlinx.serialization.json)
     api(libs.kotlinx.coroutines.android)
