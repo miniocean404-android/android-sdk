@@ -16,6 +16,7 @@ import java.nio.charset.CharacterCodingException
 internal data class CapturedBody(
     val text: String?,
     val truncated: Boolean = false,
+    val pendingRead: Boolean = false,
 )
 
 internal object SafeNetworkCapture {
@@ -59,24 +60,24 @@ internal object SafeNetworkCapture {
     fun responseBody(response: Response, limitBytes: Int): CapturedBody {
         if (response.request.method == "HEAD" || response.code in 100..199 || response.code in listOf(204, 205, 304)) return CapturedBody(null)
         if (response.request.method == "CONNECT" && response.isSuccessful) return CapturedBody(null)
-        if (!identity(response.headers)) return CapturedBody("[omitted: encoded body]")
         return try {
             val type = response.body.contentType()
             if (response.body.contentLength() == 0L) return CapturedBody(null)
-            if (!supported(type)) return CapturedBody("[omitted: unsupported media type]")
-            if (limitBytes <= 0 || response.body.contentLength() > limitBytes && type?.subtype != "x-www-form-urlencoded") return tooLarge()
+            if (!identity(response.headers)) return CapturedBody("[omitted: encoded body]", pendingRead = true)
+            if (!supported(type)) return CapturedBody("[omitted: unsupported media type]", pendingRead = true)
+            if (limitBytes <= 0 || response.body.contentLength() > limitBytes && type?.subtype != "x-www-form-urlencoded") return tooLarge().copy(pendingRead = true)
             val bytes = response.peekBody(limitBytes.toLong() + 1).use { it.bytes() }
             if (bytes.size > limitBytes) {
                 // Only complete form fields can be sanitized independently from a truncated document.
                 if (type?.subtype == "x-www-form-urlencoded") {
                     val end = (limitBytes - 1 downTo 0).firstOrNull { bytes[it] == '&'.code.toByte() }
-                    if (end != null) return decode(bytes.copyOf(end), type, limitBytes).copy(truncated = true)
+                    if (end != null) return decode(bytes.copyOf(end), type, limitBytes).copy(truncated = true, pendingRead = true)
                 }
-                return tooLarge()
+                return tooLarge().copy(pendingRead = true)
             }
             decode(bytes, type, limitBytes)
         } catch (_: RuntimeException) {
-            CapturedBody("[omitted: unreadable response]")
+            CapturedBody("[omitted: unreadable response]", pendingRead = true)
         }
     }
 
