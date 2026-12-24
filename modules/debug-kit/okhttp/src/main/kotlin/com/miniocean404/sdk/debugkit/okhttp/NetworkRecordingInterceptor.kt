@@ -7,6 +7,10 @@ import com.miniocean404.sdk.debugkit.core.network.NetworkRecordStore
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import okhttp3.Interceptor
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -32,7 +36,7 @@ internal object WireCapture : Interceptor {
         trace.attempts++
         if (trace.redirectPending) trace.redirects += SafeNetworkCapture.url(request.url)
         trace.redirectPending = false
-        trace.sentHeaders = SafeNetworkCapture.headers(request.headers)
+        if (trace.attempts == 1) trace.sentHeaders = SafeNetworkCapture.headers(request.headers)
         return chain.proceed(request).also {
             trace.redirectPending = it.isRedirect && it.header("Location") != null
         }
@@ -58,8 +62,7 @@ public class NetworkRecordingInterceptor(
         val id = UUID.randomUUID()
         val body = SafeNetworkCapture.requestBody(request, limit)
 
-        fun finish(response: Response?, failure: NetworkFailureStage?) {
-            val received = response?.let { SafeNetworkCapture.responseBody(it, limit) }
+        fun finish(response: Response?, failure: NetworkFailureStage?, received: CapturedBody? = null) {
             target.append(
                 NetworkRecord(
                     id = id.leastSignificantBits,
@@ -80,9 +83,9 @@ public class NetworkRecordingInterceptor(
                     attemptCount = trace.attempts,
                     failureStage = failure,
                     errorMessage = failure?.name,
-                    environmentId = (environmentId ?: source?.environmentId)?.let(NetworkRedaction::text),
-                    partitionKey = (partitionKey ?: source?.partitionKey)?.let(NetworkRedaction::text),
-                    mockRuleName = trace.mockRuleName?.let(NetworkRedaction::text),
+                    environmentId = (environmentId ?: source?.environmentId)?.let(NetworkRedaction::label),
+                    partitionKey = (partitionKey ?: source?.partitionKey)?.let(NetworkRedaction::label),
+                    mockRuleName = trace.mockRuleName?.let(NetworkRedaction::label),
                 ),
             )
         }
@@ -97,9 +100,29 @@ public class NetworkRecordingInterceptor(
                 finish(null, if (error is CancellationException) NetworkFailureStage.Cancelled else NetworkFailureStage.Unknown)
                 throw error
             }
-        finish(response, null)
+        val preview = try {
+            SafeNetworkCapture.responseBody(response, limit)
+        } catch (error: IOException) {
+            finish(response, if (chain.call().isCanceled()) NetworkFailureStage.Cancelled else NetworkFailureStage.ReadBody)
+            return response.withReadFailure(error)
+        }
+        finish(response, null, preview)
         return response
     }
+}
+
+// Peeking can observe a one-time transport failure ahead of the caller. Replay it after the buffered prefix.
+private fun Response.withReadFailure(error: IOException): Response {
+    val upstream = body.source()
+    val source =
+        object : ForwardingSource(upstream) {
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                if (byteCount == 0L) return 0
+                if (upstream.buffer.exhausted()) throw error
+                return upstream.buffer.read(sink, byteCount)
+            }
+        }
+    return newBuilder().body(source.buffer().asResponseBody(body.contentType(), body.contentLength())).build()
 }
 
 private fun failureStage(error: IOException, cancelled: Boolean, redirect: Boolean): NetworkFailureStage =
