@@ -16,13 +16,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,9 +38,18 @@ import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.DebugSession
 import com.miniocean404.sdk.debugkit.environment.ProtocolChoice
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
-import kotlinx.serialization.json.Json
+import java.util.WeakHashMap
 
 internal typealias EnvironmentSetting = @Composable (DebugEnvironmentConfig, (DebugEnvironmentConfig) -> Unit) -> Unit
+
+private class EditorMemory(
+    val active: DebugEnvironmentConfig,
+) {
+    val draft = mutableStateOf(active)
+    var fields: Map<String, List<Any?>>? = null
+}
+
+private val editors = WeakHashMap<DebugSession, EditorMemory>()
 
 @Composable
 internal fun EnvironmentTool(
@@ -59,15 +71,11 @@ internal fun EnvironmentTool(
         return
     }
 
-    key(active) {
-        val saver =
-            remember(active) {
-                Saver<DebugEnvironmentConfig, String>(
-                    save = { Json.encodeToString(DebugEnvironmentConfig.serializer(), it) },
-                    restore = { Json.decodeFromString(DebugEnvironmentConfig.serializer(), it) },
-                )
-            }
-        var draft by rememberSaveable(stateSaver = saver) { mutableStateOf(active) }
+    EnvironmentEditorState(session, active) { editor ->
+        var draft by editor.draft
+        val secrets = listOfNotNull(active.serial.value, draft.serial.value)
+
+        fun safe(value: String) = redactedEnvironmentText(value, secrets)
         var page by rememberSaveable { mutableStateOf("list") }
         var item by rememberSaveable { mutableStateOf("") }
 
@@ -90,7 +98,7 @@ internal fun EnvironmentTool(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     message?.let {
-                        Text(it, Modifier.testTag("env.message"))
+                        Text(safe(it), Modifier.testTag("env.message"))
                         TextButton(session::dismissMessage, Modifier.testTag("env.dismissMessage")) { Text("关闭提示") }
                     }
                     when (page) {
@@ -107,6 +115,7 @@ internal fun EnvironmentTool(
                                 item = item,
                                 config = draft,
                                 definition = selected,
+                                redact = ::safe,
                                 presets = session.presets,
                                 onBack = ::back,
                                 onSave = {
@@ -121,7 +130,7 @@ internal fun EnvironmentTool(
                                 draft = it
                                 page = "preview"
                             }
-                            Text("生效环境 · " + snapshot.environmentId, style = MaterialTheme.typography.titleMedium)
+                            Text("生效环境 · " + safe(snapshot.environmentId), style = MaterialTheme.typography.titleMedium)
                             FilterChip(
                                 draft.enabled,
                                 { draft = draft.copy(enabled = !draft.enabled) },
@@ -129,9 +138,15 @@ internal fun EnvironmentTool(
                                 modifier = Modifier.testTag("env.enabled"),
                             )
                             definitions.forEach { (id, definition) ->
-                                FilterChip(draft.environmentId == id, {
-                                    if (draft.environmentId != id) draft = draft.selectEnvironment(id)
-                                }, { Text(definition.displayName + " · " + id) }, modifier = Modifier.testTag("env.select." + id))
+                                FilterChip(
+                                    draft.environmentId == id,
+                                    {
+                                        if (draft.environmentId != id) draft = draft.selectEnvironment(id)
+                                    },
+                                    { Text(safe(definition.displayName + " · " + id)) },
+                                    modifier =
+                                        Modifier.testTag("env.select." + safe(id)),
+                                )
                             }
                             TextButton({ page = "add" }, Modifier.testTag("env.add")) { Text("新增自定义环境") }
                             if (draft.environmentId in draft.customEnvironments) {
@@ -160,14 +175,14 @@ internal fun EnvironmentTool(
                                 TextButton({
                                     item = id
                                     page = "override"
-                                }, Modifier.testTag("env.override." + id)) {
-                                    Text("编辑 " + id + " 地址")
+                                }, Modifier.testTag("env.override." + safe(id))) {
+                                    Text("编辑 " + safe(id) + " 地址")
                                 }
                                 if (id in draft.serviceOverrides) {
                                     TextButton(
                                         { draft = draft.copy(serviceOverrides = draft.serviceOverrides - id) },
-                                        Modifier.testTag("env.resetService." + id),
-                                    ) { Text(id + " 恢复环境地址") }
+                                        Modifier.testTag("env.resetService." + safe(id)),
+                                    ) { Text(safe(id) + " 恢复环境地址") }
                                 }
                             }
                             protocol(draft) { draft = it }
@@ -184,6 +199,24 @@ internal fun EnvironmentTool(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EnvironmentEditorState(
+    session: DebugSession,
+    active: DebugEnvironmentConfig,
+    content: @Composable (EditorMemory) -> Unit,
+) {
+    key(session, active) {
+        val editor =
+            remember {
+                editors[session]?.takeIf { it.active == active } ?: EditorMemory(active).also { editors[session] = it }
+            }
+        // Form inputs and slot state may contain serials. Keep the registry detached from Activity saved state.
+        val registry = remember { SaveableStateRegistry(editor.fields) { true } }
+        CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { content(editor) }
+        DisposableEffect(registry) { onDispose { editor.fields = registry.performSave() } }
     }
 }
 

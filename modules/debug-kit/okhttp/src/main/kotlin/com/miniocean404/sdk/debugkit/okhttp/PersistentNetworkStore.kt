@@ -130,6 +130,7 @@ public class PersistentNetworkStore(context: Context) : NetworkRecordStore {
     private suspend fun update(next: CaptureOptions) {
         if (!options.enabled && next.enabled) current.value = archive.write(emptyList(), options)
         prefs.write(PREF_KEY, next.encode())
+        if (!next.enabled) current.value = emptyList()
         publish(next)
         current.value = archive.write(current.value, options)
     }

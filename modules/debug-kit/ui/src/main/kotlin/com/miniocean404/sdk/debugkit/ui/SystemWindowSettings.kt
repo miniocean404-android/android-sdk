@@ -54,7 +54,7 @@ internal object SystemWindowMode {
                 granted = allowed
             }
         }
-        scope.launch { selected = DebugUiPreferences.read("systemWindow") == "true" }
+        scope.launch { DebugUiPreferences.load("systemWindow", "false", String::toBooleanStrict) { selected = it } }
     }
 
     fun resumed(activity: Activity) {

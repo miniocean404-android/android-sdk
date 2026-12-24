@@ -23,6 +23,19 @@ public object NetworkRedaction {
         serials = values.filter(String::isNotEmpty).distinct().sortedByDescending(String::length)
     }
 
+    @Volatile
+    private var businessFields: Set<String> = emptySet()
+
+    /** Names are compared without case or punctuation, for both imported and live records. */
+    public fun replaceSensitiveFields(values: Collection<String>) {
+        businessFields = values.map(::normalizeName).filter(String::isNotEmpty).toSet()
+    }
+
+    internal fun label(value: String): String =
+        if (looksLikeCredential(value) || labelField.findAll(value).any { sensitiveName(it.value) }) MASK else text(value)
+
+    private val labelField = Regex("""[\p{L}\p{N}_.-]+(?=\s*[:=])""")
+
     /** Masks registered serials in otherwise trusted labels. Raw exception messages should be discarded. */
     public fun text(value: String): String = serials.fold(value) { result, serial -> result.replace(serial, MASK, ignoreCase = true) }
 
@@ -120,13 +133,18 @@ public object NetworkRedaction {
         if (name.isNotEmpty() && name.all { it.isLetterOrDigit() || it in "._-" }) text(name) else MASK
 
     private fun sensitiveName(name: String): Boolean {
-        val key = name.lowercase().filter(Char::isLetterOrDigit)
-        return key == "sn" || key.endsWith("sn") || key == "sid" ||
+        val key = normalizeName(name)
+        return key.endsWith("sn") || key in credentialNames || key in businessFields ||
             sensitiveParts.any(key::contains)
     }
 
+    private fun normalizeName(name: String): String = name.lowercase().filter(Char::isLetterOrDigit)
+
+    private val credentialNames = setOf("sid", "pin", "pincode", "totp", "hotp", "mfa", "2fa", "验证码", "校验码", "短信码", "序列号")
     private val numericLiteral = Regex("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
-    private val sensitiveParts = listOf("auth", "cookie", "token", "secret", "pass", "credential", "sign", "key", "serial", "session", "ticket")
+    private val sensitiveParts = listOf("auth", "cookie", "token", "secret", "pass", "credential", "sign", "key", "serial", "session", "ticket",
+        "otp", "verificationcode", "verifycode", "smscode", "securitycode", "recoverycode", "backupcode", "mfacode", "2facode",
+    )
 
     private fun looksLikeCredential(value: String): Boolean =
         value.startsWith("bearer ", ignoreCase = true) || value.startsWith("basic ", ignoreCase = true) ||

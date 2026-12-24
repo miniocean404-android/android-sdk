@@ -1,5 +1,6 @@
 package com.miniocean404.sdk.debugkit.okhttp
 
+import com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
 import com.sun.net.httpserver.HttpServer
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -23,7 +24,8 @@ class NetworkCaptureTest {
     fun capturesReadableJsonAndExportsOnlyRedactedDataAcrossRedirects() {
         val serial = "DEBUG-DEVICE-413"
         val secret = "credential-915"
-        val json = """{"name":"O'Reilly","device":"$serial","nested":[{"access_token":"$secret"}]}"""
+        val otp = "507472"
+        val json = """{"otp":$otp,"Verification_Code":"$otp","activationPin":"$otp","name":"O'Reilly","device":"$serial","nested":[{"access_token":"$secret"}]}"""
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
             exchange.use {
@@ -41,11 +43,16 @@ class NetworkCaptureTest {
         }
         server.start()
         NetworkRedaction.replaceSerialNumbers(listOf(serial))
+        NetworkRedaction.replaceSensitiveFields(setOf("activation_pin"))
         val store = DebugNetwork.store
         try {
             store.clear()
             val builder = OkHttpClient.Builder()
             DebugNetwork.install(builder, "capture", "partition")
+            builder.addInterceptor { chain ->
+                DebugNetwork.markMock(chain.request(), "verification_code=$otp")
+                chain.proceed(chain.request())
+            }
             val client = builder.build()
             val request =
                 Request.Builder()
@@ -57,12 +64,16 @@ class NetworkCaptureTest {
             client.newCall(request).execute().use { assertEquals(json, it.body.string()) }
             val record = store.records.value.single()
             val curl = buildRedactedCurl(record)
-            for (output in listOf(record.toString(), curl)) {
+            val directlyExported = buildRedactedCurl(record.copy(requestBody = json))
+            for (output in listOf(record.toString(), curl, directlyExported)) {
                 assertFalse(output.contains(secret))
+                assertFalse(output.contains(otp))
                 assertFalse(output.contains(serial))
             }
             assertTrue(record.responseBody.orEmpty().contains("O'Reilly"))
             assertTrue(record.redirectChain.isNotEmpty())
+            assertEquals("application/json", record.requestHeaders.single { it.name.equals("Content-Type", true) }.value)
+            assertFalse(NetworkRedaction.body(json, "application/json", 8192).orEmpty().contains(otp))
             assertTrue(curl.contains("O'\\''Reilly"))
             val failing = client.newBuilder().addInterceptor { throw IOException(serial) }.build()
             org.junit.Assert.assertThrows(IOException::class.java) { failing.newCall(request).execute().close() }
@@ -71,6 +82,35 @@ class NetworkCaptureTest {
         } finally {
             store.clear()
             NetworkRedaction.replaceSerialNumbers(emptyList())
+            NetworkRedaction.replaceSensitiveFields(emptySet())
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun previewFailurePreservesTheReceivedPrefixAndReportsReadBody() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            exchange.responseHeaders.add("Content-Type", "application/json")
+            exchange.responseHeaders.add("Connection", "close")
+            exchange.sendResponseHeaders(200, 30)
+            exchange.responseBody.write("abc".toByteArray())
+            exchange.responseBody.flush()
+            exchange.close()
+        }
+        server.start()
+        try {
+            val builder = OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS)
+            DebugNetwork.install(builder)
+            val request = Request.Builder().url("http://127.0.0.1:${server.address.port}/").build()
+            builder.build().newCall(request).execute().use { response ->
+                val source = response.body.source()
+                assertEquals("abc", source.readUtf8(3))
+                org.junit.Assert.assertThrows(IOException::class.java) { source.readByte() }
+            }
+            assertEquals(NetworkFailureStage.ReadBody, DebugNetwork.records.value.first().failureStage)
+        } finally {
+            DebugNetwork.store.clear()
             server.stop(0)
         }
     }
