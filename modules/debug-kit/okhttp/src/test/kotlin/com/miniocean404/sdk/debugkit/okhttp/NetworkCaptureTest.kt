@@ -4,6 +4,7 @@ import com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
 import com.sun.net.httpserver.HttpServer
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.Headers.Companion.headersOf
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -147,6 +148,33 @@ class NetworkCaptureTest {
             releaseBody.countDown()
             store.clear()
             server.stop(0)
+        }
+    }
+
+    @Test
+    fun closingUnreadMediaRecordsOnceAndDistinguishesCallCancellation() {
+        val store = DebugNetwork.store
+        MockWebServer().use { server ->
+            server.start()
+            val builder = OkHttpClient.Builder()
+            DebugNetwork.install(builder)
+            val client = builder.build()
+            val request = Request.Builder().url(server.url("/video")).build()
+            try {
+                for (cancel in listOf(false, true)) {
+                    store.clear()
+                    server.enqueue(MockResponse(headers = headersOf("Content-Type", "video/mp4"), body = "data"))
+                    val call = client.newCall(request)
+                    val response = call.execute()
+                    assertTrue(store.records.value.isEmpty())
+                    if (cancel) call.cancel()
+                    response.close()
+                    response.close()
+                    assertEquals(if (cancel) NetworkFailureStage.Cancelled else null, store.records.value.single().failureStage)
+                }
+            } finally {
+                store.clear()
+            }
         }
     }
 

@@ -19,6 +19,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.UUID
 import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLException
 
 internal class ExchangeTrace {
@@ -106,9 +107,63 @@ public class NetworkRecordingInterceptor(
             finish(response, if (chain.call().isCanceled()) NetworkFailureStage.Cancelled else NetworkFailureStage.ReadBody)
             return response.withReadFailure(error)
         }
+        if (preview.pendingRead) {
+            val call = chain.call()
+            return response.onBodyCompletion { failed ->
+                val stage =
+                    when {
+                        call.isCanceled() -> NetworkFailureStage.Cancelled
+                        failed -> NetworkFailureStage.ReadBody
+                        else -> null
+                    }
+                finish(response, stage, preview)
+            }
+        }
         finish(response, null, preview)
         return response
     }
+}
+
+private fun Response.onBodyCompletion(record: (failed: Boolean) -> Unit): Response {
+    val completed = AtomicBoolean()
+    val length = body.contentLength()
+    val source =
+        object : ForwardingSource(body.source()) {
+            private var received = 0L
+
+            private fun complete(failed: Boolean) {
+                if (completed.compareAndSet(false, true)) record(failed)
+            }
+
+            private fun <T> observe(operation: () -> T): T =
+                try {
+                    operation()
+                } catch (error: IOException) {
+                    try {
+                        complete(true)
+                    } catch (storeFailure: RuntimeException) {
+                        error.addSuppressed(storeFailure)
+                    }
+                    throw error
+                }
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                val count = observe { super.read(sink, byteCount) }
+                if (count == -1L) {
+                    complete(length >= 0 && received != length)
+                } else {
+                    received += count
+                    if (received == length) complete(false)
+                }
+                return count
+            }
+
+            override fun close() {
+                observe { super.close() }
+                complete(false)
+            }
+        }
+    return newBuilder().body(source.buffer().asResponseBody(body.contentType(), length)).build()
 }
 
 // Peeking can observe a one-time transport failure ahead of the caller. Replay it after the buffered prefix.
