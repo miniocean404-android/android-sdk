@@ -36,7 +36,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "debug"
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "qa-test.pro")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
     listOf("debug", "qa").forEach { name ->

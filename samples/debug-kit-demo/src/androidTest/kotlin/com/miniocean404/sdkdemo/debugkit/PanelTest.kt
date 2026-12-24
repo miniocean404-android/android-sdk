@@ -19,6 +19,7 @@ class PanelTest {
         compose.activityRule.scenario.recreate()
         compose.onAllNodesWithTag("debugkit.open").assertCountEquals(1)
         compose.onNodeWithTag("debugkit.open").performClick()
-        compose.onNodeWithTag("debugkit.close").assertExists()
+        compose.onNodeWithTag("debugkit.close").performClick()
+        compose.onAllNodesWithTag("debugkit.open").assertCountEquals(1)
     }
 }
