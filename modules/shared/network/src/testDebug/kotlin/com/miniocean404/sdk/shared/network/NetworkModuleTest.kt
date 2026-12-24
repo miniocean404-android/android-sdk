@@ -1,23 +1,72 @@
 package com.miniocean404.sdk.shared.network
 
 import com.miniocean404.sdk.debugkit.okhttp.DebugNetwork
+import com.miniocean404.sdk.infrastructure.environment.EnvironmentOwner
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
+import com.miniocean404.sdk.infrastructure.environment.EnvironmentStartup
 import com.miniocean404.sdk.infrastructure.environment.ServiceAddress
 import com.miniocean404.sdk.infrastructure.environment.ServiceBinding
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.Interceptor
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class NetworkModuleTest {
     @Test
-    fun factoryAndLegacyInspectorShareRecordsAndMockRunsBeforeSigning() {
+    fun firstHiltRequestWaitsForStartupBeforeRecordingOrSending() {
+        val waiting = CountDownLatch(1)
+        val ready = CompletableDeferred<Unit>()
+        val snapshot = EnvironmentSnapshot("ready", emptyMap(), "device")
+        val owner = object : EnvironmentOwner {
+            override val environmentStartup = EnvironmentStartup {
+                waiting.countDown()
+                ready.await()
+                snapshot
+            }
+        }
+        val requests = AtomicInteger()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            exchange.use {
+                requests.incrementAndGet()
+                it.sendResponseHeaders(204, -1)
+            }
+        }
+        server.start()
+        val worker = Executors.newSingleThreadExecutor()
+        try {
+            val request = Request.Builder().url("http://127.0.0.1:${server.address.port}/").build()
+            val main = recordedClient(owner) { true }
+            assertThrows(IOException::class.java) { main.newCall(request).execute().close() }
+            val client = recordedClient(owner) { false }
+            val pending = worker.submit<Int> { client.newCall(request).execute().use { it.code } }
+            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            assertEquals(0, requests.get())
+            ready.complete(Unit)
+            assertEquals(204, pending.get(5, TimeUnit.SECONDS).toInt())
+            assertEquals(snapshot.partitionKey, DebugNetwork.records.value.first().partitionKey)
+            assertEquals(1, requests.get())
+        } finally {
+            ready.complete(Unit)
+            DebugNetwork.store.clear()
+            worker.shutdownNow()
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun factoryAndHiltClientShareRecordsAndMockRunsBeforeSigning() {
         val requests = AtomicInteger()
         val signatures = AtomicInteger()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -69,8 +118,8 @@ class NetworkModuleTest {
                 factory.create(recordable = false).newCall(request).execute().close()
                 assertEquals(4, requests.get())
                 assertEquals(2, store.records.value.size)
-                val legacy = NetworkModule.provideOkHttpClient(NetworkModule.provideRecordingInterceptor(store))
-                assertThrows(IOException::class.java) { legacy.newCall(request).execute().close() }
+                val unmanaged = recordedClient(null) { false }
+                assertThrows(IOException::class.java) { unmanaged.newCall(request).execute().close() }
                 assertEquals(3, store.records.value.size)
             }
         } finally {
