@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+    <application android:networkSecurityConfig="@xml/sample_network_security">
+        <provider android:name=".BusinessStartupProvider" android:authorities="${applicationId}.business.startup"
+            android:initOrder="${sampleFactoryOrder}" android:exported="false" />
         <activity android:name=".SecondaryActivity" android:exported="false" android:process=":secondary" />
     </application>
 </manifest>
