@@ -164,13 +164,16 @@ internal class NetworkHistoryFile(private val directory: File, private val legac
             val header = (PREFIX + (source ?: "-") + "\n").toByteArray()
             output.write(header)
             var used = header.size.toLong()
-            if (options.enabled) for (record in records.sortedByDescending { it.startedAtMillis }.take(options.count)) {
+            if (options.enabled) for (record in records.sortedByDescending { it.startedAtMillis }) {
                 val line = json.encodeToString(NetworkRecord.serializer(), record).toByteArray()
-                used += line.size + 1L
-                if (used > options.diskBytes) break
+                val bytes = line.size + 1L
+                if (bytes > options.diskBytes - header.size) continue
+                if (bytes > options.diskBytes - used) break
+                used += bytes
                 output.write(line)
                 output.write(10)
                 retained += record
+                if (retained.size == options.count) break
             }
             output.flush()
             stream.fd.sync()
