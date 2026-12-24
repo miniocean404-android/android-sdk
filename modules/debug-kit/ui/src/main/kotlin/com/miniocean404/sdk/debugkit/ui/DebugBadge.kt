@@ -1,6 +1,7 @@
 package com.miniocean404.sdk.debugkit.ui
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -119,7 +120,7 @@ public fun DebugBadgeSettings() {
 }
 
 @Composable
-internal fun FloatingBadge() {
+internal fun FloatingBadge(system: Boolean = false) {
     val value = BadgeState.preference ?: return
     if (!value.enabled || BadgeState.temporarilyHidden) return
     HingeSafePane(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -131,30 +132,37 @@ internal fun FloatingBadge() {
             val docked = Offset(if (value.right) maxX + overhang else -overhang, value.heightFraction * maxY)
             var dragged by remember(maxX, maxY) { mutableStateOf<Offset?>(null) }
             val position = dragged ?: docked
-            Button(
-                onClick = DebugKitPanel::open,
-                modifier = Modifier
-                    .align(AbsoluteAlignment.TopLeft)
-                    .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
-                    .onSizeChanged { size = it }
-                    .alpha(value.opacity)
-                    .pointerInput(value, maxX, maxY) {
-                        detectDragGestures(
-                            onDragCancel = { dragged = null },
-                            onDragEnd = {
-                                dragged?.let { point ->
-                                    val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
-                                    BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
-                                }
-                                dragged = null
-                            },
-                        ) { change, delta ->
-                            change.consume()
-                            val point = (dragged ?: docked) + delta
-                            dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
-                        }
-                    }.testTag("debugkit.open"),
-            ) { Text(DebugKitPanel.badgeText) }
+            val placement = Modifier.align(AbsoluteAlignment.TopLeft)
+                .absoluteOffset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
+            val button: @Composable () -> Unit = {
+                Button(
+                    onClick = DebugKitPanel::open,
+                    modifier = Modifier
+                        .onSizeChanged { size = it }
+                        .alpha(value.opacity)
+                        .pointerInput(value, maxX, maxY) {
+                            detectDragGestures(
+                                onDragCancel = { dragged = null },
+                                onDragEnd = {
+                                    dragged?.let { point ->
+                                        val fraction = if (maxY > 0) point.y / maxY else value.heightFraction
+                                        BadgeState.save(value.copy(right = point.x >= maxX / 2f, heightFraction = fraction))
+                                    }
+                                    dragged = null
+                                },
+                            ) { change, delta ->
+                                change.consume()
+                                val point = (dragged ?: docked) + delta
+                                dragged = Offset(point.x.coerceIn(0f, maxX), point.y.coerceIn(0f, maxY))
+                            }
+                        }.testTag("debugkit.open"),
+                ) { Text(DebugKitPanel.badgeText) }
+            }
+            if (system) {
+                SystemBadgeWindow(placement, button)
+            } else {
+                Box(placement) { button() }
+            }
         }
     }
 }
