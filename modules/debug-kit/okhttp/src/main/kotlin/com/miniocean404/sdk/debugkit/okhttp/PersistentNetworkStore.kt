@@ -1,0 +1,178 @@
+package com.miniocean404.sdk.debugkit.okhttp
+
+import android.content.Context
+import com.miniocean404.sdk.debugkit.core.DebugPreferenceStore
+import com.miniocean404.sdk.debugkit.core.network.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.*
+import java.io.File
+import java.io.IOException
+
+internal data class CaptureOptions(
+    val enabled: Boolean = true,
+    val count: Int = NETWORK_RECORD_LIMIT,
+    val bodyBytes: Int = DEFAULT_BODY_LIMIT_BYTES,
+    val diskBytes: Long = 16L * 1024 * 1024,
+) {
+    init {
+        require(count > 0 && bodyBytes in MIN_BODY_LIMIT_BYTES..MAX_BODY_LIMIT_BYTES && diskBytes >= 128)
+    }
+
+    fun encode(): String = buildJsonObject {
+        put("version", 1)
+        put("enabled", enabled)
+        put("count", count)
+        put("bodyBytes", bodyBytes)
+        put("diskBytes", diskBytes)
+    }.toString()
+
+    companion object {
+        fun decode(raw: String): CaptureOptions {
+            val values = Json.parseToJsonElement(raw).jsonObject
+            require(values.getValue("version").jsonPrimitive.int == 1)
+            return CaptureOptions(
+                values.getValue("enabled").jsonPrimitive.boolean,
+                values.getValue("count").jsonPrimitive.int,
+                values.getValue("bodyBytes").jsonPrimitive.int,
+                values.getValue("diskBytes").jsonPrimitive.long,
+            )
+        }
+    }
+}
+
+/** Construct and initialize once in the business process, before binding to DebugNetwork. */
+public class PersistentNetworkStore(context: Context) : NetworkRecordStore {
+    private val app = context.applicationContext ?: context
+    private val prefs = DebugPreferenceStore(app)
+    private val archive by lazy { NetworkHistoryFile(File(app.noBackupFilesDir, "debug-kit"), File(app.filesDir, "network-records.json")) }
+    private val lock = Mutex()
+    private val writer = CoroutineScope(Dispatchers.Unconfined)
+    private var options = CaptureOptions()
+    private var ready = false
+    private val current = MutableStateFlow(emptyList<NetworkRecord>())
+    private val active = MutableStateFlow(false)
+    private val body = MutableStateFlow(options.bodyBytes)
+    private val count = MutableStateFlow(options.count)
+    private val disk = MutableStateFlow(options.diskBytes)
+    private val problem = MutableStateFlow<String?>(null)
+
+    override val records: StateFlow<List<NetworkRecord>> = current.asStateFlow()
+    override val enabled: StateFlow<Boolean> = active.asStateFlow()
+    override val bodyLimitBytes: StateFlow<Int> = body.asStateFlow()
+    override val debugAvailable: Boolean = true
+    public val recordLimit: StateFlow<Int> = count.asStateFlow()
+    public val diskLimitBytes: StateFlow<Long> = disk.asStateFlow()
+    public val diagnostic: StateFlow<String?> = problem.asStateFlow()
+
+    public suspend fun initialize(): Unit = serialized("恢复或迁移网络记录") {
+        if (ready) return@serialized
+        val old = File(app.filesDir, "network-record-settings.json")
+        val stored = prefs.read(PREF_KEY)
+        val loaded = when {
+            stored != null -> CaptureOptions.decode(stored)
+            old.exists() -> {
+                val legacy = Json.parseToJsonElement(old.readText()).jsonObject
+                CaptureOptions(
+                    enabled = legacy["enabled"]?.jsonPrimitive?.boolean ?: true,
+                    bodyBytes = legacy["bodyLimitBytes"]?.jsonPrimitive?.int ?: DEFAULT_BODY_LIMIT_BYTES,
+                ).also { prefs.write(PREF_KEY, it.encode()) }
+            }
+            else -> CaptureOptions()
+        }
+        val restored = archive.restore(loaded)
+        if (old.exists() && !old.delete()) throw IOException("无法清理旧版抓包设置")
+        current.value = restored
+        publish(loaded)
+        ready = true
+    }
+
+    override fun append(record: NetworkRecord) {
+        submit("保存网络记录") {
+            if (options.enabled) current.value = archive.write(listOf(record) + current.value, options)
+        }
+    }
+
+    override fun clear() {
+        submit("清空网络记录") { current.value = archive.write(emptyList(), options) }
+    }
+
+    public suspend fun clearPartition(key: String): Unit = serialized("清理分区网络记录") {
+        check(ready && key.isNotBlank())
+        current.value = archive.write(current.value.filterNot { it.partitionKey == key }, options)
+    }
+
+    public suspend fun bytes(key: String): Long = serialized("读取分区网络记录大小") {
+        check(ready && key.isNotBlank())
+        archive.bytes(current.value, key)
+    }
+
+    override fun setPersistenceEnabled(enabled: Boolean) {
+        submit("修改抓包开关") { update(options.copy(enabled = enabled)) }
+    }
+
+    override fun setBodyLimit(bytes: Int) {
+        submit("修改正文限额") { update(options.copy(bodyBytes = bytes.coerceIn(MIN_BODY_LIMIT_BYTES, MAX_BODY_LIMIT_BYTES))) }
+    }
+
+    public fun setLimits(recordCount: Int, bodyBytes: Int, diskBytes: Long) {
+        submit("修改抓包限额") { update(options.copy(count = recordCount, bodyBytes = bodyBytes, diskBytes = diskBytes)) }
+    }
+
+    private suspend fun update(next: CaptureOptions) {
+        if (!options.enabled && next.enabled) current.value = archive.write(emptyList(), options)
+        prefs.write(PREF_KEY, next.encode())
+        publish(next)
+        current.value = archive.write(current.value, options)
+    }
+
+    private fun publish(value: CaptureOptions) {
+        options = value
+        active.value = value.enabled
+        count.value = value.count
+        disk.value = value.diskBytes
+        body.value = value.bodyBytes
+    }
+
+    // Acquire or queue at the call site so clear cannot overtake older pending writes.
+    private fun submit(operation: String, action: suspend () -> Unit) {
+        writer.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                serialized(operation) {
+                    check(ready)
+                    action()
+                }
+            } catch (_: IOException) {
+                // The public diagnostic flow reports asynchronous failures to the inspector.
+            }
+        }
+    }
+
+    private suspend fun <T> serialized(operation: String, action: suspend () -> T): T = lock.withLock {
+        withContext(Dispatchers.IO) {
+            try {
+                action()
+            } catch (failure: kotlinx.coroutines.CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                // Parser and OS exception messages can contain legacy plaintext.
+                val reason = if (failure is NetworkHistoryException) failure.message else failure.javaClass.simpleName
+                val message = "$operation 失败（$reason），请检查存储空间和文件格式后重试"
+                problem.value = message
+                throw IOException(message)
+            }
+        }
+    }
+
+    private companion object {
+        const val PREF_KEY = "network.capture.v1"
+    }
+}
