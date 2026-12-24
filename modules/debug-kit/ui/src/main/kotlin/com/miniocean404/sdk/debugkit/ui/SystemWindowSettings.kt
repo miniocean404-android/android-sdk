@@ -48,7 +48,11 @@ internal object SystemWindowMode {
         val ops = requireNotNull(app.getSystemService(AppOpsManager::class.java))
         val main = Handler(Looper.getMainLooper())
         ops.startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, app.packageName) { _, _ ->
-            main.post { granted = Settings.canDrawOverlays(app) }
+            main.post {
+                val allowed = Settings.canDrawOverlays(app)
+                if (allowed && !granted) problem = null
+                granted = allowed
+            }
         }
         scope.launch { DebugUiPreferences.load("systemWindow", "false", String::toBooleanStrict) { selected = it } }
     }
