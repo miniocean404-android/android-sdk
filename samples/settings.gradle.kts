@@ -1,4 +1,24 @@
 pluginManagement {
+    if (providers.gradleProperty("debugKitAsm").orNull?.toBooleanStrict() == true) {
+        if (providers.gradleProperty("sdkMode").getOrElse("source") == "source") {
+            val sdkDir = rootDir.resolve(providers.gradleProperty("androidSdkPath").getOrElse(".."))
+            includeBuild(sdkDir.resolve("modules/debug-kit/gradle-plugin"))
+        } else {
+            val pluginId = "com.miniocean404.sdk.debugkit.capture"
+            val sdkVersion = providers.gradleProperty("sdkVersion").get()
+            plugins { id(pluginId) version sdkVersion }
+            val repository = providers.gradleProperty("sdkRepository").get()
+            repositories {
+                exclusiveContent {
+                    forRepository { maven { url = uri(repository) } }
+                    filter {
+                        includeGroup(pluginId)
+                        includeModule("com.miniocean404.sdk", "debug-kit-gradle-plugin")
+                    }
+                }
+            }
+        }
+    }
     repositories {
         google()
         mavenCentral()
@@ -77,6 +97,10 @@ dependencyResolutionManagement {
             }
         }
     }
+}
+
+if (providers.gradleProperty("debugKitAsm").orNull?.toBooleanStrict() == true) {
+    include(":asm-okhttp-demo")
 }
 
 rootProject.name = "miniocean404-sdk-demo"
