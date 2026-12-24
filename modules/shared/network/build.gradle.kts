@@ -20,7 +20,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     add("debugImplementation", project(":debug-kit-okhttp"))
-    add("debugImplementation", libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.core)
     api(project(":infrastructure-environment"))
     api(project(":infrastructure-auth"))
     api(libs.okhttp)
