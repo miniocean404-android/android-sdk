@@ -39,6 +39,7 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += "debug"
             signingConfig = signingConfigs.getByName("debug")
+            testProguardFiles("qa-android-test.pro")
         }
     }
     buildTypes.getByName("release").isMinifyEnabled = providers.gradleProperty("debugKitReleaseMinify").getOrElse("true").toBooleanStrict()
