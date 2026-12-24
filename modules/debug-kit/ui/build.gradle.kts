@@ -13,6 +13,7 @@ android {
 
 dependencies {
     api(project(":debug-kit-environment"))
+    api(project(":debug-kit-okhttp"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     api(platform(libs.compose.bom))

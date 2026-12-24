@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
@@ -26,6 +27,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.miniocean404.sdk.adaptive.LocalAdaptiveWindow
 import com.miniocean404.sdk.adaptive.currentAdaptiveWindow
 import com.miniocean404.sdk.components.mini.MiniTheme
+import com.miniocean404.sdk.debugkit.environment.DebugSessionOwner
 
 internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
     private var installed = false
@@ -43,6 +45,7 @@ internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityResumed(activity: Activity) {
+        if (activity is QuickEntryActivity || activity is NotificationPermissionActivity) return
         SystemWindowMode.resumed(activity)
         resumed.add(activity)
         attachCurrent()
@@ -93,7 +96,12 @@ internal fun DebugKitWindowContent() {
     CompositionLocalProvider(LocalAdaptiveWindow provides currentAdaptiveWindow()) {
         MiniTheme {
             Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
+                val session = (LocalDebugActivity.current.application as? DebugSessionOwner)?.debugSession
+                val problem = session?.recovery?.collectAsState()?.value
                 when {
+                    session != null && problem != null -> Recovery(session, problem)
+                    DebugUiPreferences.problem != null -> PreferenceRecovery()
+                    session != null && session.config.collectAsState().value == null -> Unit
                     !SystemWindowMode.ready -> Unit
                     SystemWindowMode.blocked -> SystemWindowRecovery()
                     SystemWindowMode.enabled && DebugKitPanel.isOpen -> SystemPanelWindow()
