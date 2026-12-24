@@ -4,6 +4,7 @@ import com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
 import com.miniocean404.sdk.debugkit.core.network.NetworkHeader
 import com.miniocean404.sdk.debugkit.core.network.NetworkRecord
 import com.miniocean404.sdk.debugkit.core.network.NetworkRecordStore
+import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
@@ -47,6 +48,7 @@ public class NetworkRecordingInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val target = store ?: DebugNetwork.store
         val request = chain.request()
+        val source = request.tag(EnvironmentSnapshot::class.java)
         if (!target.debugAvailable || !target.enabled.value) return chain.proceed(request)
         val started = System.currentTimeMillis()
         val startNanos = System.nanoTime()
@@ -78,8 +80,8 @@ public class NetworkRecordingInterceptor(
                     attemptCount = trace.attempts,
                     failureStage = failure,
                     errorMessage = failure?.name,
-                    environmentId = environmentId?.let(NetworkRedaction::text),
-                    partitionKey = partitionKey?.let(NetworkRedaction::text),
+                    environmentId = (environmentId ?: source?.environmentId)?.let(NetworkRedaction::text),
+                    partitionKey = (partitionKey ?: source?.partitionKey)?.let(NetworkRedaction::text),
                     mockRuleName = trace.mockRuleName?.let(NetworkRedaction::text),
                 ),
             )

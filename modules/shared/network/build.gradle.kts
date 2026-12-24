@@ -8,10 +8,6 @@ plugins {
 android {
     defaultConfig.consumerProguardFiles("consumer-rules.pro")
     namespace = "com.miniocean404.sdk.shared.network"
-
-    buildFeatures {
-        buildConfig = true
-    }
 }
 
 androidComponents {
@@ -23,7 +19,8 @@ androidComponents {
 dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    add("debugApi", project(":debug-kit-okhttp"))
+    add("debugImplementation", project(":debug-kit-okhttp"))
+    add("debugImplementation", libs.kotlinx.coroutines.core)
     api(project(":infrastructure-environment"))
     api(project(":infrastructure-auth"))
     api(libs.okhttp)

@@ -1,4 +1,4 @@
-package com.miniocean404.sdk.shared.network
+package com.miniocean404.sdk.debugkit.core.network
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
