@@ -1,19 +1,23 @@
 package com.miniocean404.sdk.debugkit.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
@@ -33,12 +36,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.miniocean404.sdk.adaptive.HingeSafePane
+import com.miniocean404.sdk.components.mini.MiniTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,25 +95,21 @@ internal fun loadBadgePreferences() {
 public fun DebugBadgeSettings() {
     val value = BadgeState.preference ?: return
     var opacity by remember(value.opacity) { mutableFloatStateOf(value.opacity) }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("浮窗角标")
-            Switch(
-                checked = value.enabled,
-                onCheckedChange = { BadgeState.save(value.copy(enabled = it)) },
-                modifier = Modifier.testTag("debugkit.badge.enabled").semantics { contentDescription = "浮窗角标" },
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("贴边半隐藏")
-            Switch(
-                checked = value.halfHidden,
-                onCheckedChange = { BadgeState.save(value.copy(halfHidden = it)) },
-                modifier = Modifier.testTag("debugkit.badge.halfHidden").semantics { contentDescription = "贴边半隐藏" },
-            )
-        }
-        Text("角标透明度 ${(opacity * 100).roundToInt()}%")
-        Slider(
+    DebugSection("角标外观") {
+        DebugSwitchRow(
+            label = "浮窗角标",
+            checked = value.enabled,
+            onCheckedChange = { BadgeState.save(value.copy(enabled = it)) },
+            tag = "debugkit.badge.enabled",
+        )
+        DebugSwitchRow(
+            label = "贴边半隐藏",
+            checked = value.halfHidden,
+            onCheckedChange = { BadgeState.save(value.copy(halfHidden = it)) },
+            tag = "debugkit.badge.halfHidden",
+        )
+        DebugHint("角标透明度 ${(opacity * 100).roundToInt()}%")
+        DebugSlider(
             value = opacity,
             onValueChange = { opacity = it },
             modifier = Modifier.testTag("debugkit.badge.opacity").semantics { contentDescription = "角标透明度" },
@@ -118,9 +117,9 @@ public fun DebugBadgeSettings() {
             onValueChangeFinished = { BadgeState.save(value.copy(opacity = opacity)) },
         )
         if (BadgeState.temporarilyHidden) {
-            Button({ BadgeState.temporarilyHidden = false }, Modifier.testTag("debugkit.badge.restore")) { Text("恢复角标") }
+            OutlinedButton({ BadgeState.temporarilyHidden = false }, Modifier.testTag("debugkit.badge.restore")) { Text("恢复角标") }
         } else {
-            Button({
+            OutlinedButton({
                 BadgeState.temporarilyHidden = true
                 DebugKitPanel.close()
             }, Modifier.testTag("debugkit.badge.hide")) { Text("本次运行隐藏角标") }
@@ -154,6 +153,12 @@ internal fun FloatingBadge(system: Boolean = false) {
             val button: @Composable () -> Unit = {
                 Button(
                     onClick = DebugKitPanel::open,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MiniTheme.colors.popover,
+                            contentColor = MiniTheme.colors.popoverForeground,
+                        ),
+                    border = BorderStroke(1.dp, MiniTheme.colors.border),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier =
                         Modifier
@@ -189,7 +194,9 @@ internal fun FloatingBadge(system: Boolean = false) {
                                 }
                             }.testTag("debugkit.open"),
                 ) {
-                    Text(DebugKitPanel.badgeText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.size(7.dp).background(MiniTheme.colors.success, CircleShape))
+                    Spacer(Modifier.width(5.dp))
+                    Text(DebugKitPanel.badgeText, fontSize = 12.sp, lineHeight = 16.sp)
                 }
             }
             if (system) {

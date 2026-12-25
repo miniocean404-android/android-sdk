@@ -49,7 +49,7 @@ internal open class UiPreferenceAccess {
         store = DebugPreferenceStore(context)
     }
 
-    private suspend fun <T> access(block: suspend () -> T): Result<T> =
+    internal suspend fun <T> access(block: suspend () -> T): Result<T> =
         try {
             Result.success(block())
         } catch (error: CancellationException) {

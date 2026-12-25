@@ -1,9 +1,10 @@
 package com.miniocean404.sdk.debugkit.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.SerialPolicy
 import com.miniocean404.sdk.debugkit.environment.SerialSelection
@@ -26,11 +28,21 @@ internal fun SerialSettings(
     draft: DebugEnvironmentConfig,
     change: (DebugEnvironmentConfig) -> Unit,
 ) {
-    Text("业务设备 SN", style = MaterialTheme.typography.titleMedium)
-    if (policy == null) {
-        Text("宿主尚未接入业务 SN 来源和校验策略", Modifier.testTag("env.serial.unavailable"))
-        return
+    DebugSection("业务设备 SN") {
+        if (policy == null) {
+            DebugHint("宿主尚未接入业务 SN 来源和校验策略", Modifier.testTag("env.serial.unavailable"))
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SerialOptions(policy, draft, change) }
+        }
     }
+}
+
+@Composable
+private fun SerialOptions(
+    policy: SerialPolicy,
+    draft: DebugEnvironmentConfig,
+    change: (DebugEnvironmentConfig) -> Unit,
+) {
     val selected = draft.serial
     FilterChip(
         selected.source == SerialSource.HOST,

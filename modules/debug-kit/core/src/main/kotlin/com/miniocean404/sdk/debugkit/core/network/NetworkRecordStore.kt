@@ -38,3 +38,15 @@ public interface NetworkRecordStore {
      */
     public fun clear()
 }
+
+/** Stores that can discard in-flight requests when capture is turned off and on again. */
+public interface CaptureGenerationStore : NetworkRecordStore {
+    /** Changes before each transition from disabled to enabled. */
+    public val captureGeneration: Long
+
+    /** Check the generation and enabled flag in the same critical section as the write. */
+    public fun appendIfCurrent(
+        record: NetworkRecord,
+        generation: Long,
+    )
+}

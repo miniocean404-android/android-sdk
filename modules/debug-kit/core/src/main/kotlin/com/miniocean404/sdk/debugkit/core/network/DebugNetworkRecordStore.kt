@@ -88,7 +88,7 @@ public class InMemoryNetworkRecordPersistence(
 public class DebugNetworkRecordStore(
     private val persistence: NetworkRecordPersistence,
     override val debugAvailable: Boolean = true,
-) : NetworkRecordStore {
+) : CaptureGenerationStore {
     private val loadedRecords =
         persistence
             .load()
@@ -98,6 +98,11 @@ public class DebugNetworkRecordStore(
     override val records: StateFlow<List<NetworkRecord>> = _records.asStateFlow()
     private val _enabled = MutableStateFlow(persistence.loadEnabled())
     override val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+
+    @Volatile
+    override var captureGeneration: Long = 0L
+        private set
+
     private val _bodyLimitBytes =
         MutableStateFlow(
             persistence.loadBodyLimit().coerceIn(MIN_BODY_LIMIT_BYTES, MAX_BODY_LIMIT_BYTES),
@@ -113,7 +118,16 @@ public class DebugNetworkRecordStore(
     }
 
     @Synchronized
+    override fun appendIfCurrent(
+        record: NetworkRecord,
+        generation: Long,
+    ) {
+        if (captureGeneration == generation) append(record)
+    }
+
+    @Synchronized
     override fun setPersistenceEnabled(enabled: Boolean) {
+        if (!_enabled.value && enabled) captureGeneration++
         _enabled.value = enabled
         if (!enabled) {
             _records.value = emptyList()

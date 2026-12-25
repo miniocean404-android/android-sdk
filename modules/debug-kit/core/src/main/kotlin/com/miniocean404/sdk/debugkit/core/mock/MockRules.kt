@@ -5,11 +5,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.security.MessageDigest
 
 public class MockRules(
     private val preferences: DebugPreferenceStore,
@@ -17,10 +19,55 @@ public class MockRules(
     private val lock = Mutex()
     private val state = MutableStateFlow<List<MockRule>>(emptyList())
     public val rules: StateFlow<List<MockRule>> = state
+    private val detected = MutableStateFlow<Corruption?>(null)
+    public val corruption: StateFlow<Corruption?> = detected.asStateFlow()
+
+    /** Identifies the exact invalid rules observed during load without exposing their contents. */
+    public class Corruption internal constructor(
+        private val original: String,
+    ) {
+        internal fun verify(current: String?): String {
+            if (current != original) throw IOException("Mock 规则已变化，请重新读取后确认隔离")
+            return original
+        }
+    }
+
+    private class InvalidMockRules(
+        val corruption: Corruption,
+        cause: IllegalArgumentException,
+    ) : IOException("Mock 规则数据无效，请检查调试存储", cause)
 
     public suspend fun load(): Unit =
         withContext(Dispatchers.IO) {
-            lock.withLock { state.value = decode(preferences.read(KEY)) }
+            lock.withLock {
+                detected.value = null
+                try {
+                    state.value = decode(preferences.read(KEY))
+                } catch (error: InvalidMockRules) {
+                    detected.value = error.corruption
+                    throw error
+                }
+            }
+        }
+
+    public suspend fun isolateCorruptRules(expected: Corruption): Unit =
+        withContext(Dispatchers.IO + NonCancellable) {
+            lock.withLock {
+                if (detected.value !== expected) throw IOException("Mock 规则的隔离确认已失效，请重新读取")
+                val original = expected.verify(preferences.read(KEY))
+                val digest = MessageDigest.getInstance("SHA-256").digest(original.toByteArray()).toHexString()
+                preferences.update("$KEY.quarantine.$digest") { previous ->
+                    if (previous != null && previous != original) throw IOException("保留的 Mock 规则原件不符，无法隔离")
+                    original
+                }
+                // update syncs and reads back the backup before the active value can change.
+                preferences.update(KEY) { current ->
+                    expected.verify(current)
+                    "[]"
+                }
+                state.value = emptyList()
+                detected.value = null
+            }
         }
 
     public suspend fun save(rule: MockRule): Unit =
@@ -79,8 +126,8 @@ public class MockRules(
             rules.forEach(MockRule::validate)
             require(rules.map { it.id }.distinct().size == rules.size)
             return rules
-        } catch (_: IllegalArgumentException) {
-            throw IOException("Mock 规则数据无效，请检查调试存储")
+        } catch (error: IllegalArgumentException) {
+            throw InvalidMockRules(Corruption(value), error)
         }
     }
 

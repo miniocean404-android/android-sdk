@@ -4,19 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import android.view.ViewConfiguration
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -101,8 +92,10 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
 
     @Composable
     fun Settings() {
-        Option(KEYS, "Ctrl + Shift + D 打开面板", "keys")
-        Option(FINGERS, "三指同时按下打开面板", "fingers")
+        DebugSection("按键与手势") {
+            Option(KEYS, "Ctrl + Shift + D 打开面板", "keys")
+            Option(FINGERS, "三指同时按下打开面板", "fingers")
+        }
     }
 
     @Composable
@@ -112,20 +105,17 @@ internal object WindowEntry : Application.ActivityLifecycleCallbacks {
         tag: String,
     ) {
         val enabled = ((mode ?: 0) and flag) != 0
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .testTag("debugkit.window.$tag")
-                .toggleable(enabled, enabled = mode != null, role = Role.Switch) { checked ->
-                    val current = checkNotNull(mode)
-                    val value = if (checked) current or flag else current and flag.inv()
-                    applyMode(value)
-                    scope.launch { writes.withLock { DebugUiPreferences.write(PREF, value.toString()) } }
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, Modifier.weight(1f))
-            Switch(enabled, onCheckedChange = null)
-        }
+        DebugSwitchRow(
+            label = label,
+            checked = enabled,
+            onCheckedChange = { checked ->
+                val current = checkNotNull(mode)
+                val value = if (checked) current or flag else current and flag.inv()
+                applyMode(value)
+                scope.launch { writes.withLock { DebugUiPreferences.write(PREF, value.toString()) } }
+            },
+            tag = "debugkit.window.$tag",
+            enabled = mode != null,
+        )
     }
 }

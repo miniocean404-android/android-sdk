@@ -16,6 +16,7 @@ import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.DebugSession
 import com.miniocean404.sdk.debugkit.environment.EnvironmentMode
 import com.miniocean404.sdk.debugkit.environment.ProtocolChoice
+import com.miniocean404.sdk.debugkit.environment.SerialSelection
 import com.miniocean404.sdk.debugkit.environment.SerialSource
 import com.miniocean404.sdk.debugkit.okhttp.NetworkRedaction
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
@@ -82,7 +83,7 @@ internal fun EnvironmentPreview(
             if (old.target.url.encodedQuery != binding.target.url.encodedQuery) Text("查询参数已变化（值已隐藏）")
         }
         Text(
-            "设备 SN：" + active.serial.source.label() + " → " + candidate.serial.source.label() +
+            "设备 SN：" + active.serial.label(secrets) + " → " + candidate.serial.label(secrets) +
                 if (active.serial != candidate.serial) "（已更改）" else "",
         )
         val oldMock = active.mockEnabled[running.environmentId] == true
@@ -126,11 +127,25 @@ private fun DebugEnvironmentConfig.addressSource(id: String): String {
 internal val DebugEnvironmentConfig.customSerial: String?
     get() = serial.value?.takeIf { serial.source == SerialSource.CUSTOM }
 
-private fun SerialSource.label(): String =
-    when (this) {
-        SerialSource.HOST -> "跟随宿主"
-        SerialSource.PRESET -> "测试项 ••••"
-        SerialSource.CUSTOM -> "自定义 ••••"
+private fun SerialSelection.label(secrets: List<String>): String =
+    when (source) {
+        SerialSource.HOST -> {
+            "跟随宿主"
+        }
+
+        SerialSource.PRESET -> {
+            "测试项 " + redactedEnvironmentText(value.orEmpty(), secrets)
+        }
+
+        SerialSource.CUSTOM -> {
+            val tail =
+                value
+                    .orEmpty()
+                    .takeIf { it.length >= 6 }
+                    ?.takeLast(2)
+                    .orEmpty()
+            "自定义 ••••" + redactedEnvironmentText(tail, secrets)
+        }
     }
 
 private fun onOff(enabled: Boolean): String = if (enabled) "开启" else "关闭"

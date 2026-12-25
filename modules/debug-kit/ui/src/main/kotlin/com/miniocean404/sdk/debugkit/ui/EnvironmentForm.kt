@@ -1,5 +1,7 @@
 package com.miniocean404.sdk.debugkit.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.EnvironmentDefinition
 import com.miniocean404.sdk.debugkit.environment.EnvironmentPresets
@@ -94,7 +97,8 @@ internal fun EnvironmentForm(
         )
     }
     error?.let { Text(redact(it), Modifier.testTag("env.formError"), color = MaterialTheme.colorScheme.error) }
-    Button({
+
+    fun saveDraft() {
         val stableId = id.trim()
         val addresses = fields.mapValues { it.value.value.trim() }
         val invalid =
@@ -125,6 +129,9 @@ internal fun EnvironmentForm(
                 },
             )
         }
-    }, Modifier.testTag("env.saveForm")) { Text("加入草稿") }
-    TextButton(onBack, Modifier.testTag("env.cancelForm")) { Text("取消编辑") }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(::saveDraft, Modifier.testTag("env.saveForm")) { Text("加入草稿") }
+        TextButton(onBack, Modifier.testTag("env.cancelForm")) { Text("取消编辑") }
+    }
 }

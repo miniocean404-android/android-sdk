@@ -9,9 +9,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -97,26 +95,25 @@ internal object SystemWindowMode {
 @Composable
 public fun SystemWindowSettings() {
     val activity = LocalDebugActivity.current
-    Column {
-        Text(if (SystemWindowMode.enabled) "系统悬浮窗模式" else "应用内浮窗模式")
-        SystemWindowMode.problem?.let { Text(it) }
-        Text("系统悬浮窗可覆盖普通对话框，受保护窗口可能隐藏悬浮窗。")
-        Button(
-            onClick = { if (SystemWindowMode.enabled) SystemWindowMode.select(false) else SystemWindowMode.request(activity) },
+    DebugSection("浮窗模式") {
+        DebugSwitchRow(
+            label = "系统悬浮窗",
+            checked = SystemWindowMode.enabled,
+            onCheckedChange = { if (it) SystemWindowMode.request(activity) else SystemWindowMode.select(false) },
+            tag = "debugkit.window.mode",
             enabled = SystemWindowMode.ready,
-            modifier = Modifier.testTag("debugkit.window.mode"),
-        ) { Text(if (SystemWindowMode.enabled) "切换到应用内浮窗" else "启用系统悬浮窗") }
+        )
+        SystemWindowMode.problem?.let { DebugHint(it) }
+        DebugHint("关闭时仅在应用内显示。系统悬浮窗可覆盖普通对话框，受保护窗口可能隐藏浮窗。")
     }
 }
 
 @Composable
 internal fun SystemWindowRecovery() {
     val activity = LocalDebugActivity.current
-    Surface {
-        Column {
-            Text(SystemWindowMode.problem ?: "系统悬浮窗授权已撤销")
-            Button({ SystemWindowMode.select(false) }, Modifier.testTag("debugkit.window.decor")) { Text("使用应用内浮窗") }
-            Button({ SystemWindowMode.request(activity) }, Modifier.testTag("debugkit.window.authorize")) { Text("重新启用系统悬浮窗") }
-        }
+    DebugSection("浮窗权限") {
+        DebugHint(SystemWindowMode.problem ?: "系统悬浮窗授权已撤销")
+        OutlinedButton({ SystemWindowMode.select(false) }, Modifier.testTag("debugkit.window.decor")) { Text("使用应用内浮窗") }
+        OutlinedButton({ SystemWindowMode.request(activity) }, Modifier.testTag("debugkit.window.authorize")) { Text("重新启用系统悬浮窗") }
     }
 }

@@ -76,7 +76,9 @@ public class DebugKit(
         val override = selection.source != SerialSource.HOST
         require(!override || serial != null) { "宿主尚未接入业务 SN" }
         val identity = serial?.identity(selection) ?: "host"
-        val test = override && serial != null && serial.value(selection) != serial.value(SerialSelection())
+        val hostSerial = serial?.value(SerialSelection())
+        val effectiveSerial = if (override) serial?.value(selection) else hostSerial
+        val test = effectiveSerial != hostSerial
         val production = presets.environments.getValue(presets.defaultEnvironmentId)
         val snapshot =
             config.resolve(presets, identity) { id, target ->
@@ -96,6 +98,9 @@ public class DebugKit(
             }
         require(!override || snapshot.services.values.any { it.allowDeviceSerial }) {
             "没有允许使用所选业务 SN 的目标服务"
+        }
+        require(listOfNotNull(hostSerial, effectiveSerial).none { snapshot.environmentId.contains(it, ignoreCase = true) }) {
+            "环境 ID 不能包含业务 SN，请使用独立的环境标识"
         }
         return snapshot
     }

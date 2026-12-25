@@ -8,7 +8,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -106,7 +105,7 @@ internal object DebugKitWindows : Application.ActivityLifecycleCallbacks {
 internal fun DebugKitWindowContent() {
     CompositionLocalProvider(LocalAdaptiveWindow provides currentAdaptiveWindow()) {
         MiniTheme {
-            MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onSurface = MiniTheme.colors.foreground)) {
+            DebugTheme {
                 Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                     val session = (LocalDebugActivity.current.application as? DebugSessionOwner)?.debugSession
                     val problem = session?.recovery?.collectAsState()?.value

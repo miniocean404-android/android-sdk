@@ -87,6 +87,7 @@ public data class DebugEnvironmentConfig(
         require(presets.version == presetVersion) { "Migrate the saved configuration before using the new host preset" }
         val selected = selectedDefinition(presets)
         val definition = if (enabled) selected else presets.environments.getValue(presets.defaultEnvironmentId)
+        val targetPrefixes = mutableSetOf<String>()
         val services =
             definition.services.mapValues { (id, presetAddress) ->
                 val base = ServiceAddress.parse(if (enabled) serviceOverrides[id] ?: presetAddress else presetAddress)
@@ -102,6 +103,12 @@ public data class DebugEnvironmentConfig(
                     require(binding.target.url == target.url && binding.target.explicitPort == target.explicitPort) {
                         "Host service policy returned a different target for $id"
                     }
+                    val prefix =
+                        binding.target.url
+                            .toString()
+                            .substringBefore('?')
+                            .removeSuffix("/")
+                    require(targetPrefixes.add(prefix)) { "多个服务使用了同一个目标地址，请区分主机、端口或路径前缀" }
                 }
             }
         return EnvironmentSnapshot(if (enabled) environmentId else presets.defaultEnvironmentId, services, deviceIdentityId)

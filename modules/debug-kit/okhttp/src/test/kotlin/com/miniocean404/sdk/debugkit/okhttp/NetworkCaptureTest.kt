@@ -1,6 +1,7 @@
 package com.miniocean404.sdk.debugkit.okhttp
 
 import com.miniocean404.sdk.debugkit.core.network.NetworkFailureStage
+import com.miniocean404.sdk.debugkit.core.network.NetworkHeader
 import com.sun.net.httpserver.HttpServer
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -69,7 +70,15 @@ class NetworkCaptureTest {
             client.newCall(request).execute().use { assertEquals(json, it.body.string()) }
             val record = store.records.value.single()
             val curl = buildRedactedCurl(record)
-            val directlyExported = buildRedactedCurl(record.copy(requestBody = json))
+            val directlyExported =
+                buildRedactedCurl(
+                    record.copy(
+                        requestBody = json,
+                        requestHeaders =
+                            record.requestHeaders.filterNot { it.name.equals("Content-Length", true) } +
+                                NetworkHeader("tRaNsFeR-EnCoDiNg", "chunked"),
+                    ),
+                )
             for (output in listOf(record.toString(), curl, directlyExported)) {
                 assertFalse(output.contains(secret))
                 assertFalse(output.contains(otp))
@@ -80,6 +89,12 @@ class NetworkCaptureTest {
             assertEquals("application/json", record.requestHeaders.single { it.name.equals("Content-Type", true) }.value)
             assertFalse(NetworkRedaction.body(json, "application/json", 8192).orEmpty().contains(otp))
             assertTrue(curl.contains("O'\\''Reilly"))
+            for (command in listOf(curl, directlyExported)) {
+                assertTrue(command.contains("-H 'Content-Type: application/json'", ignoreCase = true))
+                for (header in listOf("Host", "Content-Length", "Transfer-Encoding", "Connection", "Accept-Encoding")) {
+                    assertFalse("Exported $header", command.contains("-H '$header:", ignoreCase = true))
+                }
+            }
             val failing = client.newBuilder().addInterceptor { throw IOException(serial) }.build()
             org.junit.Assert.assertThrows(IOException::class.java) { failing.newCall(request).execute().close() }
             assertFalse(

@@ -37,9 +37,9 @@ public class EnvironmentConfigStore(
         val record =
             try {
                 json.decodeFromString<StoredConfig>(value)
-            } catch (_: IllegalArgumentException) {
+            } catch (error: IllegalArgumentException) {
                 // Serialization errors may include the input snippet, which can contain a device serial.
-                throw IOException("Invalid environment configuration at version $version; recovery is required")
+                throw IOException("Invalid environment configuration at version $version; recovery is required", error)
             }
         if (record.schema != 1 || record.version != version) throw IOException("Unsupported or mismatched configuration version $version")
         return record.config

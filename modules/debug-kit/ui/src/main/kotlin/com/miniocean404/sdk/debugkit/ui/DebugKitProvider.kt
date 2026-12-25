@@ -27,7 +27,9 @@ public class DebugKitProvider : ContentProvider() {
             loadPanelPreferences()
             QuickEntry.install(app)
             WindowEntry.install(app)
-            DebugKitPanel.container = { content -> ResizablePanel(ToolCatalog::back, content) }
+            DebugKitPanel.container = { content ->
+                DebugTheme { ResizablePanel(ToolCatalog::back, catalog = true, content = content) }
+            }
             DebugKitPanel.content = { ToolCatalog.Home() }
             ToolCatalog.addSettings {
                 DebugBadgeSettings()
@@ -37,7 +39,12 @@ public class DebugKitProvider : ContentProvider() {
                 WindowEntry.Settings()
             }
             val kit = (app as? DebugKitOwner)?.debugKit
-            ToolCatalog.register("logcat", "日志", "诊断") { LogcatTool(kit?.sensitiveSerials.orEmpty()) }
+            if (kit != null) {
+                ToolCatalog.register("network", "网络抓包", "诊断", "检查请求、响应和耗时", R.drawable.debug_tool_network) { NetworkTool() }
+            }
+            ToolCatalog.register("logcat", "日志", "诊断", "查看和筛选当前进程的日志", R.drawable.debug_tool_logcat, 0xFF7857D5, 0xFFA18BFF) {
+                LogcatTool(kit?.sensitiveSerials.orEmpty())
+            }
             kit?.installTools()
         }
         return true

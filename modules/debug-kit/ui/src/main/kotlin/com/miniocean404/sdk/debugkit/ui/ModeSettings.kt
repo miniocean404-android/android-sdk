@@ -2,6 +2,7 @@ package com.miniocean404.sdk.debugkit.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -32,8 +33,7 @@ internal fun ModeSettings(
             EnvironmentMode.PRODUCTION -> "正式"
             EnvironmentMode.CUSTOM -> "自定义"
         }
-    val id = if (draft.enabled) draft.environmentId else presets.defaultEnvironmentId
-    Text("模式 · $label · $id", Modifier.testTag("env.mode.status"), style = MaterialTheme.typography.titleMedium)
+    val secrets = listOfNotNull(draft.customSerial)
     var error by remember(draft, modes) { mutableStateOf<String?>(null) }
 
     fun choose(mode: EnvironmentMode) {
@@ -48,16 +48,31 @@ internal fun ModeSettings(
     }
 
     val available = modes.testEnvironmentId in presets.environments.keys
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({ choose(EnvironmentMode.TEST) }, Modifier.testTag("env.mode.test"), enabled = available) {
-            Text("切换到测试模式")
+    DebugSection {
+        Text(
+            "环境模式 · $label",
+            Modifier.testTag("env.mode.status"),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        val inset = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                { choose(EnvironmentMode.TEST) },
+                Modifier.testTag("env.mode.test"),
+                enabled = available,
+                contentPadding = inset,
+            ) {
+                Text("切换到测试模式")
+            }
+            OutlinedButton({ choose(EnvironmentMode.PRODUCTION) }, Modifier.testTag("env.mode.production"), contentPadding = inset) {
+                Text("切换到正式模式")
+            }
         }
-        OutlinedButton({ choose(EnvironmentMode.PRODUCTION) }, Modifier.testTag("env.mode.production")) {
-            Text("切换到正式模式")
+        if (!available) {
+            DebugHint("宿主未接入测试环境预设", Modifier.testTag("env.mode.unavailable"))
+        }
+        error?.let {
+            Text(redactedEnvironmentText(it, secrets), Modifier.testTag("env.mode.error"), color = MaterialTheme.colorScheme.error)
         }
     }
-    if (!available) {
-        Text("宿主尚未接入测试环境预设", Modifier.testTag("env.mode.unavailable"))
-    }
-    error?.let { Text(it, Modifier.testTag("env.mode.error"), color = MaterialTheme.colorScheme.error) }
 }

@@ -3,6 +3,7 @@ package com.miniocean404.sdk.debugkit.environment
 import android.app.Activity
 import android.content.Context
 import android.os.Process
+import com.miniocean404.sdk.debugkit.core.DebugHandoffStore
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentOwner
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentSnapshot
 import com.miniocean404.sdk.infrastructure.environment.EnvironmentStartup
@@ -113,9 +114,9 @@ public class DebugSession(
                     applied.copy(targetVersion = target, diagnostic = null)
                 }
             }
-            journal.checkpoint()
+            stage = "校验生效记录"
             showCleanupReport = record.cleanup && record.phase == RestartPhase.APPLYING
-            notice.value = if (showCleanupReport) "清理已结束，请查看逐项报告" else record.diagnostic
+            notice.value = checkpointNotice(if (showCleanupReport) "清理已结束，请查看逐项报告" else record.diagnostic)
             version = target
             current.value = candidate
             return snapshot
@@ -124,6 +125,20 @@ public class DebugSession(
             problem.value = "$stage 失败（${e.javaClass.simpleName}），业务尚未启动"
             throw e
         }
+    }
+
+    private suspend fun checkpointNotice(success: String?): String? {
+        unreadableJournal = true
+        val result =
+            try {
+                journal.checkpoint()
+                success
+            } catch (error: DebugHandoffStore.BackupFailure) {
+                val reason = error.cause?.javaClass?.simpleName
+                (success ?: "配置已生效") + "。交接备份失败（$reason），请检查存储后重启应用。"
+            }
+        unreadableJournal = false
+        return result
     }
 
     private suspend fun initializeDefaults(): RestartRecord {
@@ -162,16 +177,19 @@ public class DebugSession(
             val active = environmentStartup.requireReady()
             val next = if (candidate == expected) version else save(candidate)
             if (target.partitionKey == active.partitionKey && cleanup == null) {
+                val success = "配置已生效，无需重启"
                 if (next != version) {
                     journal.commit { old ->
                         check(old?.phase == RestartPhase.APPLIED && old.activeVersion == version)
                         RestartRecord(newId(), version, next, RestartPhase.APPLIED)
                     }
+                    val feedback = checkpointNotice(success)
                     version = next
                     current.value = candidate
-                    journal.checkpoint()
+                    notice.value = feedback
+                } else {
+                    notice.value = success
                 }
-                notice.value = "配置已生效，无需重启"
             } else {
                 restart(activity, version, next, cleanup)
             }
@@ -227,6 +245,9 @@ public class DebugSession(
                 action()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
+                if (unreadableJournal && problem.value == null) {
+                    problem.value = "校验生效记录失败（${e.javaClass.simpleName}），请检查存储或恢复上个版本"
+                }
                 notice.value =
                     when (e) {
                         is IllegalStateException -> e.message

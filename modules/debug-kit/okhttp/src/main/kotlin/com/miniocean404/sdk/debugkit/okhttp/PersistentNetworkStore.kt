@@ -2,12 +2,12 @@ package com.miniocean404.sdk.debugkit.okhttp
 
 import android.content.Context
 import com.miniocean404.sdk.debugkit.core.DebugPreferenceStore
+import com.miniocean404.sdk.debugkit.core.network.CaptureGenerationStore
 import com.miniocean404.sdk.debugkit.core.network.DEFAULT_BODY_LIMIT_BYTES
 import com.miniocean404.sdk.debugkit.core.network.MAX_BODY_LIMIT_BYTES
 import com.miniocean404.sdk.debugkit.core.network.MIN_BODY_LIMIT_BYTES
 import com.miniocean404.sdk.debugkit.core.network.NETWORK_RECORD_LIMIT
 import com.miniocean404.sdk.debugkit.core.network.NetworkRecord
-import com.miniocean404.sdk.debugkit.core.network.NetworkRecordStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +65,7 @@ internal data class CaptureOptions(
 /** Construct and initialize once in the business process, before binding to DebugNetwork. */
 public class PersistentNetworkStore(
     context: Context,
-) : NetworkRecordStore {
+) : CaptureGenerationStore {
     private val app = context.applicationContext ?: context
     private val prefs = DebugPreferenceStore(app)
     private val directory by lazy { File(app.noBackupFilesDir, "debug-kit") }
@@ -85,6 +85,11 @@ public class PersistentNetworkStore(
 
     override val records: StateFlow<List<NetworkRecord>> = current.asStateFlow()
     override val enabled: StateFlow<Boolean> = active.asStateFlow()
+
+    @Volatile
+    override var captureGeneration: Long = 0L
+        private set
+
     override val bodyLimitBytes: StateFlow<Int> = body.asStateFlow()
     override val debugAvailable: Boolean = true
     public val recordLimit: StateFlow<Int> = count.asStateFlow()
@@ -142,9 +147,21 @@ public class PersistentNetworkStore(
             ready = true
         }
 
-    override fun append(record: NetworkRecord) {
+    override fun append(record: NetworkRecord): Unit = enqueueRecord(record, null)
+
+    override fun appendIfCurrent(
+        record: NetworkRecord,
+        generation: Long,
+    ): Unit = enqueueRecord(record, generation)
+
+    private fun enqueueRecord(
+        record: NetworkRecord,
+        generation: Long?,
+    ) {
         submit("保存网络记录") {
-            if (options.enabled) current.value = archive.write(listOf(record) + current.value, options)
+            if (options.enabled && (generation == null || generation == captureGeneration)) {
+                current.value = archive.write(listOf(record) + current.value, options)
+            }
         }
     }
 
@@ -190,6 +207,7 @@ public class PersistentNetworkStore(
 
     private fun publish(value: CaptureOptions) {
         options = value
+        if (!active.value && value.enabled) captureGeneration++
         active.value = value.enabled
         count.value = value.count
         disk.value = value.diskBytes
@@ -228,7 +246,7 @@ public class PersistentNetworkStore(
                     val reason = if (failure is NetworkHistoryException) failure.message else failure.javaClass.simpleName
                     val message = "$operation 失败（$reason），请检查存储空间和文件格式后重试"
                     problem.value = message
-                    throw IOException(message)
+                    throw IOException(message, failure)
                 }
             }
         }

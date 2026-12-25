@@ -68,16 +68,29 @@ public class DebugHandoffStore(
 
     public suspend fun update(transform: (String?) -> String): String = store.update("operation", transform)
 
+    public class BackupFailure internal constructor(
+        cause: Exception,
+    ) : IOException("交接记录已经核验，离线备份写入失败", cause)
+
     /** The offline backup is only consulted for explicit recovery, never to select the active environment. */
     public suspend fun checkpoint(): Unit =
         store.withDirectory { directory ->
-            val backup = File(directory, "recovery")
-            if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
             check(validMmkvFiles(directory, "handoff")) { "交接记录损坏，无法备份" }
             val applied = MMKV.nameSpace(directory.path).mmkvWithID("handoff", MMKV.MULTI_PROCESS_MODE)
             val record = checkNotNull(applied.decodeString("operation")) { "交接记录缺失，无法备份" }
-            writeRecord(backup, record)
-            check(readBackup(directory) == record) { "写入交接备份后校验失败" }
+            try {
+                val backup = File(directory, "recovery")
+                if (!backup.isDirectory && !backup.mkdirs()) throw IOException("Cannot create the handoff recovery directory")
+                writeRecord(backup, record)
+                check(readBackup(directory) == record) { "写入交接备份后校验失败" }
+            } catch (e: IOException) {
+                throw BackupFailure(e)
+            } catch (e: SecurityException) {
+                throw BackupFailure(e)
+            } catch (e: IllegalStateException) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                throw BackupFailure(e)
+            }
         }
 
     private fun writeRecord(

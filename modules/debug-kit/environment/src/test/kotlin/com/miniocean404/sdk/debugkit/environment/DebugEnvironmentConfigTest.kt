@@ -3,6 +3,7 @@ package com.miniocean404.sdk.debugkit.environment
 import com.miniocean404.sdk.infrastructure.environment.ServiceAddress
 import com.miniocean404.sdk.infrastructure.environment.ServiceBinding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -43,6 +44,33 @@ class DebugEnvironmentConfigTest {
             config.copy(serviceOverrides = mapOf("other" to "https://other.test")).migrate(updated)
         }
         assertThrows(IllegalArgumentException::class.java) { config.copy(environmentId = "removed").migrate(updated) }
+    }
+
+    @Test
+    fun resolvingRejectsAmbiguousEffectiveTargetsAndAllowsNestedPrefixes() {
+        val services =
+            mapOf(
+                "api" to "https://gateway.test/v1/%2F?token=secret-one",
+                "files" to "https://gateway.test/v1/%2F/files",
+            )
+        val catalog = presets.copy(environments = mapOf("host" to production.copy(services = services)))
+        val bind = { id: String, target: ServiceAddress -> ServiceBinding(ServiceAddress.parse("https://$id.test"), target) }
+        val current = catalog.defaults().resolve(catalog, "device", bind)
+        val draft =
+            catalog.defaults().copy(
+                serviceOverrides = mapOf("files" to "http://GATEWAY.test:443/v1/%2F/?token=secret-two"),
+                serviceProtocols = mapOf("files" to ProtocolChoice.HTTPS),
+            )
+
+        val error = assertThrows(IllegalArgumentException::class.java) { draft.resolve(catalog, "device", bind) }
+        assertFalse(listOf("gateway.test", "/v1/", "token", "secret").any { error.message.orEmpty().contains(it, ignoreCase = true) })
+        assertEquals(
+            services.getValue("files"),
+            current
+                .service("files")
+                .target.url
+                .toString(),
+        )
     }
 
     @Test

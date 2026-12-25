@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import com.miniocean404.sdk.debugkit.environment.CleanupStatus
 import com.miniocean404.sdk.debugkit.environment.DebugEnvironmentConfig
 import com.miniocean404.sdk.debugkit.environment.DebugSession
 import com.miniocean404.sdk.debugkit.environment.ManualCleanup
+import com.miniocean404.sdk.debugkit.okhttp.NetworkRedaction
 import com.miniocean404.sdk.infrastructure.storage.PartitionResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -105,125 +108,153 @@ internal fun CleanupTool(session: DebugSession) {
     val inScope = inventory.filter { all || it.resource.environmentId == targetId }
     val canSelect = !working && !loading && config != null && recovery == null && currentKey != null
     val pending = confirmation
+    ToolBackHandler(pending != null) { confirmation = null }
+    val selectionScroll = rememberScrollState()
+    val scrollState = if (pending == null) selectionScroll else rememberScrollState()
     HingeSafePane(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("环境数据清理")
-            (error ?: recovery ?: notice)?.let { Text(it, Modifier.testTag("cleanup.message")) }
+            (error ?: recovery ?: notice)?.let { Text(NetworkRedaction.text(it), Modifier.testTag("cleanup.message")) }
             if (pending != null) {
-                Text("确认清理以下资源？已删除的数据无法恢复。")
-                for (item in pending.items) {
-                    Text(item.resource.label(currentKey) + " · " + item.description())
-                }
-                val restart = pending.items.any { it.affects(currentId, currentKey) }
-                if (restart) {
-                    Text("涉及当前分区，应用将停写、关库并重启。未保存的内容可能丢失。")
-                }
-                Text("保留地址、模式、协议、SN、偏好、共享资源和未选数据。未登记的资源不参与清理。")
-                Button(
-                    onClick = {
-                        confirmation = null
-                        working = true
-                        scope.launch {
-                            try {
-                                cleanup.confirm(session, activity, pending.config, pending.items, pending.retry)
-                                refresh++
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                error = if (e is IllegalStateException) e.message else "提交失败（${e.javaClass.simpleName}），请检查存储"
-                            } finally {
-                                working = false
+                DebugSection("确认清理范围") {
+                    Text("已删除的数据无法恢复。", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+                    for (item in pending.items) {
+                        CleanupResourceRow(item.resource.label(currentKey), item.description())
+                    }
+                    val restart = pending.items.any { it.affects(currentId, currentKey) }
+                    if (restart) {
+                        Text("涉及当前分区，应用将停写、关库并重启。未保存的内容可能丢失。", color = MaterialTheme.colorScheme.error)
+                    }
+                    DebugHint("保留地址、模式、协议、SN、偏好、共享资源和未选数据。未登记的资源不参与清理。")
+                    Button(
+                        onClick = {
+                            confirmation = null
+                            working = true
+                            scope.launch {
+                                try {
+                                    cleanup.confirm(session, activity, pending.config, pending.items, pending.retry)
+                                    refresh++
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) throw e
+                                    error = if (e is IllegalStateException) e.message else "提交失败（${e.javaClass.simpleName}），请检查存储"
+                                } finally {
+                                    working = false
+                                }
                             }
-                        }
-                    },
-                    enabled = canSelect,
-                    modifier = Modifier.testTag("cleanup.confirm"),
-                ) { Text("确认清理") }
-                TextButton({ confirmation = null }, Modifier.testTag("cleanup.cancel")) { Text("取消") }
+                        },
+                        enabled = canSelect,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag("cleanup.confirm"),
+                    ) { Text("确认清理") }
+                    TextButton({ confirmation = null }, Modifier.testTag("cleanup.cancel")) { Text("取消") }
+                }
             } else {
                 if (report.isNotEmpty()) {
-                    Text("上次清理报告", Modifier.testTag("cleanup.report"))
-                    for (result in report) {
-                        Text(result.resource.label(currentKey) + " · " + result.description())
-                    }
-                    val retryable =
-                        report
-                            .filter {
-                                it.status == CleanupStatus.FAILED || it.status == CleanupStatus.UNCONFIRMED ||
-                                    it.status == CleanupStatus.NOT_STARTED
-                            }.map { it.resource }
-                            .toSet()
-                    val retryItems = inventory.filter { it.resource in retryable }
-                    if (retryable.isNotEmpty()) {
-                        TextButton(
-                            { config?.let { confirmation = Confirmation(it, retryItems, retry = true) } },
-                            Modifier.testTag("cleanup.retry"),
-                            enabled = canSelect && retryItems.isNotEmpty(),
-                        ) { Text("预览重试未完成项") }
+                    DebugSection {
+                        Text("上次清理报告", Modifier.testTag("cleanup.report"), style = MaterialTheme.typography.titleMedium)
+                        for (result in report) {
+                            CleanupResourceRow(result.resource.label(currentKey), result.description())
+                        }
+                        val retryable =
+                            report
+                                .filter {
+                                    it.status == CleanupStatus.FAILED || it.status == CleanupStatus.UNCONFIRMED ||
+                                        it.status == CleanupStatus.NOT_STARTED
+                                }.map { it.resource }
+                                .toSet()
+                        val retryItems = inventory.filter { it.resource in retryable }
+                        if (retryable.isNotEmpty()) {
+                            TextButton(
+                                { config?.let { confirmation = Confirmation(it, retryItems, retry = true) } },
+                                Modifier.testTag("cleanup.retry"),
+                                enabled = canSelect && retryItems.isNotEmpty(),
+                            ) { Text("预览重试未完成项") }
+                        }
                     }
                 }
                 val environments =
                     (
                         session.presets.environments.keys + config?.customEnvironments.orEmpty().keys +
                             inventory.map { it.resource.environmentId }
-                    ).sorted()
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        !all && chosenId == null,
-                        {
-                            all = false
-                            chosenId = null
-                        },
-                        { Text("当前环境") },
-                        Modifier.testTag("cleanup.current"),
-                    )
-                    FilterChip(all, { all = true }, { Text("全部环境") }, Modifier.testTag("cleanup.all"))
-                    environments.forEach { id ->
-                        val bytes = inventory.filter { it.resource.environmentId == id }.sumOf { it.bytes ?: 0L }
+                    ).filter { it != currentId }.sorted()
+                DebugSection("清理范围") {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(
-                            !all && chosenId == id,
+                            !all && targetId == currentId,
                             {
                                 all = false
-                                chosenId = id
+                                chosenId = null
                             },
-                            { Text("$id · $bytes B") },
-                            Modifier.testTag("cleanup.env.$id"),
+                            { Text("当前环境") },
+                            Modifier.testTag("cleanup.current"),
                         )
+                        FilterChip(all, { all = true }, { Text("全部环境") }, Modifier.testTag("cleanup.all"))
+                        environments.forEach { id ->
+                            val bytes = inventory.filter { it.resource.environmentId == id }.sumOf { it.bytes ?: 0L }
+                            FilterChip(
+                                !all && chosenId == id,
+                                {
+                                    all = false
+                                    chosenId = id
+                                },
+                                { Text("${NetworkRedaction.text(id)} · $bytes B") },
+                                Modifier.testTag("cleanup.env.${NetworkRedaction.text(id)}"),
+                            )
+                        }
                     }
-                }
-                Text("${if (all) "全部环境" else targetId.orEmpty()} · 已统计 ${inScope.sumOf { it.bytes ?: 0L }} B")
-                for ((id, title) in categoryNames) {
-                    val rows = inScope.filter { it.resource.category == id }
-                    val summary = if (rows.isEmpty()) "未登记" else "${rows.sumOf { it.bytes ?: 0L }} B · ${rows.size} 项"
-                    FilterChip(
-                        selected = id in categories,
-                        onClick = { categories = if (id in categories) categories - id else categories + id },
-                        label = { Text("$title · $summary") },
-                        enabled = canSelect && rows.isNotEmpty(),
-                        modifier = Modifier.testTag("cleanup.category.$id"),
+                    DebugHint(
+                        "${if (all) "全部环境" else NetworkRedaction.text(targetId.orEmpty())} · 已统计 ${inScope.sumOf { it.bytes ?: 0L }} B",
                     )
                 }
-                for (item in inScope.filter { it.bytes == null }) {
-                    Text(item.resource.label(currentKey) + " · " + item.description())
+                DebugSection("数据类别") {
+                    val registered = inScope.groupBy { it.resource.category }
+                    for ((id, title) in categoryNames) {
+                        val rows = registered[id] ?: continue
+                        val summary = "${rows.sumOf { it.bytes ?: 0L }} B · ${rows.size} 项"
+                        DebugSwitchRow(
+                            label = "$title · $summary",
+                            checked = id in categories,
+                            onCheckedChange = { checked -> categories = if (checked) categories + id else categories - id },
+                            tag = "cleanup.category.$id",
+                            enabled = canSelect,
+                        )
+                    }
+                    for (item in inScope.filter { it.bytes == null }) {
+                        CleanupResourceRow(item.resource.label(currentKey), item.description())
+                    }
+                    val missing = categoryNames.filterKeys { it !in registered }.values
+                    if (missing.isNotEmpty()) DebugHint("未登记，清理时保留：${missing.joinToString("、")}")
                 }
-                Text("未登记的宿主资源无法统计，始终保留。")
-                val selected = inScope.filter { it.resource.category in categories }
-                Button(
-                    { config?.let { confirmation = Confirmation(it, selected) } },
-                    Modifier.testTag("cleanup.preview"),
-                    enabled = canSelect && selected.isNotEmpty(),
-                ) { Text("预览清理范围") }
-                val signOut = inScope.filter { it.resource.category in logout }
-                TextButton(
-                    { config?.let { confirmation = Confirmation(it, signOut) } },
-                    Modifier.testTag("cleanup.logout"),
-                    enabled = canSelect && signOut.isNotEmpty(),
-                ) { Text("仅退出登录") }
-                TextButton({ refresh++ }, Modifier.testTag("cleanup.refresh"), enabled = !working && !loading) { Text("刷新占用和报告") }
+                DebugSection {
+                    val selected = inScope.filter { it.resource.category in categories }
+                    Button(
+                        { config?.let { confirmation = Confirmation(it, selected) } },
+                        Modifier.testTag("cleanup.preview"),
+                        enabled = canSelect && selected.isNotEmpty(),
+                    ) { Text("预览清理范围") }
+                    val signOut = inScope.filter { it.resource.category in logout }
+                    TextButton(
+                        { config?.let { confirmation = Confirmation(it, signOut) } },
+                        Modifier.testTag("cleanup.logout"),
+                        enabled = canSelect && signOut.isNotEmpty(),
+                    ) { Text("仅退出登录") }
+                    TextButton({ refresh++ }, Modifier.testTag("cleanup.refresh"), enabled = !working && !loading) { Text("刷新占用和报告") }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun CleanupResourceRow(
+    label: String,
+    detail: String,
+) {
+    Column {
+        Text(NetworkRedaction.text(label), style = MaterialTheme.typography.bodyMedium)
+        DebugHint(NetworkRedaction.text(detail))
     }
 }
 

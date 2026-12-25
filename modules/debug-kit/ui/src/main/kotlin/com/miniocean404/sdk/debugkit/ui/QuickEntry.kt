@@ -19,7 +19,7 @@ import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -242,44 +242,54 @@ internal object QuickEntry : Application.ActivityLifecycleCallbacks, SensorEvent
     fun Settings() {
         val value = options ?: return
         val context = LocalContext.current
-        androidx.compose.foundation.layout.Column {
-            Action("shake", if (sensor == null) "无加速度传感器" else "摇一摇" + state(value.shake), sensor != null) {
-                save(value.copy(shake = !value.shake))
-            }
+        DebugSection("快捷入口") {
+            DebugSwitchRow(
+                label = if (sensor == null) "无加速度传感器" else "摇一摇",
+                checked = value.shake,
+                onCheckedChange = { save(value.copy(shake = it)) },
+                tag = "debugkit.entry.shake",
+                enabled = sensor != null,
+            )
             if (value.shake) {
                 Action("threshold", "触发加速度 ${value.threshold}g") { save(value.copy(threshold = 2 + (value.threshold - 1) % 3)) }
                 Action("cooldown", "冷却 ${value.cooldown} 秒") { save(value.copy(cooldown = value.cooldown % 5 + 1)) }
-                Action("feedback", "振动" + state(value.feedback)) { save(value.copy(feedback = !value.feedback)) }
+                DebugSwitchRow("振动反馈", value.feedback, { save(value.copy(feedback = it)) }, "debugkit.entry.feedback")
             }
             val pin =
                 Build.VERSION.SDK_INT >= 26 && app.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
-            Action("shortcut", if (pin) "桌面快捷方式" + state(value.shortcut) else "桌面不支持固定快捷方式", pin) {
-                save(value.copy(shortcut = !value.shortcut))
-            }
-            Action("notification", "通知入口" + state(value.notification)) {
-                if (!value.notification && Build.VERSION.SDK_INT >= 33 &&
-                    app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    context.startActivity(
-                        Intent(context, NotificationPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                } else {
-                    save(value.copy(notification = !value.notification))
-                }
-            }
-            if (notice.isNotEmpty()) Text(notice)
+            DebugSwitchRow(
+                label = if (pin) "桌面快捷方式" else "桌面不支持固定快捷方式",
+                checked = value.shortcut,
+                onCheckedChange = { save(value.copy(shortcut = it)) },
+                tag = "debugkit.entry.shortcut",
+                enabled = pin,
+            )
+            DebugSwitchRow(
+                label = "通知入口",
+                checked = value.notification,
+                onCheckedChange = { checked ->
+                    if (checked && Build.VERSION.SDK_INT >= 33 &&
+                        app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        context.startActivity(
+                            Intent(context, NotificationPermissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } else {
+                        save(value.copy(notification = checked))
+                    }
+                },
+                tag = "debugkit.entry.notification",
+            )
+            if (notice.isNotEmpty()) DebugHint(notice)
         }
     }
-
-    private fun state(enabled: Boolean) = if (enabled) " · 开" else " · 关"
 
     @Composable
     private fun Action(
         tag: String,
         text: String,
-        enabled: Boolean = true,
         onClick: () -> Unit,
     ) {
-        Button(onClick, Modifier.testTag("debugkit.entry.$tag"), enabled = enabled) { Text(text) }
+        OutlinedButton(onClick, Modifier.testTag("debugkit.entry.$tag")) { Text(text) }
     }
 }

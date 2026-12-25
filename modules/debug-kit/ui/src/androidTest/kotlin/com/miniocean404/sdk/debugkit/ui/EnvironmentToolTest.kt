@@ -25,6 +25,8 @@ import com.miniocean404.sdk.debugkit.okhttp.NetworkRedaction
 import com.miniocean404.sdk.infrastructure.environment.ServiceBinding
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -75,6 +77,13 @@ class EnvironmentToolTest {
             compose.onNodeWithTag("env.summary").assertTextContains("生效环境：[redacted] → [redacted]")
             compose.onNodeWithTag("env.definition.[redacted]").assertTextContains("新增环境：[redacted]•••• · [redacted]")
             compose.onNodeWithTag("env.final.api").assertTextContains("https://sdk.example/****/****/****?••••", substring = true)
+            // The resource index stores the effective environment ID even when the preview masks it.
+            val kit = DebugKit(activity, initial, serial = policy)
+            assertThrows(IllegalArgumentException::class.java) { kit.session.preview(initial.defaults()) }
+            val ordinary = EnvironmentPresets(1, "qa-east", mapOf("qa-east" to initial.environments.getValue(host)))
+            val inactive = SerialPolicy({ host }, mapOf("unused" to "QA"), setOf("api")) { true }
+            val startup = DebugKit(activity, ordinary, serial = inactive).session.preview(ordinary.defaults())
+            assertEquals("qa-east", startup.environmentId)
         } finally {
             NetworkRedaction.replaceSerialNumbers(emptyList())
         }
@@ -109,10 +118,16 @@ class EnvironmentToolTest {
         val initial = runBlocking { session.environmentStartup.await() }
         val visible = mutableStateOf(true)
         val parent = SaveableStateRegistry(null) { true }
+        var navigations = 0
         compose.setContent {
             if (visible.value) {
-                CompositionLocalProvider(LocalSaveableStateRegistry provides parent, LocalDebugActivity provides activity) {
-                    EnvironmentTool(session)
+                ResizablePanel(onNavigateBack = {
+                    navigations++
+                    true
+                }) {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides parent, LocalDebugActivity provides activity) {
+                        EnvironmentTool(session)
+                    }
                 }
             }
         }
@@ -131,6 +146,10 @@ class EnvironmentToolTest {
             value: String,
         ) = compose.onNodeWithTag("env.$id").performScrollTo().performTextReplacement(value)
 
+        click("add")
+        compose.onNodeWithTag("env.id").assertExists()
+        compose.onNodeWithTag("debugkit.panel.back").performClick()
+        compose.runOnIdle { assertEquals("The environment form should consume panel back", 0, navigations) }
         click("add")
         enter("id", "staging")
         enter("name", "预发")
@@ -188,12 +207,19 @@ class EnvironmentToolTest {
         click("select.staging")
         click("delete")
         click("preview")
+        click("dismissMessage")
+        val recovery = File(folder, "debug-kit/recovery")
+        check(recovery.isDirectory && recovery.renameTo(File(folder, "saved-recovery")))
+        check(recovery.createNewFile())
         click("confirm")
-        compose.waitUntil(5_000) {
-            session.config.value
-                ?.customEnvironments
-                ?.isEmpty() == true
-        }
+        compose.waitUntil(5_000) { session.message.value != null }
+        val message = requireNotNull(session.message.value)
+        assertEquals(
+            emptySet<String>(),
+            session.config.value!!
+                .customEnvironments.keys,
+        )
         assertEquals(initial.partitionKey, session.environmentStartup.requireReady().partitionKey)
+        assertTrue(message, message.contains("配置已生效") && message.contains("备份失败"))
     }
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -28,14 +25,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -47,10 +47,34 @@ import com.miniocean404.sdk.adaptive.HingeSafePane
 import com.miniocean404.sdk.adaptive.LocalAdaptiveWindow
 import com.miniocean404.sdk.adaptive.classifyWindowSize
 
+// An overlay may not have an Activity back dispatcher. Panel buttons and system back share this stack.
+private val LocalToolBack = staticCompositionLocalOf<MutableList<() -> Unit>?> { null }
+
+@Composable
+internal fun ToolBackHandler(
+    enabled: Boolean,
+    onBack: () -> Unit,
+) {
+    val handlers = LocalToolBack.current
+    if (handlers == null) {
+        if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(enabled, onBack)
+        return
+    }
+    val action by rememberUpdatedState(onBack)
+    if (enabled) {
+        DisposableEffect(handlers) {
+            val handler = { action() }
+            handlers.add(handler)
+            onDispose { handlers.remove(handler) }
+        }
+    }
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun ResizablePanel(
     onNavigateBack: () -> Boolean,
+    catalog: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val state = PanelWindowState
@@ -58,17 +82,25 @@ internal fun ResizablePanel(
     val systemHostHeight = LocalPanelHostHeightPx.current
     val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
+    val panelFocus = remember { FocusRequester() }
     val view = LocalView.current
     val priorFocus = remember(view) { view.rootView.findFocus() }
     val stopEditing = {
         keyboard?.hide()
-        focus.clearFocus(force = true)
+        // Clearing focus in keyboard mode can immediately refocus the first editor.
+        panelFocus.requestFocus()
         state.editing = false
+    }
+    val handlers = remember { mutableListOf<() -> Unit>() }
+    val closePanel = {
+        if (state.editing) stopEditing()
+        DebugKitPanel.close()
     }
     val goBack by rememberUpdatedState {
         if (state.editing) {
             stopEditing()
+        } else if (handlers.isNotEmpty()) {
+            handlers.last().invoke()
         } else if (!onNavigateBack()) {
             DebugKitPanel.close()
         }
@@ -107,9 +139,9 @@ internal fun ResizablePanel(
         val panelHeight = with(density) { heightPx.toDp() }
         Surface(Modifier.fillMaxWidth().height(panelHeight).testTag("debugkit.panel")) {
             val window = AdaptiveWindowInfo(classifyWindowSize(maxWidth, panelHeight), hinges)
-            CompositionLocalProvider(LocalAdaptiveWindow provides window) {
+            CompositionLocalProvider(LocalAdaptiveWindow provides window, LocalToolBack provides handlers) {
                 HingeSafePane(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().focusRequester(panelFocus).focusTarget()) {
                         if (half) {
                             Box(
                                 Modifier
@@ -139,13 +171,6 @@ internal fun ResizablePanel(
                                 Box(Modifier.size(40.dp, 4.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
                             }
                         }
-                        Row {
-                            TextButton({ goBack() }, Modifier.testTag("debugkit.panel.back")) { Text("返回") }
-                            TextButton({
-                                if (state.editing) stopEditing()
-                                DebugKitPanel.close()
-                            }, Modifier.testTag("debugkit.close")) { Text("收起") }
-                        }
                         InterceptPlatformTextInput(
                             interceptor =
                                 remember {
@@ -159,7 +184,12 @@ internal fun ResizablePanel(
                                     }
                                 },
                         ) {
-                            if (state.preference != null) content()
+                            if (catalog) {
+                                if (state.preference != null) ToolCatalog.Frame(goBack, closePanel, content)
+                            } else {
+                                DebugTopBar(null, goBack, closePanel)
+                                if (state.preference != null) content()
+                            }
                         }
                     }
                 }

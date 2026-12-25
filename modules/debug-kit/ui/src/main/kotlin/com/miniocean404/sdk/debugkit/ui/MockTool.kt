@@ -2,13 +2,12 @@ package com.miniocean404.sdk.debugkit.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -30,17 +29,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.miniocean404.sdk.adaptive.WindowWidthClass
-import com.miniocean404.sdk.adaptive.classifyWindowSize
+import com.miniocean404.sdk.adaptive.HingeSafePane
 import com.miniocean404.sdk.debugkit.core.mock.MockHeader
 import com.miniocean404.sdk.debugkit.core.mock.MockMatch
 import com.miniocean404.sdk.debugkit.core.mock.MockPattern
 import com.miniocean404.sdk.debugkit.core.mock.MockRule
 import com.miniocean404.sdk.debugkit.core.mock.MockRules
+import com.miniocean404.sdk.debugkit.okhttp.NetworkRedaction
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import java.io.IOException
@@ -53,6 +51,18 @@ public fun MockTool(
     controls: @Composable () -> Unit = {},
     advanced: @Composable (MockRule, (MockRule) -> Unit) -> Unit = { _, _ -> },
     order: @Composable (MockRule) -> Unit = {},
+) {
+    MockToolContent(rules, environmentId, controls, advanced, order) { _, _ -> }
+}
+
+@Composable
+internal fun MockToolContent(
+    rules: MockRules,
+    environmentId: String,
+    controls: @Composable () -> Unit,
+    advanced: @Composable (MockRule, (MockRule) -> Unit) -> Unit,
+    order: @Composable (MockRule) -> Unit,
+    resultFields: @Composable (MockRule, (MockRule) -> Unit) -> Unit,
 ) {
     val saved by rules.rules.collectAsState()
     val scope = rememberCoroutineScope()
@@ -77,15 +87,26 @@ public fun MockTool(
             }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val compact = classifyWindowSize(maxWidth, maxHeight).widthClass == WindowWidthClass.Compact
-        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(if (compact) 8.dp else 20.dp)) {
-            error?.let { Text(it, Modifier.testTag("mock.error"), color = MaterialTheme.colorScheme.error) }
+    ToolBackHandler(deleting != null || draft != null) {
+        if (deleting != null) {
+            deleting = null
+        } else if (!busy) {
+            draft = null
+            error = null
+        }
+    }
+    HingeSafePane(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            error?.let { Text(NetworkRedaction.text(it), Modifier.testTag("mock.error"), color = MaterialTheme.colorScheme.error) }
             val edit = draft
             if (edit == null) {
-                LazyColumn(Modifier.fillMaxSize().testTag("mock.list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxSize().testTag("mock.list"),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item { controls() }
                     item {
-                        controls()
                         Button({
                             error = null
                             draft =
@@ -100,24 +121,24 @@ public fun MockTool(
                         }, Modifier.testTag("mock.add"), enabled = !busy) { Text("新建规则") }
                     }
                     items(saved, key = { it.id }) { rule ->
-                        Column {
-                            Text(rule.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${rule.serviceId?.let { "跨环境 · $it" } ?: rule.environmentId} · ${rule.method.value} ${rule.path.value}")
+                        DebugSection {
+                            val scopeLabel = rule.serviceId?.let { "跨环境 · $it" } ?: rule.environmentId
+                            DebugSwitchRow(
+                                NetworkRedaction.text(rule.name),
+                                rule.enabled,
+                                { checked -> persist { rules.save(rule.copy(enabled = checked)) } },
+                                "mock.toggle.${NetworkRedaction.text(rule.id)}",
+                                enabled = !busy,
+                            )
+                            DebugHint(NetworkRedaction.text("$scopeLabel · ${rule.method.value} ${rule.path.value}"))
                             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                FilterChip(
-                                    rule.enabled,
-                                    { persist { rules.save(rule.copy(enabled = !rule.enabled)) } },
-                                    { Text(if (rule.enabled) "已启用" else "已禁用") },
-                                    Modifier.testTag("mock.toggle.${rule.id}"),
-                                    enabled = !busy,
-                                )
                                 TextButton({
                                     error = null
                                     draft = rule
-                                }, Modifier.testTag("mock.edit.${rule.id}"), enabled = !busy) { Text("编辑") }
+                                }, Modifier.testTag("mock.edit.${NetworkRedaction.text(rule.id)}"), enabled = !busy) { Text("编辑") }
                                 TextButton(
                                     { deleting = rule.id },
-                                    Modifier.testTag("mock.delete.${rule.id}"),
+                                    Modifier.testTag("mock.delete.${NetworkRedaction.text(rule.id)}"),
                                     enabled = !busy,
                                 ) { Text("删除") }
                                 order(rule)
@@ -127,7 +148,7 @@ public fun MockTool(
                 }
             } else {
                 key(edit.id) {
-                    MockEditor(edit, { draft = it }, advanced, busy, {
+                    MockEditor(edit, { draft = it }, advanced, resultFields, busy, {
                         draft = null
                         error = null
                     }) { build ->
@@ -166,21 +187,34 @@ private fun MockEditor(
     draft: MockRule,
     change: (MockRule) -> Unit,
     advanced: @Composable (MockRule, (MockRule) -> Unit) -> Unit,
+    resultFields: @Composable (MockRule, (MockRule) -> Unit) -> Unit,
     busy: Boolean,
     cancel: () -> Unit,
     save: (() -> MockRule) -> Unit,
 ) {
     var status by rememberSaveable { mutableStateOf(draft.status.toString()) }
     var headers by rememberSaveable { mutableStateOf(draft.headers.joinToString("\n") { "${it.name}: ${it.value}" }) }
-    Column(Modifier.verticalScroll(rememberScrollState()).testTag("mock.editor"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MockField("规则名称", draft.name, "name") { change(draft.copy(name = it)) }
-        PatternField("方法", "method", draft.method) { change(draft.copy(method = it)) }
-        advanced(draft, change)
-        if (draft.serviceId == null) PatternField("主机", "host", draft.host) { change(draft.copy(host = it)) }
-        PatternField(if (draft.serviceId == null) "路由后路径" else "逻辑路径", "path", draft.path) { change(draft.copy(path = it)) }
-        MockField("响应状态码", status, "status") { status = it }
-        MockField("响应头（每行 名称: 值）", headers, "headers", singleLine = false) { headers = it }
-        MockField("响应正文", draft.body, "body", singleLine = false) { change(draft.copy(body = it)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 12.dp)
+            .testTag("mock.editor"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DebugSection("匹配规则") {
+            MockField("规则名称", draft.name, "name") { change(draft.copy(name = it)) }
+            PatternField("方法", "method", draft.method) { change(draft.copy(method = it)) }
+            advanced(draft, change)
+            if (draft.serviceId == null) PatternField("主机", "host", draft.host) { change(draft.copy(host = it)) }
+            PatternField(if (draft.serviceId == null) "路由后路径" else "逻辑路径", "path", draft.path) { change(draft.copy(path = it)) }
+        }
+        DebugSection("模拟结果") {
+            resultFields(draft, change)
+            MockField("响应状态码", status, "status") { status = it }
+            MockField("响应头（每行 名称: 值）", headers, "headers", singleLine = false) { headers = it }
+            MockField("响应正文", draft.body, "body", singleLine = false) { change(draft.copy(body = it)) }
+        }
         Row {
             Button({
                 save {

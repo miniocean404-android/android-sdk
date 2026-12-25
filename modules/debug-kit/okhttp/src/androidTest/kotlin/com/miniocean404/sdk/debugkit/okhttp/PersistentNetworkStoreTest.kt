@@ -55,6 +55,7 @@ internal class PersistentNetworkStoreTest {
             val error = runCatching { failed.initialize() }.exceptionOrNull()
             assertTrue(error is IOException)
             assertFalse(error.toString().contains("legacy-secret"))
+            assertTrue(error?.cause != null)
             assertTrue(old.exists())
             assertTrue(failed.legacyImportFailed)
             failed.isolateLegacyHistory()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.miniocean404.sdk.adaptive.WindowWidthClass
 import com.miniocean404.sdk.adaptive.classifyWindowSize
@@ -51,6 +55,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+private enum class NetworkAction { StopCapture, ClearHistory }
+
 @Composable
 internal fun NetworkTool() {
     val store = DebugNetwork.store
@@ -61,6 +67,7 @@ internal fun NetworkTool() {
     var failedOnly by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var confirmation by remember { mutableStateOf<NetworkAction?>(null) }
     val filtered =
         remember(records, query, failedOnly) {
             val term = query.trim()
@@ -80,60 +87,120 @@ internal fun NetworkTool() {
             }
         }
     val record = filtered.firstOrNull { it.selectionKey == selected }
+    ToolBackHandler(confirmation != null || record != null || settings) {
+        when {
+            confirmation != null -> confirmation = null
+            record != null -> selected = null
+            else -> settings = false
+        }
+    }
+    val action = confirmation
+    if (action != null) {
+        val stop = action == NetworkAction.StopCapture
+        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+            item {
+                DebugSection(if (stop) "关闭抓包并删除历史？" else "清空抓包历史？") {
+                    Text(
+                        if (stop) {
+                            "关闭后将停止记录新请求，并永久删除所有分区的抓包历史。"
+                        } else {
+                            "将永久删除所有分区的抓包历史，包括当前筛选条件之外的记录。抓包开关保持当前状态。"
+                        },
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton({ confirmation = null }, Modifier.testTag("network.cancel")) { Text("取消") }
+                        Button(
+                            onClick = {
+                                if (stop) store.setPersistenceEnabled(false) else store.clear()
+                                confirmation = null
+                            },
+                            modifier = Modifier.testTag("network.confirm"),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        ) { Text(if (stop) "关闭并删除历史" else "清空所有记录") }
+                    }
+                }
+            }
+        }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = classifyWindowSize(maxWidth, maxHeight).widthClass != WindowWidthClass.Compact
         Row(Modifier.fillMaxSize()) {
             if (wide || record == null) {
-                LazyColumn(Modifier.weight(1f).padding(8.dp).testTag("network.list")) {
+                LazyColumn(
+                    Modifier.weight(1f).testTag("network.list"),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     item {
-                        OutlinedTextField(
-                            query,
-                            { query = it },
-                            Modifier.fillMaxWidth().testTag("network.search"),
-                            label = { Text("搜索请求、状态或来源") },
-                            singleLine = true,
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                enabled,
-                                { store.setPersistenceEnabled(!enabled) },
-                                { Text("抓包") },
-                                Modifier.testTag("network.enabled"),
+                        DebugSection {
+                            DebugSwitchRow(
+                                label = if (enabled) "正在抓包" else "抓包已关闭",
+                                checked = enabled,
+                                onCheckedChange = { capture ->
+                                    if (capture) store.setPersistenceEnabled(true) else confirmation = NetworkAction.StopCapture
+                                },
+                                tag = "network.enabled",
                             )
-                            FilterChip(failedOnly, { failedOnly = !failedOnly }, { Text("仅失败") }, Modifier.testTag("network.failedOnly"))
-                            TextButton(store::clear, Modifier.testTag("network.clear"), enabled = records.isNotEmpty()) { Text("清空") }
-                            if (persistent !=
-                                null
-                            ) {
-                                TextButton({ settings = !settings }, Modifier.testTag("network.settings")) { Text("限额") }
+                            OutlinedTextField(
+                                query,
+                                { query = it },
+                                Modifier.fillMaxWidth().testTag("network.search"),
+                                label = { Text("搜索请求、状态或来源") },
+                                singleLine = true,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    failedOnly,
+                                    { failedOnly = !failedOnly },
+                                    { Text("仅失败") },
+                                    Modifier.testTag("network.failedOnly"),
+                                )
+                                TextButton(
+                                    { confirmation = NetworkAction.ClearHistory },
+                                    Modifier.testTag("network.clear"),
+                                    enabled = records.isNotEmpty(),
+                                ) { Text("清空") }
+                                if (persistent != null) {
+                                    TextButton({
+                                        selected = null
+                                        settings = !settings
+                                    }, Modifier.testTag("network.settings")) { Text(if (settings) "收起限额" else "抓包限额") }
+                                }
                             }
-                        }
-                        if (persistent != null) {
-                            val problem by persistent.diagnostic.collectAsState()
-                            problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            if (persistent.hasIsolatedHistory.collectAsState().value) {
-                                Text("旧记录未导入，原件已保存在不参与备份的私有目录中。")
-                                TextButton(persistent::retryLegacyImport, Modifier.testTag("network.retryImport")) { Text("重新导入") }
+                            if (persistent != null) {
+                                val problem by persistent.diagnostic.collectAsState()
+                                problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                if (persistent.hasIsolatedHistory.collectAsState().value) {
+                                    DebugHint("旧记录未导入，原件已保存在不参与备份的私有目录中。")
+                                    TextButton(persistent::retryLegacyImport, Modifier.testTag("network.retryImport")) { Text("重新导入") }
+                                }
+                                if (settings) NetworkLimits(persistent)
                             }
-                            if (settings) NetworkLimits(persistent)
                         }
                     }
-                    if (filtered.isEmpty()) item { Text(if (records.isEmpty()) "暂无网络记录" else "没有匹配的记录") }
+                    if (filtered.isEmpty()) item { DebugSection { DebugHint(if (records.isEmpty()) "暂无网络记录" else "没有匹配的记录") } }
                     for ((unknown, rows) in filtered.groupBy { it.partitionKey == null }.toSortedMap()) {
-                        item { Text(if (unknown) "来源分区未知" else "已知分区", style = MaterialTheme.typography.titleSmall) }
+                        item { DebugHint("${if (unknown) "来源分区未知" else "已知分区"} · ${rows.size} 条") }
                         items(rows) { row ->
                             Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable { selected = row.selectionKey }
-                                    .testTag("network.row.${row.selectionKey}")
+                                    .clickable {
+                                        settings = false
+                                        selected = row.selectionKey
+                                    }.testTag("network.row.${row.selectionKey}")
                                     .padding(vertical = 8.dp),
                             ) {
-                                Text("${row.method}  ${row.statusCode ?: row.failureStage?.name ?: "失败"}  ${row.durationMillis} ms")
-                                Text(row.url)
+                                Text(
+                                    "${row.method}  ${row.statusCode ?: row.failureStage?.name ?: "失败"}  ·  ${row.durationMillis} ms",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (row.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                )
+                                Text(row.url, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 listOfNotNull(row.environmentId, row.partitionKey, row.mockRuleName?.let { "Mock · $it" })
                                     .takeIf { it.isNotEmpty() }
-                                    ?.let { Text(it.joinToString(" · ")) }
+                                    ?.let { DebugHint(it.joinToString(" · ")) }
                             }
                             HorizontalDivider()
                         }
@@ -191,22 +258,28 @@ private fun NetworkDetails(
     val open = remember { mutableStateMapOf<String, Boolean>() }
     val request = parsedBody(record.requestBody, open["request"] == true)
     val response = parsedBody(record.responseBody, open["response"] == true)
-    LazyColumn(modifier.padding(8.dp).testTag("network.detail")) {
+    LazyColumn(
+        modifier.testTag("network.detail"),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         item {
-            TextButton(close, Modifier.testTag("network.back")) { Text("返回列表") }
-            Text("${record.method} ${record.url}", style = MaterialTheme.typography.titleMedium)
-            Text("状态 ${record.statusCode ?: "无响应"} · ${record.durationMillis} ms")
-            Text("环境 ${record.environmentId ?: "未知"} · 分区 ${record.partitionKey ?: "未知"}")
-            Text("请求 ID ${record.logicalRequestId} · 尝试 ${record.attemptCount} 次 · 重试 ${record.retryCount} 次")
-            record.mockRuleName?.let { Text("Mock · $it") }
-            record.failureStage?.let { Text("失败阶段 · ${it.name}") }
-            record.errorMessage?.let { Text(it) }
-            TextButton({
-                context
-                    .getSystemService(
-                        ClipboardManager::class.java,
-                    )?.setPrimaryClip(ClipData.newPlainText("cURL", buildRedactedCurl(record)))
-            }, Modifier.testTag("network.curl")) { Text("复制脱敏 cURL") }
+            DebugSection {
+                TextButton(close, Modifier.testTag("network.back")) { Text("返回列表") }
+                Text("${record.method} ${record.url}", style = MaterialTheme.typography.titleMedium)
+                Text("状态 ${record.statusCode ?: "无响应"} · ${record.durationMillis} ms")
+                Text("环境 ${record.environmentId ?: "未知"} · 分区 ${record.partitionKey ?: "未知"}")
+                Text("请求 ID ${record.logicalRequestId} · 尝试 ${record.attemptCount} 次 · 重试 ${record.retryCount} 次")
+                record.mockRuleName?.let { Text("Mock · $it") }
+                record.failureStage?.let { Text("失败阶段 · ${it.name}") }
+                record.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                TextButton({
+                    context
+                        .getSystemService(
+                            ClipboardManager::class.java,
+                        )?.setPrimaryClip(ClipData.newPlainText("cURL", buildRedactedCurl(record)))
+                }, Modifier.testTag("network.curl")) { Text("复制脱敏 cURL") }
+            }
         }
         for ((label, headers) in listOf("请求头" to record.requestHeaders, "响应头" to record.responseHeaders)) {
             item { Text(label, style = MaterialTheme.typography.titleSmall) }

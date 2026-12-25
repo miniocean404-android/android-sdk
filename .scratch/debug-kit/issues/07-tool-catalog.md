@@ -13,4 +13,4 @@
 
 ## Comments
 
-对照宿主全部工具与 SDK 目录截图。ToolCatalogTest 检查搜索、详情和返回。实机折叠、分屏等窗口组合待验。 详见[手机端验收记录](../verification.md)。
+初版虽有卡片，顶部操作区、筛选和搜索布局仍与宿主不一致。本轮按「全部工具」调整，并在本机保存界面对照 `build/dk/review/index.html`。ToolCatalogTest 检查布局切换、搜索、保留输入和逐层返回。模拟器已验证窄屏单列、手机双列、宽屏多列与深色。真实折叠屏及分屏待验。详见[手机端验收记录](../verification.md)。

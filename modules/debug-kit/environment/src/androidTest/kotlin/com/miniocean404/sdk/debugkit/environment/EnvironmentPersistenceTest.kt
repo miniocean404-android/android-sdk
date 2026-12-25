@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -41,5 +42,6 @@ class EnvironmentPersistenceTest {
             versions.save(corrupt, """{"schema":1,"version":$corrupt,"config":{"serial":"private-value"}}""")
             val failure = assertThrows(IOException::class.java) { runBlocking { store.read(corrupt) } }
             assertFalse(failure.message.orEmpty().contains("private-value"))
+            assertTrue(failure.cause is IllegalArgumentException)
         }
 }

@@ -1,10 +1,9 @@
 package com.miniocean404.sdk.debugkit.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,20 +80,21 @@ internal fun EnvironmentTool(
         fun back() {
             page = "list"
         }
-        if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(page != "list", ::back)
+        ToolBackHandler(page != "list", ::back)
         val definitions = session.presets.environments + draft.customEnvironments
         val selected = definitions.getValue(draft.environmentId)
         val activity = LocalDebugActivity.current
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val inset = if (classifyWindowSize(maxWidth, maxHeight).widthClass == WindowWidthClass.Compact) 12.dp else 24.dp
+            val inset = if (classifyWindowSize(maxWidth, maxHeight).widthClass == WindowWidthClass.Compact) 16.dp else 24.dp
+            val listScroll = rememberScrollState()
             key(page, item) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopCenter)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(if (page == "list") listScroll else rememberScrollState())
                         .padding(inset),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     message?.let {
                         Text(safe(it), Modifier.testTag("env.message"))
@@ -103,26 +102,30 @@ internal fun EnvironmentTool(
                     }
                     when (page) {
                         "preview" -> {
-                            EnvironmentPreview(session, active, draft, snapshot, onBack = ::back) {
-                                session.apply(activity, active, draft)
-                                back()
+                            DebugSection {
+                                EnvironmentPreview(session, active, draft, snapshot, onBack = ::back) {
+                                    session.apply(activity, active, draft)
+                                    back()
+                                }
                             }
                         }
 
                         "add", "edit", "override" -> {
-                            EnvironmentForm(
-                                kind = page,
-                                item = item,
-                                config = draft,
-                                definition = selected,
-                                redact = ::safe,
-                                presets = session.presets,
-                                onBack = ::back,
-                                onSave = {
-                                    draft = it
-                                    back()
-                                },
-                            )
+                            DebugSection {
+                                EnvironmentForm(
+                                    kind = page,
+                                    item = item,
+                                    config = draft,
+                                    definition = selected,
+                                    redact = ::safe,
+                                    presets = session.presets,
+                                    onBack = ::back,
+                                    onSave = {
+                                        draft = it
+                                        back()
+                                    },
+                                )
+                            }
                         }
 
                         else -> {
@@ -130,69 +133,75 @@ internal fun EnvironmentTool(
                                 draft = it
                                 page = "preview"
                             }
-                            Text("生效环境 · " + safe(snapshot.environmentId), style = MaterialTheme.typography.titleMedium)
-                            FilterChip(
-                                draft.enabled,
-                                { draft = draft.copy(enabled = !draft.enabled) },
-                                { Text(if (draft.enabled) "已启用环境配置" else "使用宿主默认环境") },
-                                modifier = Modifier.testTag("env.enabled"),
-                            )
-                            definitions.forEach { (id, definition) ->
-                                FilterChip(
-                                    draft.environmentId == id,
-                                    {
-                                        if (draft.environmentId != id) draft = draft.selectEnvironment(id)
-                                    },
-                                    { Text(safe(definition.displayName + " · " + id)) },
-                                    modifier =
-                                        Modifier.testTag("env.select." + safe(id)),
+                            val environmentTitle =
+                                if (draft.environmentId == snapshot.environmentId) "生效环境" else "生效环境 · " + safe(snapshot.environmentId)
+                            DebugSection(environmentTitle) {
+                                DebugSwitchRow(
+                                    "启用环境配置",
+                                    draft.enabled,
+                                    { draft = draft.copy(enabled = it) },
+                                    "env.enabled",
                                 )
-                            }
-                            TextButton({ page = "add" }, Modifier.testTag("env.add")) { Text("新增自定义环境") }
-                            if (draft.environmentId in draft.customEnvironments) {
-                                TextButton({ page = "edit" }, Modifier.testTag("env.edit")) { Text("编辑当前选项") }
-                                val id = draft.environmentId
-                                TextButton({
-                                    draft =
-                                        draft
-                                            .selectEnvironment(session.presets.defaultEnvironmentId)
-                                            .copy(customEnvironments = draft.customEnvironments - id)
-                                }, Modifier.testTag("env.delete"), enabled = id != snapshot.environmentId) {
-                                    Text("删除此环境")
+                                if (!draft.enabled) DebugHint("当前使用宿主默认环境")
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    definitions.forEach { (id, definition) ->
+                                        FilterChip(
+                                            draft.environmentId == id,
+                                            { if (draft.environmentId != id) draft = draft.selectEnvironment(id) },
+                                            { Text(safe(definition.displayName + " · " + id)) },
+                                            modifier = Modifier.testTag("env.select." + safe(id)),
+                                        )
+                                    }
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton({ page = "add" }, Modifier.testTag("env.add")) { Text("新增环境") }
+                                    if (draft.environmentId in draft.customEnvironments) {
+                                        TextButton({ page = "edit" }, Modifier.testTag("env.edit")) { Text("编辑当前选项") }
+                                        val id = draft.environmentId
+                                        TextButton({
+                                            draft =
+                                                draft
+                                                    .selectEnvironment(session.presets.defaultEnvironmentId)
+                                                    .copy(customEnvironments = draft.customEnvironments - id)
+                                        }, Modifier.testTag("env.delete"), enabled = id != snapshot.environmentId) {
+                                            Text("删除此环境")
+                                        }
+                                    }
+                                    TextButton({
+                                        draft =
+                                            draft.selectEnvironment(session.presets.defaultEnvironmentId).copy(
+                                                enabled = true,
+                                                protocol = ProtocolChoice.FOLLOW,
+                                                serviceProtocols = emptyMap(),
+                                            )
+                                    }, Modifier.testTag("env.restore")) { Text("恢复默认环境和地址") }
                                 }
                             }
-                            TextButton({
-                                draft =
-                                    draft.selectEnvironment(session.presets.defaultEnvironmentId).copy(
-                                        enabled = true,
-                                        protocol = ProtocolChoice.FOLLOW,
-                                        serviceProtocols = emptyMap(),
-                                    )
-                            }, Modifier.testTag("env.restore")) { Text("恢复宿主默认环境与地址") }
 
-                            Text("单服务地址", style = MaterialTheme.typography.titleMedium)
-                            selected.services.forEach { (id, _) ->
-                                TextButton({
-                                    item = id
-                                    page = "override"
-                                }, Modifier.testTag("env.override." + safe(id))) {
-                                    Text("编辑 " + safe(id) + " 地址")
+                            DebugSection("服务地址与协议") {
+                                selected.services.forEach { (id, _) ->
+                                    TextButton({
+                                        item = id
+                                        page = "override"
+                                    }, Modifier.testTag("env.override." + safe(id))) {
+                                        Text("编辑 " + safe(id) + " 地址")
+                                    }
+                                    if (id in draft.serviceOverrides) {
+                                        TextButton(
+                                            { draft = draft.copy(serviceOverrides = draft.serviceOverrides - id) },
+                                            Modifier.testTag("env.resetService." + safe(id)),
+                                        ) { Text(safe(id) + " 恢复环境地址") }
+                                    }
                                 }
-                                if (id in draft.serviceOverrides) {
-                                    TextButton(
-                                        { draft = draft.copy(serviceOverrides = draft.serviceOverrides - id) },
-                                        Modifier.testTag("env.resetService." + safe(id)),
-                                    ) { Text(safe(id) + " 恢复环境地址") }
-                                }
+                                protocol(draft) { draft = it }
                             }
-                            protocol(draft) { draft = it }
                             serial(draft) { draft = it }
 
-                            Button({ page = "preview" }, Modifier.testTag("env.preview"), enabled = draft != active) { Text("预览更改") }
-                            if (draft == active) {
-                                Text("当前配置已生效，无需切换")
-                            } else {
-                                TextButton({ draft = active }, Modifier.testTag("env.discard")) { Text("放弃草稿") }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Button({ page = "preview" }, Modifier.testTag("env.preview"), enabled = draft != active) { Text("预览更改") }
+                                if (draft != active) {
+                                    TextButton({ draft = active }, Modifier.testTag("env.discard")) { Text("放弃草稿") }
+                                }
                             }
                         }
                     }

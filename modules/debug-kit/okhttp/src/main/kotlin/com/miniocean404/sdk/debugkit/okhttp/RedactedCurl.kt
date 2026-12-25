@@ -3,12 +3,15 @@ package com.miniocean404.sdk.debugkit.okhttp
 import com.miniocean404.sdk.debugkit.core.network.MAX_BODY_LIMIT_BYTES
 import com.miniocean404.sdk.debugkit.core.network.NetworkRecord
 
+private val curlManagedHeaders = setOf("host", "content-length", "transfer-encoding", "connection", "accept-encoding")
+
 public fun buildRedactedCurl(record: NetworkRecord): String {
     val parts = mutableListOf("curl")
     if (record.method != "GET") {
         parts += listOf("-X", shellQuote(NetworkRedaction.text(record.method)))
     }
     for (header in NetworkRedaction.headers(record.requestHeaders)) {
+        if (header.name.lowercase() in curlManagedHeaders) continue
         parts += listOf("-H", shellQuote("${header.name}: ${header.value}"))
     }
     if (!record.requestBodyTruncated) {
